@@ -1,0 +1,107 @@
+import type { LucideIcon } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { IconButton, type ButtonSize } from './Button'
+import { cx } from './cx'
+import css from './Menu.module.css'
+
+export type MenuItem = {
+  label: string
+  icon: LucideIcon
+  onSelect: () => void
+  /** Acción destructiva: va al final y separada. */
+  danger?: boolean
+  disabled?: boolean
+}
+
+export function Menu({
+  label,
+  icon,
+  items,
+  size,
+}: {
+  label: string
+  icon: LucideIcon
+  items: MenuItem[]
+  size?: ButtonSize
+}) {
+  const id = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+
+  const options = () => [
+    ...(list.current?.querySelectorAll<HTMLButtonElement>('[role=menuitem]:not(:disabled)') ?? []),
+  ]
+
+  // La lista flota sobre todo lo demás: si la página se mueve, se cierra.
+  useEffect(() => {
+    if (!open || !list.current || !trigger.current) return
+    const menu = list.current
+    const rect = trigger.current.getBoundingClientRect()
+    const below = rect.bottom + 4
+    const fits = below + menu.offsetHeight < innerHeight - 8
+    const fitsRight = rect.left + menu.offsetWidth < innerWidth - 8
+    menu.style.left = `${fitsRight ? rect.left : Math.max(8, rect.right - menu.offsetWidth)}px`
+    menu.style.top = `${fits ? below : Math.max(8, rect.top - menu.offsetHeight - 4)}px`
+    options()[0]?.focus({ preventScroll: true })
+    const close = () => menu.matches(':popover-open') && menu.hidePopover()
+    addEventListener('scroll', close, { capture: true, passive: true })
+    addEventListener('resize', close)
+    return () => {
+      removeEventListener('scroll', close, { capture: true })
+      removeEventListener('resize', close)
+    }
+  }, [open])
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Tab') return list.current?.hidePopover()
+    const all = options()
+    const now = all.indexOf(document.activeElement as HTMLButtonElement)
+    const next = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: all.length - 1 }[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    all.at(next % all.length)?.focus()
+  }
+
+  return (
+    <>
+      <IconButton
+        ref={trigger}
+        icon={icon}
+        label={label}
+        size={size}
+        popoverTarget={id}
+        aria-haspopup="menu"
+        aria-expanded={open}
+      />
+      <div
+        ref={list}
+        id={id}
+        popover="auto"
+        role="menu"
+        aria-label={label}
+        className={css.menu}
+        onToggle={(event) => setOpen(event.newState === 'open')}
+        onKeyDown={onKeyDown}
+      >
+        {items.map(({ label: text, icon: Icon, onSelect, danger, disabled }) => (
+          <button
+            key={text}
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            disabled={disabled}
+            className={cx(css.item, danger && css.danger)}
+            onClick={() => {
+              list.current?.hidePopover()
+              onSelect()
+            }}
+          >
+            <Icon size={16} aria-hidden />
+            {text}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}

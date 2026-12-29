@@ -1,0 +1,26 @@
+.anchor {
+  display: inline-flex;
+}
+
+.tip {
+  inset: auto;
+  max-width: 16rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--on-solid);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.tip:popover-open {
+  animation: appear var(--fast) var(--ease);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

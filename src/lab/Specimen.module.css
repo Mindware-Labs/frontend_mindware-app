@@ -1,0 +1,36 @@
+.specimen + .specimen {
+  margin-top: var(--space-6);
+}
+
+.specimen > h2 {
+  font-size: var(--text-lg);
+}
+
+.specimen > p {
+  max-width: 40rem;
+  color: var(--ink-muted);
+}
+
+.stage,
+.plain {
+  margin-top: var(--space-3);
+}
+
+.stage {
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}

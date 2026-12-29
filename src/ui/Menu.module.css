@@ -1,0 +1,72 @@
+.menu {
+  inset: auto;
+  min-width: 12rem;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+}
+
+.menu:popover-open {
+  animation: open var(--base) var(--ease);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-sm);
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item > svg {
+  color: var(--ink-muted);
+}
+
+.item:hover:not(:disabled),
+.item:focus-visible {
+  background: var(--sunken);
+  outline-offset: -2px;
+}
+
+.item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.danger {
+  position: relative;
+  margin-top: 0.5625rem;
+  color: var(--danger);
+}
+
+.danger::before {
+  content: '';
+  position: absolute;
+  inset: -0.3125rem 0 auto;
+  border-top: 1px solid var(--line);
+}
+
+.danger > svg {
+  color: inherit;
+}
+
+.danger:hover:not(:disabled),
+.danger:focus-visible {
+  background: var(--danger-soft);
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}

@@ -1,0 +1,113 @@
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+}
+
+.notice > svg,
+.toast > svg {
+  flex: none;
+  margin-top: 0.0625rem;
+}
+
+.notice > div {
+  flex: 1 1 14rem;
+}
+
+.notice strong,
+.toast strong {
+  font-weight: 500;
+}
+
+.notice p,
+.toast p {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.notice > button {
+  align-self: center;
+}
+
+.info > svg {
+  color: var(--accent);
+}
+
+.ok > svg {
+  color: var(--ok);
+}
+
+.warn > svg {
+  color: var(--warn);
+}
+
+.danger > svg {
+  color: var(--danger);
+}
+
+.notice.ok {
+  border-color: var(--ok-line);
+  background: var(--ok-soft);
+}
+
+.notice.warn {
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
+}
+
+.notice.danger {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+}
+
+.toasts {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 10;
+  display: grid;
+  gap: var(--space-2);
+  width: min(23rem, calc(100% - 2rem));
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  animation: enter var(--slow) var(--ease);
+}
+
+.toast > div {
+  flex: 1;
+}
+
+.toast > span {
+  margin: -0.25rem -0.25rem 0 0;
+}
+
+.leaving {
+  animation: leave var(--fast) ease-in forwards;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}

@@ -1,0 +1,211 @@
+.line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.line:has(:disabled) {
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+.line strong,
+.cards strong {
+  display: block;
+  font-weight: 500;
+}
+
+.line small,
+.cards small {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.spread {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.box {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.box > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  appearance: none;
+  cursor: inherit;
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
+}
+
+.box > input:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.box > input:is(:checked, :indeterminate) {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.box > input:disabled {
+  opacity: 0.5;
+}
+
+.box > svg {
+  position: relative;
+  color: var(--on-solid);
+  opacity: 0;
+  transform: scale(0.5);
+  pointer-events: none;
+  transition:
+    opacity var(--fast),
+    transform var(--base) var(--ease);
+}
+
+.box > input:is(:checked, :indeterminate) + svg {
+  opacity: 1;
+  transform: none;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 2.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-full);
+  background: var(--line-control);
+  appearance: none;
+  cursor: inherit;
+  transition: background-color var(--base);
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform var(--base) var(--ease);
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::after {
+  transform: translateX(1rem);
+}
+
+.switch:disabled {
+  opacity: 0.5;
+}
+
+.segmented {
+  display: inline-flex;
+  justify-self: start;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+}
+
+.segmented > label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: calc(var(--control-md) - 4px);
+  padding-inline: 0.75rem;
+  border-radius: calc(var(--radius-md) - 2px);
+  color: var(--ink-muted);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--fast),
+    color var(--fast);
+}
+
+.segmented > label:hover {
+  color: var(--ink);
+}
+
+.segmented > label:has(:checked) {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line), var(--shadow-raised);
+}
+
+.segmented > label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.cards {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cards > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 500;
+}
+
+.cards > label {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
+}
+
+.cards > label:hover {
+  border-color: var(--line-control);
+}
+
+.cards > label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.cards > label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cards input {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15625rem;
+  accent-color: var(--accent);
+  outline: none;
+}
+
+.cards svg {
+  color: var(--ink-muted);
+}

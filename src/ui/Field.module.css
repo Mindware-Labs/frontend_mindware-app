@@ -1,0 +1,94 @@
+.field {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.top > label {
+  font-weight: 500;
+}
+
+.top > span {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+.top > .counter {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.control {
+  width: 100%;
+  min-height: var(--control-md);
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  transition:
+    border-color var(--fast),
+    box-shadow var(--fast);
+}
+
+.control::placeholder {
+  color: var(--ink-muted);
+}
+
+.control:hover:not(:disabled) {
+  border-color: var(--ink-muted);
+}
+
+.control:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-line);
+}
+
+.control[aria-invalid] {
+  border-color: var(--danger);
+}
+
+.control[aria-invalid]:focus-visible {
+  box-shadow: 0 0 0 3px var(--danger-line);
+}
+
+.control:disabled {
+  border-color: var(--line);
+  background: var(--sunken);
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+textarea.control {
+  resize: vertical;
+}
+
+.note {
+  display: flex;
+  gap: 0.375rem;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.note > svg {
+  flex: none;
+  margin-top: 0.1875rem;
+}
+
+.top > .error,
+.note.error {
+  color: var(--danger);
+}
+
+/* iOS amplía la página si el texto de un campo mide menos de 16 px. */
+@media (pointer: coarse) {
+  .control {
+    font-size: var(--text-lg);
+  }
+}

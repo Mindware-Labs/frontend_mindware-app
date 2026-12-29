@@ -1,0 +1,125 @@
+import { Check, Minus, type LucideIcon } from 'lucide-react'
+import { useEffect, useId, useRef } from 'react'
+import css from './Choice.module.css'
+import { cx } from './cx'
+
+type Option<T extends string> = { value: T; label: string; icon?: LucideIcon; detail?: string }
+
+type GroupProps<T extends string> = {
+  label: string
+  options: Option<T>[]
+  value: T
+  onChange: (value: T) => void
+}
+
+export function Checkbox({
+  label,
+  hideLabel = false,
+  checked,
+  indeterminate = false,
+  disabled,
+  onChange,
+}: {
+  label: string
+  hideLabel?: boolean
+  checked: boolean
+  indeterminate?: boolean
+  disabled?: boolean
+  onChange: (checked: boolean) => void
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (input.current) input.current.indeterminate = indeterminate
+  }, [indeterminate])
+  const Mark = indeterminate ? Minus : Check
+  return (
+    <label className={css.line}>
+      <span className={css.box}>
+        <input
+          ref={input}
+          type="checkbox"
+          checked={checked}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        <Mark size={12} strokeWidth={3.5} aria-hidden />
+      </span>
+      <span className={cx(hideLabel && 'sr-only')}>{label}</span>
+    </label>
+  )
+}
+
+/** Se aplica al momento. Si hace falta guardar, usa Checkbox. */
+export function Switch({
+  label,
+  detail,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string
+  detail?: string
+  checked: boolean
+  disabled?: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <label className={cx(css.line, css.spread)}>
+      <span>
+        <strong>{label}</strong>
+        {detail && <small>{detail}</small>}
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        className={css.switch}
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+    </label>
+  )
+}
+
+/** De dos a cuatro opciones cortas que cambian la vista. */
+export function Segmented<T extends string>({ label, options, value, onChange }: GroupProps<T>) {
+  const name = useId()
+  return (
+    <fieldset className={css.segmented}>
+      <legend className="sr-only">{label}</legend>
+      {options.map(({ value: option, label: text, icon: Icon }) => (
+        <label key={option}>
+          <input
+            type="radio"
+            name={name}
+            className="sr-only"
+            checked={option === value}
+            onChange={() => onChange(option)}
+          />
+          {Icon && <Icon size={16} aria-hidden />}
+          {text}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+/** Opciones que necesitan una explicación para elegir bien. */
+export function ChoiceCards<T extends string>({ label, options, value, onChange }: GroupProps<T>) {
+  const name = useId()
+  return (
+    <fieldset className={css.cards}>
+      <legend>{label}</legend>
+      {options.map(({ value: option, label: text, detail, icon: Icon }) => (
+        <label key={option}>
+          <input type="radio" name={name} checked={option === value} onChange={() => onChange(option)} />
+          <span>
+            <strong>{text}</strong>
+            {detail && <small>{detail}</small>}
+          </span>
+          {Icon && <Icon size={18} aria-hidden />}
+        </label>
+      ))}
+    </fieldset>
+  )
+}

@@ -1,0 +1,37 @@
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-md);
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  user-select: none;
+}
+
+.option > svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.option > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.option[data-active] {
+  background: var(--sunken);
+}
+
+.option[aria-selected='true'] {
+  color: var(--accent-strong);
+  font-weight: 500;
+}
+
+.option[aria-selected='true'] > svg {
+  color: var(--accent);
+}
+
+.option[aria-selected='true'][data-active] {
+  background: var(--accent-soft);
+}

@@ -1,0 +1,102 @@
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5rem 1fr auto;
+  gap: var(--space-3);
+  padding-bottom: var(--space-5);
+}
+
+.step:last-child {
+  padding-bottom: 0;
+}
+
+/* Trazo hasta el nodo siguiente: base gris y, encima, el tramo recorrido. */
+.step:not(:last-child)::before,
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 1.625rem;
+  bottom: 0.125rem;
+  left: calc(0.75rem - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--line);
+}
+
+.step:not(:last-child)::after {
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform var(--slow) var(--ease);
+}
+
+.step.done:not(:last-child)::after {
+  transform: none;
+}
+
+.node {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  transition:
+    background-color var(--base),
+    border-color var(--base);
+}
+
+.node > svg {
+  color: var(--on-solid);
+  animation: pop var(--slow) var(--ease);
+}
+
+.active > .node {
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.active > .node > span {
+  margin: -2px;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.done > .node {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.failed > .node {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+.step strong {
+  font-weight: 500;
+}
+
+.waiting strong {
+  color: var(--ink-muted);
+}
+
+.step p,
+.meta {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.failed p {
+  color: var(--danger);
+}
+
+.meta {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.3);
+  }
+}

@@ -1,0 +1,78 @@
+/* Único lugar donde se escriben colores. Ver DISENO.md. */
+:root {
+  /* Superficies: neutros con el matiz de la tinta de Mindware. */
+  --canvas: #f7f6f9;
+  --surface: #ffffff;
+  --sunken: #f1eff4;
+  --line: #e5e2e9;
+  --line-strong: #cdc8d4;
+  --line-control: #938c9d;
+
+  --ink: #1e1b22;
+  --ink-soft: #443e4b;
+  --ink-muted: #5b5563;
+  --on-solid: #ffffff;
+
+  /* Amatista: acción principal, selección, foco y progreso. */
+  --accent: #7a3a8e;
+  --accent-strong: #522566;
+  --accent-soft: #f8edfb;
+  --accent-line: #d9b8e6;
+
+  /* Estados. Siempre acompañados de icono o texto. */
+  --ok: #17693f;
+  --ok-soft: #e8f5ee;
+  --ok-line: #b5dcc6;
+  --warn: #7d5200;
+  --warn-soft: #fdf3df;
+  --warn-line: #ecd3a0;
+  --danger: #a82236;
+  --danger-strong: #861a2a;
+  --danger-soft: #fdeef0;
+  --danger-line: #f0c0c7;
+
+  --shadow-raised: 0 1px 2px rgb(30 27 34 / 0.06);
+  --shadow-float: 0 0 0 1px rgb(30 27 34 / 0.07), 0 10px 28px -6px rgb(30 27 34 / 0.18);
+  --shadow-modal: 0 0 0 1px rgb(30 27 34 / 0.06), 0 28px 72px -16px rgb(30 27 34 / 0.38);
+  --backdrop: rgb(30 27 34 / 0.38);
+
+  --font: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-code: 'Geist Mono Variable', ui-monospace, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.75rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 11px;
+  --radius-xl: 15px;
+  --radius-full: 999px;
+
+  --control-sm: 1.875rem;
+  --control-md: 2.25rem;
+
+  --fast: 120ms;
+  --base: 200ms;
+  --slow: 360ms;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* En pantallas táctiles todo control mide al menos 44 px. */
+@media (pointer: coarse) {
+  :root {
+    --control-sm: 2.75rem;
+    --control-md: 2.75rem;
+  }
+}

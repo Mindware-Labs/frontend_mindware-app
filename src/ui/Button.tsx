@@ -1,0 +1,76 @@
+import type { LucideIcon } from 'lucide-react'
+import type { ComponentProps, ReactNode } from 'react'
+import css from './Button.module.css'
+import { cx } from './cx'
+import { Tooltip } from './Tooltip'
+
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonSize = 'sm' | 'md'
+
+type Shared = Omit<ComponentProps<'button'>, 'children'> & {
+  variant?: ButtonVariant
+  size?: ButtonSize
+  /** Muestra el giro y bloquea el clic sin quitar el foco. */
+  loading?: boolean
+  /** En un modal, recibe el foco al abrir. */
+  'data-first-focus'?: boolean
+}
+
+export function Button({
+  variant = 'secondary',
+  size = 'md',
+  loading = false,
+  icon: Icon,
+  children,
+  className,
+  onClick,
+  type = 'button',
+  ...rest
+}: Shared & { icon?: LucideIcon; children: ReactNode }) {
+  return (
+    <button
+      {...rest}
+      type={type}
+      className={cx(css.button, css[variant], css[size], className)}
+      aria-busy={loading || undefined}
+      aria-disabled={loading || undefined}
+      onClick={(event) => (loading ? event.preventDefault() : onClick?.(event))}
+    >
+      {loading ? <Spinner /> : Icon && <Icon size={16} aria-hidden />}
+      <span>{children}</span>
+    </button>
+  )
+}
+
+/** Botón de solo icono. La etiqueta es obligatoria y aparece como ayuda. */
+export function IconButton({
+  variant = 'ghost',
+  size = 'md',
+  loading = false,
+  icon: Icon,
+  label,
+  className,
+  onClick,
+  type = 'button',
+  ...rest
+}: Shared & { icon: LucideIcon; label: string }) {
+  return (
+    <Tooltip text={label}>
+      <button
+        {...rest}
+        type={type}
+        aria-label={label}
+        aria-busy={loading || undefined}
+        aria-disabled={loading || undefined}
+        className={cx(css.button, css.square, css[variant], css[size], className)}
+        onClick={(event) => (loading ? event.preventDefault() : onClick?.(event))}
+      >
+        {loading ? <Spinner /> : <Icon size={16} aria-hidden />}
+      </button>
+    </Tooltip>
+  )
+}
+
+export function Spinner() {
+  return <span className={css.spinner} aria-hidden />
+}

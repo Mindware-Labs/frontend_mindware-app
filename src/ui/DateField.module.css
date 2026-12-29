@@ -1,0 +1,120 @@
+.calendar {
+  --pad: var(--space-2) var(--space-3);
+
+  overflow-x: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control-md);
+}
+
+.head > p {
+  font-weight: 600;
+}
+
+.head > p::first-letter {
+  text-transform: uppercase;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.week > [role='columnheader'] {
+  padding-block: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.day {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: var(--control-md);
+  border-radius: var(--radius-md);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  user-select: none;
+}
+
+.day:hover {
+  background: var(--sunken);
+}
+
+.day[data-outside],
+.day[aria-disabled] {
+  color: var(--ink-muted);
+}
+
+.day[aria-disabled] {
+  background: none;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Hoy lleva un punto, para no confundirse con el día elegido. */
+.day[aria-current]::after {
+  content: '';
+  position: absolute;
+  bottom: 0.25rem;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+
+.day[aria-selected='true'] {
+  background: var(--accent);
+  color: var(--on-solid);
+  font-weight: 600;
+}
+
+.day[aria-selected='true']::after {
+  background: var(--on-solid);
+}
+
+.day[data-active] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.day[data-active][aria-selected='true'] {
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    inset 0 0 0 3px var(--surface);
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line);
+}
+
+/* El mes entra por el lado hacia el que se avanza. */
+.days[data-turn] {
+  --from: 14px;
+
+  animation: turn var(--base) var(--ease);
+}
+
+.days[data-turn='-1'] {
+  --from: -14px;
+}
+
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+/* El clic en un botón desactivado llega al panel, que evita perder el foco y cerrarse. */
+.calendar button:disabled {
+  pointer-events: none;
+}
