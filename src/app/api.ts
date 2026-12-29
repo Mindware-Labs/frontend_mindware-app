@@ -13,6 +13,9 @@ const unreachable = 'No pudimos conectar con la app. Revisa tu conexión e inté
 
 let onSessionEnd = () => {}
 
+/** Para las peticiones que no pasan por `api`. */
+export const sessionEnded = () => onSessionEnd()
+
 /** Qué hacer cuando la sesión termina a mitad de una tarea. */
 export const whenSessionEnds = (action: () => void) => {
   onSessionEnd = action

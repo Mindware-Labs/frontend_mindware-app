@@ -1,0 +1,150 @@
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (max-width: 64rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.column {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.items > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+
+.items > li:first-child {
+  padding-top: 0;
+}
+
+.items > li:last-child {
+  padding-bottom: 0;
+}
+
+.items > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.items > li > div:not(.actions) {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.items p {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.items .title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-md);
+}
+
+.title a {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.week > li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) 4fr;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+}
+
+.week > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.week h4 {
+  font-weight: 500;
+}
+
+.week h4::first-letter {
+  text-transform: uppercase;
+}
+
+.week ul {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.week ul > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.week ul > li > span:first-child {
+  flex: none;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.week ul > li > a {
+  flex: 1 1 10rem;
+  overflow-wrap: anywhere;
+}
+
+.week a:not(.gap) {
+  color: var(--ink);
+}
+
+.gap svg {
+  vertical-align: -0.125em;
+}
+
+.week .nothing {
+  color: var(--ink-muted);
+}
+
+.campaigns {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.campaigns > li {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.quiet {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+}
+
+.quiet svg {
+  flex: none;
+}
+
+@media (max-width: 30rem) {
+  .week > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+}

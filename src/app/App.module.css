@@ -6,7 +6,10 @@
 
 .main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
+  /* Sin esto, lo que se desplaza por dentro se encoge en vez de alargar la página. */
+  grid-auto-rows: max-content;
   gap: var(--space-5);
   padding: var(--space-6) clamp(1rem, 4vw, 3rem) var(--space-7);
   overflow-y: auto;
@@ -15,6 +18,11 @@
 .main > * {
   width: min(100%, 60rem);
   margin-inline: auto;
+}
+
+/* Pantallas que necesitan todo el ancho, como el calendario. */
+.main:has(> [data-wide]) > * {
+  width: min(100%, 86rem);
 }
 
 @media (max-width: 48rem) {

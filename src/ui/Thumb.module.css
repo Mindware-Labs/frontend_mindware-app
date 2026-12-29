@@ -1,0 +1,41 @@
+.thumb {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  color: var(--ink-muted);
+}
+
+.sm {
+  width: 1.5rem;
+}
+
+.md {
+  width: 2rem;
+}
+
+.lg {
+  width: 4.5rem;
+  border-radius: var(--radius-md);
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mark {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-strong);
+  color: var(--on-solid);
+}

@@ -16,12 +16,14 @@ import {
 } from '../../ui'
 import { passwordHint } from '../access/Forgot'
 import { EnrollForm, RecoveryCodes, type Enrollment } from '../access/TwoFactor'
-import { api, ApiError } from '../api'
+import { api } from '../api'
 import { showMoment } from '../dates'
 import { useDialog, useLoad, useSubmit } from '../hooks'
+import { AlertsPanel } from '../notices/AlertsPanel'
 import { PageHeader } from '../PageHeader'
 import { PasswordModal } from '../PasswordModal'
 import { usePerson, useSession } from '../session'
+import { useAction } from '../useAction'
 import css from './Profile.module.css'
 
 type OpenSession = { id: string; device: string; createdAt: string; lastUsedAt: string; current: boolean }
@@ -39,29 +41,11 @@ export function Profile() {
       )}
       <Identity />
       <EmailPanel pending={data?.pendingEmail} reload={reload} />
+      <AlertsPanel />
       <Security left={data?.recoveryCodes} reload={reload} />
       <Sessions sessions={data?.sessions} reload={reload} />
     </>
   )
-}
-
-/** Acción de un solo clic: muestra el giro y avisa de cómo terminó. */
-function useAction() {
-  const toast = useToast()
-  const [running, setRunning] = useState<string>()
-  const run = async (name: string, task: () => Promise<unknown>, done: string) => {
-    setRunning(name)
-    try {
-      await task()
-      toast({ title: done })
-    } catch (problem) {
-      if (!(problem instanceof ApiError)) throw problem
-      toast({ tone: 'danger', title: problem.message })
-    } finally {
-      setRunning(undefined)
-    }
-  }
-  return { running, run }
 }
 
 function Identity() {

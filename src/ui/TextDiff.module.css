@@ -1,0 +1,15 @@
+.diff {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.diff del {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.diff ins {
+  background: var(--ok-soft);
+  color: var(--ok);
+  text-decoration: none;
+}

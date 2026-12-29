@@ -54,6 +54,32 @@ export function useLoad<T>(load: () => Promise<T>) {
   return { data, error, reload }
 }
 
+/** Como `useLoad`, y vuelve a pedirlos cuando cambia `key`, por ejemplo al filtrar. */
+export function useLoadBy<T>(key: string, load: () => Promise<T>) {
+  const [result, setResult] = useState<{ data?: T; error: ApiError | null }>({ error: null })
+  const latest = useRef({ key, load })
+  latest.current = { key, load }
+
+  const reload = useCallback(async () => {
+    const asked = latest.current.key
+    try {
+      const data = await latest.current.load()
+      // Si entretanto se pidió otra cosa, esta respuesta ya no sirve.
+      if (asked === latest.current.key) setResult({ data, error: null })
+    } catch (problem) {
+      if (!(problem instanceof ApiError)) throw problem
+      if (asked === latest.current.key) setResult(({ data }) => ({ data, error: problem }))
+    }
+  }, [])
+
+  useEffect(() => {
+    // Al escribir en un buscador cambia varias veces seguidas.
+    const timer = setTimeout(() => void reload(), 150)
+    return () => clearTimeout(timer)
+  }, [key, reload])
+  return { ...result, reload }
+}
+
 /** Modal que necesita saber sobre qué actúa. Cada vez que se abre, empieza limpio. */
 export function useDialog<T>() {
   const [state, setState] = useState<{ open: boolean; value?: T; key: number }>({ open: false, key: 0 })

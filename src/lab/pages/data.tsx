@@ -7,6 +7,7 @@ import {
   EmptyState,
   Menu,
   Panel,
+  Progress,
   postStatus,
   Segmented,
   StatusBadge,
@@ -118,7 +119,7 @@ function Tables() {
 
 const Statuses = () => (
   <>
-    <Specimen title="Estados de una publicación" note="El recorrido completo, de la idea a Instagram.">
+    <Specimen title="Estados de una publicación" note="El recorrido completo, del borrador a Instagram.">
       <Row>
         {(Object.keys(postStatus) as PostStatus[]).map((status) => (
           <StatusBadge key={status} status={status} />
@@ -179,7 +180,30 @@ function Panels() {
   )
 }
 
+const Advance = () => (
+  <Specimen title="Avance del mes">
+    <Progress
+      label="Avance de ejemplo"
+      total={12}
+      parts={[
+        { label: 'Publicadas', value: 4, tone: 'ok' },
+        { label: 'Programadas', value: 3, tone: 'accent' },
+        { label: 'En revisión', value: 2, tone: 'warn' },
+      ]}
+    />
+  </Specimen>
+)
+
 export const data: LabPage[] = [
+  {
+    id: 'avance',
+    name: 'Avance',
+    intro: 'Cuánto va de un total, separado por partes.',
+    Demo: Advance,
+    rules: ['La leyenda dice la cantidad de cada parte.', 'El orden de las partes es siempre el mismo.'],
+    avoid: ['Usarlo para una sola cifra: basta con escribirla.', 'Más de cinco partes.'],
+    code: `<Progress\n  label="Avance de enero"\n  total={12}\n  parts={[\n    { label: 'Publicadas',\n      value: 4, tone: 'ok' },\n  ]}\n/>`,
+  },
   {
     id: 'tablas',
     name: 'Tablas',

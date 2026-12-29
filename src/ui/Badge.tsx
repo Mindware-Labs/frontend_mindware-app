@@ -3,7 +3,7 @@ import {
   Check,
   CircleAlert,
   CircleCheck,
-  Lightbulb,
+  Hourglass,
   PencilLine,
   type LucideIcon,
 } from 'lucide-react'
@@ -24,8 +24,8 @@ export function Badge({ tone = 'neutral', icon: Icon, children }: { tone?: Tone;
 
 /** Estados de una publicación. Es la única lista: no se inventan otros en las pantallas. */
 export const postStatus = {
-  idea: { label: 'Idea', tone: 'neutral', icon: Lightbulb },
-  borrador: { label: 'Borrador', tone: 'warn', icon: PencilLine },
+  borrador: { label: 'Borrador', tone: 'neutral', icon: PencilLine },
+  en_revision: { label: 'En revisión', tone: 'warn', icon: Hourglass },
   aprobada: { label: 'Aprobada', tone: 'accent', icon: Check },
   programada: { label: 'Programada', tone: 'accent', icon: CalendarClock },
   publicada: { label: 'Publicada', tone: 'ok', icon: CircleCheck },

@@ -1,0 +1,182 @@
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--space-2);
+}
+
+.center {
+  display: grid;
+  justify-items: center;
+}
+
+.muted {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* Editor: los campos y, al lado, cómo queda. */
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.column {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.side {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: var(--space-4);
+  justify-items: stretch;
+  min-width: 0;
+}
+
+.side > article {
+  justify-self: center;
+}
+
+@media (max-width: 64rem) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    position: static;
+  }
+}
+
+.cover {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.checks {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.checks li {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.checks svg {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+.checks [data-blocks] {
+  color: var(--danger);
+}
+
+.comments {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.comments li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.comments strong {
+  font-weight: 500;
+}
+
+.comments p > span:not([class]) {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.versions li {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+}
+
+.versions li + li {
+  border-top: 1px solid var(--line);
+}
+
+.versions li > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.versions li > div > :nth-child(2) {
+  flex: 1;
+  color: var(--ink-muted);
+}
+
+.versions strong {
+  font-weight: 500;
+}
+
+.versions p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.saving {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* Nombre con miniatura en las tablas. */
+.name {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.name > span:last-child {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 24rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.issues {
+  display: grid;
+  gap: var(--space-1);
+}

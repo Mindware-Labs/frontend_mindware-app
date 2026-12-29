@@ -1,0 +1,141 @@
+import { Plus, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { Tone } from './Badge'
+import css from './CalendarGrid.module.css'
+import { cx } from './cx'
+import { Thumb } from './Thumb'
+
+const names = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
+const label = new Intl.DateTimeFormat('es-DO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+const DRAG = 'application/x-mindware-item'
+
+/** Días en semanas completas, de domingo a sábado. Cada día es un texto AAAA-MM-DD. */
+export function CalendarGrid({
+  caption,
+  days,
+  month,
+  today,
+  tall = false,
+  renderDay,
+  onAdd,
+  onMove,
+}: {
+  caption: string
+  days: string[]
+  /** AAAA-MM. Los días de otros meses se ven apagados. */
+  month?: string
+  today: string
+  tall?: boolean
+  renderDay: (day: string) => ReactNode
+  /** Botón de cada día que no ha pasado. */
+  onAdd?: (day: string) => void
+  /** Al soltar un elemento sobre otro día. */
+  onMove?: (id: string, day: string) => void
+}) {
+  const [over, setOver] = useState<string>()
+  const scroll = useRef<HTMLDivElement>(null)
+  // Si no cabe entero, se empieza por hoy.
+  useEffect(() => {
+    const cell = scroll.current?.querySelector<HTMLElement>('[aria-current]')
+    if (cell) scroll.current!.scrollLeft = cell.offsetLeft
+  }, [days[0]])
+  return (
+    <div ref={scroll} className={css.scroll} role="region" aria-label={caption} tabIndex={0}>
+      <div className={css.grid} data-tall={tall || undefined}>
+        {names.map((name) => (
+          <div key={name} className={css.name} aria-hidden>
+            {name.slice(0, 3)}
+          </div>
+        ))}
+        {days.map((day) => {
+          const past = day < today
+          return (
+            <section
+              key={day}
+              aria-label={label.format(new Date(`${day}T00:00:00Z`))}
+              aria-current={day === today ? 'date' : undefined}
+              className={cx(
+                css.day,
+                month !== undefined && !day.startsWith(month) && css.outside,
+                day === today && css.today,
+                over === day && css.over,
+              )}
+              onDragOver={(event) => {
+                if (!onMove || past || !event.dataTransfer.types.includes(DRAG)) return
+                event.preventDefault()
+                setOver(day)
+              }}
+              onDragLeave={(event) => !event.currentTarget.contains(event.relatedTarget as Node) && setOver(undefined)}
+              onDrop={(event) => {
+                const id = event.dataTransfer.getData(DRAG)
+                setOver(undefined)
+                if (!id) return
+                event.preventDefault()
+                onMove?.(id, day)
+              }}
+            >
+              <header>
+                <span>{Number(day.slice(8))}</span>
+                {onAdd && !past && (
+                  <button type="button" aria-label={`Crear publicación el ${label.format(new Date(`${day}T00:00:00Z`))}`} onClick={() => onAdd(day)}>
+                    <Plus size={14} aria-hidden />
+                  </button>
+                )}
+              </header>
+              {renderDay(day)}
+            </section>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** Algo con hora dentro de un día. Con `dragId` se puede arrastrar a otro. */
+export function CalendarItem({
+  title,
+  time,
+  tone,
+  icon: Icon,
+  status,
+  thumb,
+  empty = false,
+  dragId,
+  onOpen,
+}: {
+  title: string
+  time?: string
+  tone: Tone
+  icon: LucideIcon
+  /** El color no va solo: esto lo dice en palabras. */
+  status: string
+  thumb?: string | null
+  /** Un espacio que falta por llenar. */
+  empty?: boolean
+  dragId?: string
+  onOpen: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className={cx(css.item, css[tone], empty && css.empty)}
+      title={`${title} · ${status}`}
+      draggable={dragId !== undefined}
+      onDragStart={(event) => {
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData(DRAG, dragId!)
+      }}
+      onClick={onOpen}
+    >
+      {thumb !== undefined && <Thumb src={thumb} size="sm" />}
+      <span className={css.text}>
+        <span>
+          <Icon size={12} aria-hidden />
+          {time}
+          <span className="sr-only">, {status}</span>
+        </span>
+        <strong>{title}</strong>
+      </span>
+    </button>
+  )
+}

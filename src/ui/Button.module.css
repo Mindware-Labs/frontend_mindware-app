@@ -84,6 +84,15 @@
   background: var(--danger-strong);
 }
 
+.link {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.link.primary {
+  color: var(--on-solid);
+}
+
 .spinner {
   width: 1rem;
   height: 1rem;

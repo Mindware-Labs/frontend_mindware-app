@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
+import { Link } from 'react-router'
 import css from './Button.module.css'
 import { cx } from './cx'
 import { Tooltip } from './Tooltip'
@@ -39,6 +40,40 @@ export function Button({
       {loading ? <Spinner /> : Icon && <Icon size={16} aria-hidden />}
       <span>{children}</span>
     </button>
+  )
+}
+
+/** Lleva a otra pantalla con aspecto de botón. Con `external` abre otra pestaña. */
+export function ButtonLink({
+  to,
+  external = false,
+  variant = 'secondary',
+  size = 'md',
+  icon: Icon,
+  children,
+}: {
+  to: string
+  external?: boolean
+  variant?: ButtonVariant
+  size?: ButtonSize
+  icon?: LucideIcon
+  children: ReactNode
+}) {
+  const className = cx(css.button, css.link, css[variant], css[size])
+  const content = (
+    <>
+      {Icon && <Icon size={16} aria-hidden />}
+      <span>{children}</span>
+    </>
+  )
+  return external ? (
+    <a href={to} target="_blank" rel="noreferrer" className={className}>
+      {content}
+    </a>
+  ) : (
+    <Link to={to} className={className}>
+      {content}
+    </Link>
   )
 }
 

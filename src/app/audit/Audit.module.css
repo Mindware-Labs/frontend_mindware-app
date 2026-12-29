@@ -1,0 +1,9 @@
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.center {
+  display: grid;
+  justify-items: center;
+}

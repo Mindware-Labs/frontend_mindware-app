@@ -59,7 +59,7 @@ export function PasswordField({
   error,
   ...rest
 }: Omit<FieldProps, 'optional'> &
-  Omit<ComponentProps<'input'>, 'type'> & { autoComplete: 'current-password' | 'new-password' }) {
+  Omit<ComponentProps<'input'>, 'type'> & { autoComplete: 'current-password' | 'new-password' | 'off' }) {
   const [shown, setShown] = useState(false)
   return (
     <Shell {...{ label, hint, error }}>

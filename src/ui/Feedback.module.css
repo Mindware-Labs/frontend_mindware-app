@@ -30,7 +30,8 @@
   font-size: var(--text-sm);
 }
 
-.notice > button {
+.notice > button,
+.notice > a {
   align-self: center;
 }
 
