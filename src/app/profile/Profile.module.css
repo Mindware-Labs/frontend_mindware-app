@@ -1,0 +1,80 @@
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.photo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.photo > div {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.muted {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.wrap {
+  overflow-wrap: anywhere;
+}
+
+/* El botón queda junto al campo aunque aparezca un error debajo. */
+.inline {
+  display: grid;
+  grid-template-columns: minmax(0, 24rem) auto;
+  gap: var(--space-2);
+  justify-content: start;
+}
+
+.inline > button {
+  margin-top: 1.6875rem;
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sessions li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding-block: var(--space-2);
+}
+
+.sessions li + li {
+  border-top: 1px solid var(--line);
+}
+
+.sessions svg {
+  color: var(--ink-muted);
+}
+
+.sessions strong {
+  font-weight: 500;
+}
+
+@media (max-width: 30rem) {
+  .inline {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inline > button {
+    margin-top: 0;
+  }
+}

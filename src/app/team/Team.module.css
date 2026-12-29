@@ -1,0 +1,24 @@
+.person {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.person strong {
+  font-weight: 500;
+}
+
+.person div > span {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.section h2 {
+  font-size: var(--text-lg);
+}

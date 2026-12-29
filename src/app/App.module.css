@@ -1,0 +1,29 @@
+.shell {
+  display: grid;
+  grid-template-columns: 14.5rem minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.main {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  padding: var(--space-6) clamp(1rem, 4vw, 3rem) var(--space-7);
+  overflow-y: auto;
+}
+
+.main > * {
+  width: min(100%, 60rem);
+  margin-inline: auto;
+}
+
+@media (max-width: 48rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .main {
+    padding-block: var(--space-5);
+  }
+}

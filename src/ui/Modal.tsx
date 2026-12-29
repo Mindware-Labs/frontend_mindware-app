@@ -12,7 +12,7 @@ type ModalProps = {
   size?: 'sm' | 'md' | 'lg'
   children?: ReactNode
   /** Botones: cancelar primero, acción principal al final. */
-  footer: ReactNode
+  footer?: ReactNode
   /** Nota breve a la izquierda del pie. */
   footnote?: ReactNode
   /** Impide cerrar mientras hay algo en marcha. */
@@ -75,10 +75,12 @@ export function Modal({
           <IconButton icon={X} label="Cerrar" size="sm" disabled={busy} onClick={dismiss} />
         </header>
         {children && <div className={css.body}>{children}</div>}
-        <footer className={css.footer}>
-          {footnote && <p>{footnote}</p>}
-          <div>{footer}</div>
-        </footer>
+        {footer && (
+          <footer className={css.footer}>
+            {footnote && <p>{footnote}</p>}
+            <div>{footer}</div>
+          </footer>
+        )}
       </div>
     </dialog>
   )

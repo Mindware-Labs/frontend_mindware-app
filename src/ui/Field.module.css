@@ -65,6 +65,34 @@
   cursor: not-allowed;
 }
 
+/* Edge añade su propio ojo a las contraseñas. */
+.control::-ms-reveal {
+  display: none;
+}
+
+.withAction {
+  position: relative;
+}
+
+.withAction > .control {
+  padding-right: calc(var(--control-sm) + 0.5rem);
+}
+
+.withAction > :not(.control) {
+  position: absolute;
+  top: 50%;
+  right: 0.1875rem;
+  translate: 0 -50%;
+}
+
+.code {
+  max-width: 11rem;
+  font-family: var(--font-code);
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2em;
+}
+
 textarea.control {
   resize: vertical;
 }

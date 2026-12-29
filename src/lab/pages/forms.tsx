@@ -3,7 +3,9 @@ import { useState } from 'react'
 import {
   Checkbox,
   ChoiceCards,
+  CodeField,
   DateField,
+  PasswordField,
   Segmented,
   SelectField,
   Switch,
@@ -219,6 +221,35 @@ function Choices() {
   )
 }
 
+function Access() {
+  const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  return (
+    <>
+      <Specimen title="Contraseña" note="El ojo la muestra y la oculta.">
+        <Stack>
+          <PasswordField
+            label="Contraseña nueva"
+            hint="Mínimo 12 caracteres. Cuatro palabras sin relación funcionan bien."
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          <PasswordField
+            label="Tu contraseña actual"
+            autoComplete="current-password"
+            defaultValue="ejemplo"
+            error="La contraseña no es correcta."
+          />
+        </Stack>
+      </Specimen>
+      <Specimen title="Código de seis cifras" note="Prueba a pegar «123 456».">
+        <CodeField label="Código" value={code} onChange={setCode} />
+      </Specimen>
+    </>
+  )
+}
+
 export const forms: LabPage[] = [
   {
     id: 'campos',
@@ -269,6 +300,19 @@ export const forms: LabPage[] = [
       'La hora en formato de 24 horas.',
     ],
     code: `<DateField\n  label="Fecha"\n  min={today()}\n  value={fecha}\n  onChange={setFecha}\n/>\n<TimeField\n  label="Hora"\n  value={hora}\n  onChange={setHora}\n/>`,
+  },
+  {
+    id: 'acceso',
+    name: 'Contraseña y código',
+    intro: 'Campos de la entrada y de las acciones que piden confirmar quién eres.',
+    Demo: Access,
+    rules: [
+      'Di la regla de la contraseña antes de escribir.',
+      'autoComplete distingue la contraseña actual de una nueva.',
+      'El código admite pegarlo con espacios.',
+    ],
+    avoid: ['Pedir la contraseña dos veces: ya se puede ver.', 'Una casilla por cifra: impide pegar bien.'],
+    code: `<PasswordField\n  label="Contraseña"\n  autoComplete="current-password"\n  value={clave}\n  onChange={cambiar}\n/>\n<CodeField\n  label="Código"\n  value={codigo}\n  onChange={setCodigo}\n/>`,
   },
   {
     id: 'seleccion',

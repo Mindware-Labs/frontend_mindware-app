@@ -1,5 +1,6 @@
-import { CircleAlert } from 'lucide-react'
-import { useId, type ComponentProps, type ReactNode } from 'react'
+import { CircleAlert, Eye, EyeOff } from 'lucide-react'
+import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { IconButton } from './Button'
 import { cx } from './cx'
 import css from './Field.module.css'
 
@@ -47,6 +48,66 @@ export function TextField({ label, hint, error, optional, ...rest }: FieldProps 
   return (
     <Shell {...{ label, hint, error, optional }}>
       {(control) => <input type="text" {...rest} {...control} className={css.control} />}
+    </Shell>
+  )
+}
+
+/** Contraseña, con botón para verla. `autoComplete` le dice al gestor si es la actual o una nueva. */
+export function PasswordField({
+  label,
+  hint,
+  error,
+  ...rest
+}: Omit<FieldProps, 'optional'> &
+  Omit<ComponentProps<'input'>, 'type'> & { autoComplete: 'current-password' | 'new-password' }) {
+  const [shown, setShown] = useState(false)
+  return (
+    <Shell {...{ label, hint, error }}>
+      {(control) => (
+        <div className={css.withAction}>
+          <input
+            {...rest}
+            {...control}
+            type={shown ? 'text' : 'password'}
+            autoCapitalize="none"
+            spellCheck={false}
+            className={css.control}
+          />
+          <IconButton
+            icon={shown ? EyeOff : Eye}
+            label={shown ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            size="sm"
+            onClick={() => setShown(!shown)}
+          />
+        </div>
+      )}
+    </Shell>
+  )
+}
+
+/** Código de seis cifras. Admite pegarlo con espacios y el que ofrece el teléfono. */
+export function CodeField({
+  label,
+  hint,
+  error,
+  value,
+  onChange,
+  ...rest
+}: Omit<FieldProps, 'optional'> &
+  Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'type'> & { value: string; onChange: (code: string) => void }) {
+  return (
+    <Shell {...{ label, hint, error }}>
+      {(control) => (
+        <input
+          {...rest}
+          {...control}
+          value={value}
+          onChange={(event) => onChange(event.target.value.replace(/\D/g, '').slice(0, 6))}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          className={cx(css.control, css.code)}
+        />
+      )}
     </Shell>
   )
 }

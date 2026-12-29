@@ -1,24 +1,25 @@
 import { CircleAlert, CircleCheck, CircleQuestionMark, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Badge, Button, Details, Notice, Panel, Skeleton } from '../ui'
-import css from './App.module.css'
+import css from './SystemStatus.module.css'
 import { getHealth, type Health } from './api'
+import { useTitle } from './hooks'
 
-/** Pantalla provisional: comprueba que las partes de la app se hablan. La sustituirá Inicio. */
-export function App() {
+/** Aparece cuando la app no puede cargar, y en /estado. Dice qué parte falla. */
+export function SystemStatus({ onRecover }: { onRecover?: () => void }) {
   const [health, setHealth] = useState<Health | null>(null)
   const [loading, setLoading] = useState(true)
 
   const check = useCallback(async () => {
     setLoading(true)
-    setHealth(await getHealth())
+    const now = await getHealth()
+    setHealth(now)
     setLoading(false)
-  }, [])
+    if (now.database) onRecover?.()
+  }, [onRecover])
 
-  useEffect(() => {
-    document.title = 'Mindware App'
-    void check()
-  }, [check])
+  useTitle('Estado del sistema')
+  useEffect(() => void check(), [check])
 
   const items = [
     { label: 'Backend', ok: health?.backend },
@@ -58,9 +59,6 @@ export function App() {
           Ejecuta iniciar.ps1, en la carpeta mindware-app, y vuelve a comprobar.
         </Notice>
       )}
-      <p>
-        <a href="/laboratorio">Abrir el laboratorio de diseño</a>
-      </p>
     </main>
   )
 }
