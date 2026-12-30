@@ -1,6 +1,6 @@
 .shell {
   display: grid;
-  grid-template-columns: 14.5rem minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   height: 100dvh;
 }
 
@@ -25,12 +25,15 @@
   width: min(100%, 86rem);
 }
 
-@media (max-width: 48rem) {
+/* La misma medida que `useNarrow`: el menú pasa a un cajón. */
+@media (max-width: 63.9375rem) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
   }
+}
 
+@media (max-width: 48rem) {
   .main {
     padding-block: var(--space-5);
   }

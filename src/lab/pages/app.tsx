@@ -1,27 +1,40 @@
-import { CalendarDays, LogOut, Upload, Users } from 'lucide-react'
+import { Bell, CalendarDays, Camera, House, LogOut, ShieldCheck, Upload, UserRound, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { MemoryRouter } from 'react-router'
-import { Avatar, FileButton, IconButton, NavPerson, SideNav } from '../../ui'
+import { Avatar, FileButton, SideNav } from '../../ui'
 import type { LabPage } from '../page'
 import { Row, Specimen } from '../Specimen'
 import css from './app.module.css'
 
 function Navigation() {
   return (
-    <Specimen title="Menú de la app" note="Pulsa las opciones. En pantallas pequeñas pasa a una barra arriba." plain>
+    <Specimen title="Menú de la app" note="Pulsa las opciones y el botón que lo contrae. En pantallas pequeñas es un cajón." plain>
       <div className={css.frame}>
         <MemoryRouter initialEntries={['/equipo']}>
           <SideNav
-            items={[
-              { to: '/calendario', label: 'Calendario', icon: CalendarDays },
-              { to: '/equipo', label: 'Equipo', icon: Users },
+            sections={[
+              {
+                title: 'General',
+                items: [
+                  { to: '/', label: 'Inicio', icon: House },
+                  { to: '/calendario', label: 'Calendario', icon: CalendarDays },
+                  { to: '/aprobaciones', label: 'Aprobaciones', icon: ShieldCheck, count: 3 },
+                ],
+              },
+              {
+                title: 'Administración',
+                items: [
+                  { to: '/instagram', label: 'Instagram', icon: Camera, alert: 'Sin conectar' },
+                  { to: '/equipo', label: 'Equipo', icon: Users },
+                ],
+              },
             ]}
-            footer={
-              <>
-                <NavPerson to="/perfil" name="Ana Rosario" avatar={<Avatar name="Ana Rosario" />} />
-                <IconButton icon={LogOut} label="Cerrar sesión" />
-              </>
-            }
+            shortcut={{ to: '/avisos', label: 'Avisos', icon: Bell, count: 2 }}
+            person={{ name: 'Ana Rosario', email: 'ana@example.com' }}
+            personMenu={[
+              { label: 'Mi perfil', icon: UserRound, onSelect: () => {} },
+              { label: 'Cerrar sesión', icon: LogOut, onSelect: () => {}, danger: true },
+            ]}
           />
         </MemoryRouter>
       </div>
@@ -61,9 +74,9 @@ export const app: LabPage[] = [
     name: 'Navegación',
     intro: 'Siempre visible: dónde estás, a dónde puedes ir y quién está dentro.',
     Demo: Navigation,
-    rules: ['Un módulo, una opción.', 'Icono y nombre, siempre los dos.', 'El perfil y la salida van al final.'],
+    rules: ['Un módulo, una opción.', 'Icono y nombre. Contraído, el nombre sale al señalar.', 'La persona y los avisos van al pie.'],
     avoid: ['Acciones en el menú: solo lleva a pantallas.', 'Opciones de módulos que todavía no existen.'],
-    code: `<SideNav\n  items={[\n    { to: '/equipo',\n      label: 'Equipo',\n      icon: Users },\n  ]}\n  footer={…}\n/>`,
+    code: `<SideNav\n  sections={[\n    { title: 'General',\n      items: [{ to: '/equipo',\n        label: 'Equipo',\n        icon: Users }] },\n  ]}\n  shortcut={avisos}\n  person={persona}\n  personMenu={opciones}\n/>`,
   },
   {
     id: 'personas',

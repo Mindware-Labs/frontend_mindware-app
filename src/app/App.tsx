@@ -9,10 +9,11 @@ import {
   Megaphone,
   ScrollText,
   ShieldCheck,
+  UserRound,
   Users,
 } from 'lucide-react'
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
-import { Avatar, IconButton, NavPerson, SideNav } from '../ui'
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { SideNav } from '../ui'
 import { ConfirmEmail } from './access/ConfirmEmail'
 import { Enter } from './access/Enter'
 import { Forgot, Reset } from './access/Forgot'
@@ -106,6 +107,7 @@ function Private() {
 function Navigation() {
   const { setStatus, refresh } = useSession()
   const person = usePerson()
+  const navigate = useNavigate()
   const { unread, review, stopped, connected } = usePulse()
   const leave = async () => {
     try {
@@ -118,29 +120,43 @@ function Navigation() {
   }
   return (
     <SideNav
-      items={[
-        { to: '/', label: 'Inicio', icon: House },
-        { to: '/avisos', label: 'Avisos', icon: Bell, count: unread },
-        { to: '/calendario', label: 'Calendario', icon: CalendarDays },
-        { to: '/publicaciones', label: 'Publicaciones', icon: FileText },
-        { to: '/aprobaciones', label: 'Aprobaciones', icon: ShieldCheck, count: review },
-        { to: '/campanas', label: 'Campañas', icon: Megaphone },
-        { to: '/carga', label: 'Carga masiva', icon: FolderUp },
+      sections={[
         {
-          to: '/instagram',
-          label: 'Instagram',
-          icon: Camera,
-          alert: stopped ? 'Publicaciones detenidas' : connected ? undefined : 'Sin conectar',
+          title: 'General',
+          items: [
+            { to: '/', label: 'Inicio', icon: House },
+            { to: '/calendario', label: 'Calendario', icon: CalendarDays },
+            { to: '/aprobaciones', label: 'Aprobaciones', icon: ShieldCheck, count: review },
+          ],
         },
-        { to: '/auditoria', label: 'Auditoría', icon: ScrollText },
-        { to: '/equipo', label: 'Equipo', icon: Users },
+        {
+          title: 'Contenido',
+          items: [
+            { to: '/publicaciones', label: 'Publicaciones', icon: FileText },
+            { to: '/campanas', label: 'Campañas', icon: Megaphone },
+            { to: '/carga', label: 'Carga masiva', icon: FolderUp },
+          ],
+        },
+        {
+          title: 'Administración',
+          items: [
+            {
+              to: '/instagram',
+              label: 'Instagram',
+              icon: Camera,
+              alert: stopped ? 'Publicaciones detenidas' : connected ? undefined : 'Sin conectar',
+            },
+            { to: '/equipo', label: 'Equipo', icon: Users },
+            { to: '/auditoria', label: 'Auditoría', icon: ScrollText },
+          ],
+        },
       ]}
-      footer={
-        <>
-          <NavPerson to="/perfil" name={person.name} avatar={<Avatar name={person.name} photo={person.photo} />} />
-          <IconButton icon={LogOut} label="Cerrar sesión" onClick={leave} />
-        </>
-      }
+      shortcut={{ to: '/avisos', label: 'Avisos', icon: Bell, count: unread }}
+      person={person}
+      personMenu={[
+        { label: 'Mi perfil', icon: UserRound, onSelect: () => void navigate('/perfil') },
+        { label: 'Cerrar sesión', icon: LogOut, onSelect: () => void leave(), danger: true },
+      ]}
     />
   )
 }

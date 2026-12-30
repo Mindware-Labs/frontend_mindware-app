@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { IconButton, type ButtonSize } from './Button'
 import { cx } from './cx'
 import css from './Menu.module.css'
@@ -18,12 +18,20 @@ export function Menu({
   icon,
   items,
   size,
+  header,
+  className,
+  children,
 }: {
   label: string
-  icon: LucideIcon
   items: MenuItem[]
   size?: ButtonSize
-}) {
+  /** Va sobre las opciones, por ejemplo quién es la persona. */
+  header?: ReactNode
+} & (
+  | { icon: LucideIcon; className?: undefined; children?: undefined }
+  /** Botón con contenido propio en lugar de un icono. */
+  | { icon?: undefined; className: string; children: ReactNode }
+)) {
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -63,17 +71,17 @@ export function Menu({
     all.at(next % all.length)?.focus()
   }
 
+  const opens = { ref: trigger, popoverTarget: id, 'aria-haspopup': 'menu', 'aria-expanded': open } as const
+
   return (
     <>
-      <IconButton
-        ref={trigger}
-        icon={icon}
-        label={label}
-        size={size}
-        popoverTarget={id}
-        aria-haspopup="menu"
-        aria-expanded={open}
-      />
+      {icon ? (
+        <IconButton {...opens} icon={icon} label={label} size={size} />
+      ) : (
+        <button {...opens} type="button" aria-label={label} className={className}>
+          {children}
+        </button>
+      )}
       <div
         ref={list}
         id={id}
@@ -84,6 +92,7 @@ export function Menu({
         onToggle={(event) => setOpen(event.newState === 'open')}
         onKeyDown={onKeyDown}
       >
+        {header}
         {items.map(({ label: text, icon: Icon, onSelect, danger, disabled }) => (
           <button
             key={text}
