@@ -177,7 +177,7 @@ function Showing({ id }: { id: string }) {
           No saldrán hasta que alguien las apruebe.
         </Notice>
       )}
-      <div className={css.form} data-wide>
+      <div className={css.form}>
         {open && <Progress
           label="Resultado de la carga"
           parts={[

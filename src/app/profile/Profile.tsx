@@ -4,12 +4,14 @@ import {
   Avatar,
   Badge,
   Button,
+  Columns,
   Details,
   FileButton,
   Modal,
   Notice,
   Panel,
   Skeleton,
+  Stack,
   TextField,
   useToast,
 } from '../../ui'
@@ -38,11 +40,17 @@ export function Profile() {
       {error && (
         <Notice tone="danger" title={error.message} action={<Button size="sm" onClick={reload}>Reintentar</Button>} />
       )}
-      <Identity />
-      <EmailPanel pending={data?.pendingEmail} reload={reload} />
-      <AlertsPanel />
-      <Security left={data?.recoveryCodes} reload={reload} />
-      <Sessions sessions={data?.sessions} reload={reload} />
+      <Columns>
+        <Stack>
+          <Identity />
+          <EmailPanel pending={data?.pendingEmail} reload={reload} />
+          <Security left={data?.recoveryCodes} reload={reload} />
+        </Stack>
+        <Stack>
+          <AlertsPanel />
+          <Sessions sessions={data?.sessions} reload={reload} />
+        </Stack>
+      </Columns>
     </>
   )
 }

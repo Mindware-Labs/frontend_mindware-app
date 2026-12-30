@@ -69,7 +69,7 @@ export function Queue() {
     <>
       <PageHeader title="Aprobaciones" />
       {(active || !!data?.length) && (
-        <div data-wide>
+        <div>
           <Filters onClear={clear}>
             <FormatFilter value={values.formato} onChange={(formato) => update({ formato })} />
             <CampaignFilter value={values.campana} onChange={(campana) => update({ campana })} />

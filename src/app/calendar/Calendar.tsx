@@ -150,7 +150,7 @@ export function Calendar() {
           </div>
         }
       />
-      <div className={css.bar} data-wide>
+      <div className={css.bar}>
         <div className={css.row}>
           <IconButton icon={ChevronLeft} label="Anterior" onClick={() => update({ dia: move(view, day, -1) })} />
           <IconButton icon={ChevronRight} label="Siguiente" onClick={() => update({ dia: move(view, day, 1) })} />

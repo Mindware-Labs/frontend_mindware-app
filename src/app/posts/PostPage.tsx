@@ -269,7 +269,7 @@ function Editor({ start, onReload }: { start?: Post; onReload?: () => Promise<vo
       )}
       {post && <PostNotices post={post} retry={() => void retry()} retrying={running === 'retry'} />}
 
-      <div className={css.editor} data-wide>
+      <div className={css.editor}>
         <div className={css.column}>
           {locked && post ? (
             <Panel title="Texto">

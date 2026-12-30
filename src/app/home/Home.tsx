@@ -68,7 +68,7 @@ export function Home() {
       {data && (
         <>
           <Attention data={data} reload={reload} />
-          <div className={css.columns} data-wide>
+          <div className={css.columns}>
             <div className={css.column}>
               <Week data={data} />
               <Mine items={data.mine} />

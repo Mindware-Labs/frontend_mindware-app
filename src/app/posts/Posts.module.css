@@ -171,7 +171,7 @@
 .name > span:last-child {
   display: -webkit-box;
   overflow: hidden;
-  max-width: 24rem;
+  max-width: max(24rem, 32vw);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }

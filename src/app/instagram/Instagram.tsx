@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, KeyRound, OctagonX, Play, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Badge, Button, ConfirmModal, Details, Notice, Panel, PasswordField, Progress, Skeleton, useToast } from '../../ui'
+import { Badge, Button, Columns, ConfirmModal, Details, Notice, Panel, PasswordField, Progress, Skeleton, useToast } from '../../ui'
 import { api } from '../api'
 import { showAgo, showMoment } from '../dates'
 import { useDialog, useLoad } from '../hooks'
@@ -101,72 +101,74 @@ export function Instagram() {
               <Link to="/">Verlas en Inicio</Link>
             </Notice>
           )}
-          {data.connected ? (
-            <Panel
-              title={`@${data.username}`}
-              action={
-                data.canPublish ? (
-                  <Badge tone="ok" icon={CircleCheck}>Puede publicar</Badge>
-                ) : (
-                  <Badge tone="danger" icon={CircleAlert}>No puede publicar</Badge>
-                )
-              }
-            >
-              <div className={css.stack}>
-                <Details
-                  items={[
-                    { label: 'Última comprobación', value: data.checkedAt ? showAgo(data.checkedAt) : 'Todavía ninguna' },
-                    { label: 'Conectada', value: data.connectedAt ? `${showMoment(data.connectedAt)}, por ${data.connectedBy}` : 'Sin datos' },
-                    { label: 'Próximas 24 horas', value: data.upcoming === 1 ? '1 programada' : `${data.upcoming} programadas` },
-                    {
-                      label: 'Clave de acceso',
-                      value: (
-                        <span className={css.key}>
-                          Guardada y cifrada
-                          <Button size="sm" icon={KeyRound} onClick={connect}>
-                            Reemplazar
-                          </Button>
-                        </span>
-                      ),
-                    },
-                  ]}
-                />
-                {data.quotaUsed !== null && (
-                  <Progress
-                    label="Publicaciones usadas en 24 horas"
-                    total={data.quotaTotal}
-                    parts={[
-                      { label: 'Usadas en 24 horas', value: data.quotaUsed, tone: 'accent' },
-                      { label: 'Disponibles', value: Math.max(0, data.quotaTotal - data.quotaUsed), tone: 'neutral' },
+          <Columns>
+            {data.connected ? (
+              <Panel
+                title={`@${data.username}`}
+                action={
+                  data.canPublish ? (
+                    <Badge tone="ok" icon={CircleCheck}>Puede publicar</Badge>
+                  ) : (
+                    <Badge tone="danger" icon={CircleAlert}>No puede publicar</Badge>
+                  )
+                }
+              >
+                <div className={css.stack}>
+                  <Details
+                    items={[
+                      { label: 'Última comprobación', value: data.checkedAt ? showAgo(data.checkedAt) : 'Todavía ninguna' },
+                      { label: 'Conectada', value: data.connectedAt ? `${showMoment(data.connectedAt)}, por ${data.connectedBy}` : 'Sin datos' },
+                      { label: 'Próximas 24 horas', value: data.upcoming === 1 ? '1 programada' : `${data.upcoming} programadas` },
+                      {
+                        label: 'Clave de acceso',
+                        value: (
+                          <span className={css.key}>
+                            Guardada y cifrada
+                            <Button size="sm" icon={KeyRound} onClick={connect}>
+                              Reemplazar
+                            </Button>
+                          </span>
+                        ),
+                      },
                     ]}
                   />
-                )}
-              </div>
-            </Panel>
-          ) : (
-            <Notice
-              tone="warn"
-              title={`Falta conectar @${data.username}`}
-              action={
-                <Button variant="primary" icon={KeyRound} onClick={connect}>
-                  Conectar
-                </Button>
-              }
-            >
-              Necesitas la clave de acceso que creaste en Meta. Mientras tanto puedes crear, aprobar y programar, pero nada se
-              publicará.
-            </Notice>
-          )}
-          {!data.stoppedAt && (
-            <Panel title="Botón de emergencia">
-              <div className={css.stop}>
-                <p>Detiene todo lo programado hasta que alguien lo reanude. No borra nada y avisa al equipo.</p>
-                <Button variant="danger" icon={OctagonX} onClick={() => stopping.show(true)}>
-                  Detener todo
-                </Button>
-              </div>
-            </Panel>
-          )}
+                  {data.quotaUsed !== null && (
+                    <Progress
+                      label="Publicaciones usadas en 24 horas"
+                      total={data.quotaTotal}
+                      parts={[
+                        { label: 'Usadas en 24 horas', value: data.quotaUsed, tone: 'accent' },
+                        { label: 'Disponibles', value: Math.max(0, data.quotaTotal - data.quotaUsed), tone: 'neutral' },
+                      ]}
+                    />
+                  )}
+                </div>
+              </Panel>
+            ) : (
+              <Notice
+                tone="warn"
+                title={`Falta conectar @${data.username}`}
+                action={
+                  <Button variant="primary" icon={KeyRound} onClick={connect}>
+                    Conectar
+                  </Button>
+                }
+              >
+                Necesitas la clave de acceso que creaste en Meta. Mientras tanto puedes crear, aprobar y programar, pero nada se
+                publicará.
+              </Notice>
+            )}
+            {!data.stoppedAt && (
+              <Panel title="Botón de emergencia">
+                <div className={css.stop}>
+                  <p>Detiene todo lo programado hasta que alguien lo reanude. No borra nada y avisa al equipo.</p>
+                  <Button variant="danger" icon={OctagonX} onClick={() => stopping.show(true)}>
+                    Detener todo
+                  </Button>
+                </div>
+              </Panel>
+            )}
+          </Columns>
         </>
       )}
       <PasswordModal

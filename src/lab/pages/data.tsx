@@ -15,6 +15,7 @@ import {
   Tabs,
   useToast,
   type Column,
+  Columns,
   type PostStatus,
 } from '../../ui'
 import type { LabPage } from '../page'
@@ -156,6 +157,12 @@ function Panels() {
           />
         </Panel>
       </Specimen>
+      <Specimen title="Columnas" note="Cambia el ancho de la ventana: se ponen una debajo de otra si no caben." plain>
+        <Columns>
+          <Panel title="Lo principal">Nombre y fechas</Panel>
+          <Panel title="Más detalles">Notas y enlace</Panel>
+        </Columns>
+      </Specimen>
       <Specimen title="Pestañas" note="Muévete también con las flechas del teclado.">
         <Tabs<Tab>
           label="Secciones de la publicación"
@@ -238,6 +245,7 @@ export const data: LabPage[] = [
     Demo: Panels,
     rules: [
       'Un panel, un tema.',
+      'Paneles cortos o con campos: en columnas, para que no crucen toda la pantalla.',
       'Pestañas para partes de un mismo elemento.',
       'Muestra primero lo que más se consulta.',
     ],

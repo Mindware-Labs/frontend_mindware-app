@@ -20,11 +20,13 @@ import {
   Button,
   ButtonLink,
   ChoiceCards,
+  Columns,
   ConfirmModal,
   Details,
   EmptyState,
   IconButton,
   Menu,
+  type MenuItem,
   Modal,
   Notice,
   Panel,
@@ -32,7 +34,6 @@ import {
   Skeleton,
   StatusBadge,
   Table,
-  type MenuItem,
 } from '../../ui'
 import { api } from '../api'
 import { weekdays, type Rule, type Slot } from '../calendar/slots'
@@ -125,37 +126,39 @@ function Showing({ id }: { id: string }) {
           {campaign.pauseHoldsPosts ? 'Lo programado no saldrá hasta reanudarla.' : 'No pide publicaciones nuevas. Lo programado sale igual.'}
         </Notice>
       )}
-      <Panel title="Avance" action={<Badge tone={state.tone} icon={state.icon}>{state.label}</Badge>}>
-        <div className={css.form}>
-          <Progress label={campaign.name} parts={progressOf(campaign)} total={campaign.target ?? undefined} />
-          <p className={css.muted}>
-            {campaign.target
-              ? campaign.total >= campaign.target
-                ? `Ya tiene las ${campaign.target} de su meta.`
-                : `Tiene ${campaign.total} de una meta de ${campaign.target}.`
-              : `${campaign.total} ${campaign.total === 1 ? 'publicación' : 'publicaciones'} en total.`}
-          </p>
-        </div>
-      </Panel>
-      {missing.length > 0 && (
-        <Panel title={`Faltan ${missing.length} ${missing.length === 1 ? 'publicación' : 'publicaciones'}`}>
-          <ul className={css.lines}>
-            {missing.slice(0, 6).map((slot) => (
-              <li key={slot.at}>
-                <CalendarPlus size={16} aria-hidden />
-                <span>
-                  {showSlot(slot.at)}
-                  <small>{[slot.format && formatName(slot.format), slot.topic].filter(Boolean).join(', ')}</small>
-                </span>
-                <ButtonLink size="sm" to={newPostUrl({ dia: slot.day, hora: timeOf(slot.at), campana: id, formato: slot.format })}>
-                  Crear
-                </ButtonLink>
-              </li>
-            ))}
-          </ul>
-          {missing.length > 6 && <Link to={`/calendario?campana=${id}&dia=${missing[6]!.day}`}>Ver las demás en el calendario</Link>}
+      <Columns>
+        <Panel title="Avance" action={<Badge tone={state.tone} icon={state.icon}>{state.label}</Badge>}>
+          <div className={css.form}>
+            <Progress label={campaign.name} parts={progressOf(campaign)} total={campaign.target ?? undefined} />
+            <p className={css.muted}>
+              {campaign.target
+                ? campaign.total >= campaign.target
+                  ? `Ya tiene las ${campaign.target} de su meta.`
+                  : `Tiene ${campaign.total} de una meta de ${campaign.target}.`
+                : `${campaign.total} ${campaign.total === 1 ? 'publicación' : 'publicaciones'} en total.`}
+            </p>
+          </div>
         </Panel>
-      )}
+        {missing.length > 0 && (
+          <Panel title={`Faltan ${missing.length} ${missing.length === 1 ? 'publicación' : 'publicaciones'}`}>
+            <ul className={css.lines}>
+              {missing.slice(0, 6).map((slot) => (
+                <li key={slot.at}>
+                  <CalendarPlus size={16} aria-hidden />
+                  <span>
+                    {showSlot(slot.at)}
+                    <small>{[slot.format && formatName(slot.format), slot.topic].filter(Boolean).join(', ')}</small>
+                  </span>
+                  <ButtonLink size="sm" to={newPostUrl({ dia: slot.day, hora: timeOf(slot.at), campana: id, formato: slot.format })}>
+                    Crear
+                  </ButtonLink>
+                </li>
+              ))}
+            </ul>
+            {missing.length > 6 && <Link to={`/calendario?campana=${id}&dia=${missing[6]!.day}`}>Ver las demás en el calendario</Link>}
+          </Panel>
+        )}
+      </Columns>
       <Table
         caption={`Publicaciones de ${campaign.name}`}
         rows={posts}

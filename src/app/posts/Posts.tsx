@@ -98,7 +98,7 @@ export function Posts() {
           </div>
         }
       />
-      <div data-wide>
+      <div>
         <Filters onClear={clear}>
           <SearchField label="Buscar" value={values.texto} onChange={(texto) => update({ texto })} />
           <FilterSelect label="Estado" all="Todos" options={statuses} value={values.estado} onChange={(estado) => update({ estado })} />

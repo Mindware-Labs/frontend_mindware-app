@@ -55,3 +55,9 @@ export function EmptyState({
 export function Skeleton({ width = '100%', height = '0.75rem' }: { width?: string; height?: string }) {
   return <span className={css.skeleton} style={{ width, height }} aria-hidden />
 }
+
+/** Reparte bloques en columnas según el sitio que haya; sin sitio, van uno debajo de otro. */
+export const Columns = ({ children }: { children: ReactNode }) => <div className={css.columns}>{children}</div>
+
+/** Varios bloques seguidos dentro de una columna. */
+export const Stack = ({ children }: { children: ReactNode }) => <div className={css.stack}>{children}</div>

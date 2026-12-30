@@ -11,18 +11,8 @@
   /* Sin esto, lo que se desplaza por dentro se encoge en vez de alargar la página. */
   grid-auto-rows: max-content;
   gap: var(--space-5);
-  padding: var(--space-6) clamp(1rem, 4vw, 3rem) var(--space-7);
+  padding: var(--space-5) var(--space-5) var(--space-6);
   overflow-y: auto;
-}
-
-.main > * {
-  width: min(100%, 60rem);
-  margin-inline: auto;
-}
-
-/* Pantallas que necesitan todo el ancho, como el calendario. */
-.main:has(> [data-wide]) > * {
-  width: min(100%, 86rem);
 }
 
 /* La misma medida que `useNarrow`: el menú pasa a un cajón. */
@@ -35,6 +25,6 @@
 
 @media (max-width: 48rem) {
   .main {
-    padding-block: var(--space-5);
+    padding: var(--space-4);
   }
 }

@@ -4,6 +4,7 @@ import {
   Button,
   ButtonLink,
   ChoiceCards,
+  Columns,
   DateField,
   Modal,
   Notice,
@@ -95,22 +96,41 @@ function Fields({ id, source }: { id?: string; source?: Loaded }) {
     <>
       <PageHeader title={id ? `Editar ${from!.name}` : 'Campaña nueva'} />
       <form className={css.page} onSubmit={form.submit} noValidate>
-        <Panel title="Lo principal">
-          <div className={css.form}>
-            <TextField label="Nombre" maxLength={80} {...text('name')} />
-            <TextArea label="Objetivo" hint="Qué quieres lograr con ella." rows={2} {...text('goal')} />
-            <div className={css.pair}>
-              <DateField label="Empieza" value={values.startsOn} onChange={(startsOn) => set({ startsOn })} error={form.of('startsOn')} />
-              <DateField
-                label="Termina"
-                value={values.endsOn}
-                min={values.startsOn || undefined}
-                onChange={(endsOn) => set({ endsOn })}
-                error={form.of('endsOn')}
-              />
+        <Columns>
+          <Panel title="Lo principal">
+            <div className={css.form}>
+              <TextField label="Nombre" maxLength={80} {...text('name')} />
+              <TextArea label="Objetivo" hint="Qué quieres lograr con ella." rows={2} {...text('goal')} />
+              <div className={css.pair}>
+                <DateField label="Empieza" value={values.startsOn} onChange={(startsOn) => set({ startsOn })} error={form.of('startsOn')} />
+                <DateField
+                  label="Termina"
+                  value={values.endsOn}
+                  min={values.startsOn || undefined}
+                  onChange={(endsOn) => set({ endsOn })}
+                  error={form.of('endsOn')}
+                />
+              </div>
             </div>
-          </div>
-        </Panel>
+          </Panel>
+          <Panel title="Más detalles">
+            <div className={css.form}>
+              <div className={css.pair}>
+                <SelectField
+                  label="Responsable"
+                  value={values.ownerId ?? NOBODY}
+                  options={[{ value: NOBODY, label: 'Nadie' }, ...people.map((person) => ({ value: person.id, label: person.name }))]}
+                  onChange={(owner) => set({ ownerId: owner === NOBODY ? null : owner })}
+                  error={form.of('ownerId')}
+                />
+                <TextField label="Meta de publicaciones" optional type="number" min={1} max={1000} {...text('target')} />
+              </div>
+              <TextField label="Enlace" optional type="url" placeholder="https://" {...text('link')} />
+              <TextArea label="Mensaje principal" optional rows={2} {...text('message')} />
+              <TextArea label="Notas" optional rows={3} {...text('notes')} />
+            </div>
+          </Panel>
+        </Columns>
         <Panel title="Días propios">
           <div className={css.form}>
             <p className={css.muted}>
@@ -118,23 +138,6 @@ function Fields({ id, source }: { id?: string; source?: Loaded }) {
               campaña.
             </p>
             <RulesEditor rules={slots} onChange={setSlots} error={form.of('slots')} />
-          </div>
-        </Panel>
-        <Panel title="Más detalles">
-          <div className={css.form}>
-            <div className={css.pair}>
-              <SelectField
-                label="Responsable"
-                value={values.ownerId ?? NOBODY}
-                options={[{ value: NOBODY, label: 'Nadie' }, ...people.map((person) => ({ value: person.id, label: person.name }))]}
-                onChange={(owner) => set({ ownerId: owner === NOBODY ? null : owner })}
-                error={form.of('ownerId')}
-              />
-              <TextField label="Meta de publicaciones" optional type="number" min={1} max={1000} {...text('target')} />
-            </div>
-            <TextField label="Enlace" optional type="url" placeholder="https://" {...text('link')} />
-            <TextArea label="Mensaje principal" optional rows={2} {...text('message')} />
-            <TextArea label="Notas" optional rows={3} {...text('notes')} />
           </div>
         </Panel>
         {form.general && <Notice tone="danger" title={form.general} />}

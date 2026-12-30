@@ -137,7 +137,7 @@ function Reviewing({ id }: { id: string }) {
           onDone={() => setEditing(false)}
         />
       ) : (
-        <div className={css.review} data-wide>
+        <div className={css.review}>
           <div className={css.preview}>
             <PostPreview
               username={pulse.username}
