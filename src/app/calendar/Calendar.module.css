@@ -13,7 +13,7 @@
 }
 
 .bar h2 {
-  min-width: 10rem;
+  min-width: 8.5rem;
   margin-inline: var(--space-1);
   font-size: var(--text-lg);
 }

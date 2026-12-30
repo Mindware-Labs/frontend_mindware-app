@@ -189,6 +189,19 @@ export function Calendar() {
           Hoy
         </Button>
         <h2 aria-live="polite">{title}</h2>
+        {data && (counted.length > 0 || pending > 0) && (
+          <Progress
+            inline
+            label={title}
+            parts={[
+              { label: 'Publicadas', value: amount('publicada'), tone: 'ok' },
+              { label: 'Programadas', value: amount('programada'), tone: 'accent' },
+              { label: 'Por terminar', value: amount('borrador', 'en_revision', 'aprobada'), tone: 'warn' },
+              { label: 'Fallidas', value: amount('fallida'), tone: 'danger' },
+              { label: 'Por preparar', value: pending, tone: 'neutral' },
+            ]}
+          />
+        )}
         <Filters count={count} onClear={clear}>
           <FilterSelect label="Estado" all="Todos" icon={CircleDot} options={statuses} value={values.estado} onChange={(estado) => update({ estado })} />
           <FilterSelect label="Formato" all="Todos" icon={Image} options={plannedFormats} value={values.formato} onChange={(formato) => update({ formato })} />
@@ -196,19 +209,6 @@ export function Calendar() {
         </Filters>
       </div>
       <LoadError error={error} retry={reload} />
-      {data && (counted.length > 0 || pending > 0) && (
-        <Progress
-          label={title}
-          parts={[
-            { label: 'Publicadas', value: amount('publicada'), tone: 'ok' },
-            { label: 'Programadas', value: amount('programada'), tone: 'accent' },
-            { label: 'Por terminar', value: amount('borrador', 'en_revision', 'aprobada'), tone: 'warn' },
-            { label: 'Fallidas', value: amount('fallida'), tone: 'danger' },
-            { label: 'Planeadas, sin publicación', value: pending, tone: 'neutral' },
-          ]}
-        />
-      )}
-
       {view === 'lista' ? (
         <Table
           caption={`Publicaciones de ${title}`}

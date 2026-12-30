@@ -12,6 +12,29 @@
   background: var(--sunken);
 }
 
+.inline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.inline > .bar {
+  flex: none;
+  width: 6rem;
+}
+
+.inline > .legend {
+  column-gap: var(--space-3);
+}
+
+/* Si falta sitio, bastan las cantidades. */
+@media (max-width: 95rem) {
+  .inline > .bar {
+    display: none;
+  }
+}
+
 .bar > span {
   min-width: 0;
   transition: width var(--slow) var(--ease);
