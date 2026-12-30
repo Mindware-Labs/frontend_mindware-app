@@ -19,13 +19,13 @@ export const Invitation = () => (
 )
 
 function CreateAccount({ email, token }: { email: string; token: string }) {
-  const { setStatus } = useSession()
+  const { refresh } = useSession()
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const form = useSubmit(async () => {
     await api('POST', '/invitation/accept', { token, name, password })
-    setStatus({ step: 'setup' })
+    await refresh()
     void navigate('/entrar', { replace: true })
   })
   return (

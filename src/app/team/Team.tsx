@@ -41,7 +41,8 @@ type Member = {
   email: string
   photo: string | null
   active: boolean
-  twoFactor: boolean
+  /** Nulo si la app no pide los dos pasos. */
+  twoFactor: boolean | null
   lastSeenAt: string | null
 }
 type Invitation = { id: string; email: string; invitedBy: string; expiresAt: string }
@@ -107,7 +108,7 @@ export function Team() {
       cell: (member) =>
         !member.active ? (
           <Badge icon={CircleOff}>Desactivada</Badge>
-        ) : member.twoFactor ? (
+        ) : member.twoFactor !== false ? (
           <Badge tone="ok" icon={CircleCheck}>Activa</Badge>
         ) : (
           <Badge tone="warn" icon={ShieldAlert}>Sin dos pasos</Badge>

@@ -27,7 +27,7 @@ import { useAction } from '../useAction'
 import css from './Profile.module.css'
 
 type OpenSession = { id: string; device: string; createdAt: string; lastUsedAt: string; current: boolean }
-type ProfileData = { pendingEmail: string | null; recoveryCodes: number; sessions: OpenSession[] }
+type ProfileData = { pendingEmail: string | null; recoveryCodes: number | null; sessions: OpenSession[] }
 
 const MAX_PHOTO = 5 * 1024 * 1024
 
@@ -210,7 +210,11 @@ function EmailPanel({ pending, reload }: { pending?: string | null; reload: () =
   )
 }
 
-function Security({ left, reload }: { left?: number; reload: () => Promise<void> }) {
+function Security({ left, reload }: {
+  /** Nulo si la app no pide los dos pasos. */
+  left?: number | null
+  reload: () => Promise<void>
+}) {
   const toast = useToast()
   const passwordDialog = useDialog<true>()
   const phoneDialog = useDialog<true>()
@@ -246,24 +250,28 @@ function Security({ left, reload }: { left?: number; reload: () => Promise<void>
               </Button>,
             ),
           },
-          {
-            label: 'Dos pasos',
-            value: row(
-              <Badge tone="ok" icon={CircleCheck}>Activos</Badge>,
-              <Button size="sm" onClick={() => phoneDialog.show(true)}>
-                Cambiar de teléfono
-              </Button>,
-            ),
-          },
-          {
-            label: 'Códigos de recuperación',
-            value: row(
-              left === undefined ? <Skeleton width="5rem" /> : left === 1 ? 'Queda 1' : `Quedan ${left}`,
-              <Button size="sm" onClick={() => codesDialog.show(true)}>
-                Crear códigos nuevos
-              </Button>,
-            ),
-          },
+          ...(typeof left !== 'number'
+            ? []
+            : [
+                {
+                  label: 'Dos pasos',
+                  value: row(
+                    <Badge tone="ok" icon={CircleCheck}>Activos</Badge>,
+                    <Button size="sm" onClick={() => phoneDialog.show(true)}>
+                      Cambiar de teléfono
+                    </Button>,
+                  ),
+                },
+                {
+                  label: 'Códigos de recuperación',
+                  value: row(
+                    left === 1 ? 'Queda 1' : `Quedan ${left}`,
+                    <Button size="sm" onClick={() => codesDialog.show(true)}>
+                      Crear códigos nuevos
+                    </Button>,
+                  ),
+                },
+              ]),
         ]}
       />
 
