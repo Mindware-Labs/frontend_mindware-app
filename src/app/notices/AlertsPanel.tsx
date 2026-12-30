@@ -1,3 +1,4 @@
+import { Mail } from 'lucide-react'
 import { useState } from 'react'
 import { Notice, Panel, Skeleton, Switch, useToast } from '../../ui'
 import { api, ApiError } from '../api'
@@ -35,7 +36,7 @@ export function AlertsPanel() {
   }
 
   return (
-    <Panel title="Avisos por correo">
+    <Panel icon={Mail} title="Avisos por correo">
       {error && <Notice tone="danger" title={error.message} />}
       {!muted && !error && <Skeleton />}
       {muted && (

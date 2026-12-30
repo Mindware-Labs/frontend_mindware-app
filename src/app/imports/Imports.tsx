@@ -1,4 +1,4 @@
-import { CircleCheck, Download, FileSpreadsheet, RotateCcw, TriangleAlert } from 'lucide-react'
+import { CircleCheck, Download, FileSpreadsheet, RotateCcw, TriangleAlert, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Badge, Button, ButtonLink, DropZone, EmptyState, Notice, Panel, Progress, Table, useToast, type PickedFile } from '../../ui'
@@ -70,6 +70,7 @@ export function Imports() {
       )}
       {sending ? (
         <Panel
+          icon={Upload}
           title={sending.total ? `Subiendo ${Math.min(sending.done + 1, sending.total)} de ${sending.total}` : 'Leyendo el Excel'}
           action={
             <Button size="sm" onClick={() => cancel.current?.abort()}>
@@ -95,6 +96,7 @@ export function Imports() {
       {(data || !error) && (
         <Table
           caption="Cargas anteriores"
+          noun={['carga', 'cargas']}
           loading={!data}
           rows={data ?? []}
           getId={({ id }) => id}

@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ToggleEvent } from 'react'
 
-const GAP = 4
+const GAP = 6
 const EDGE = 8
 
 type Options = {
   /** Medidas según el alto del campo, que crece en pantallas táctiles. Sin ancho, usa el del campo. */
   height: (control: number) => number
   width?: (control: number) => number
+  minWidth?: number
   /** Si no cabe, se acorta y se desplaza por dentro. Si no, se mueve para verse entero. */
   shrink?: boolean
   onOpen: () => void
@@ -17,7 +18,7 @@ type Options = {
  * Lo común a los campos que abren un panel: colocarlo, animarlo y cerrarlo.
  * El foco se queda siempre en el campo.
  */
-export function usePopup({ height, width, shrink = false, onOpen, onBlur }: Options) {
+export function usePopup({ height, width, minWidth = 0, shrink = false, onOpen, onBlur }: Options) {
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -35,7 +36,7 @@ export function usePopup({ height, width, shrink = false, onOpen, onBlur }: Opti
     if (!trigger.current || !panel.current) return
     const rect = trigger.current.getBoundingClientRect()
     const wanted = height(rect.height)
-    const wide = Math.min(width?.(rect.height) ?? rect.width, innerWidth - EDGE * 2)
+    const wide = Math.min(Math.max(width?.(rect.height) ?? rect.width, minWidth), innerWidth - EDGE * 2)
     const below = innerHeight - rect.bottom - GAP - EDGE
     const above = rect.top - GAP - EDGE
     const up = below < wanted && above > below

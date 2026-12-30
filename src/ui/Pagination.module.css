@@ -1,0 +1,132 @@
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.pagination > p {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.pagination strong {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.range {
+  position: relative;
+  width: 3.5rem;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--line-strong);
+}
+
+.range > span {
+  position: absolute;
+  inset-block: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transition:
+    left var(--base) var(--ease),
+    width var(--base) var(--ease);
+}
+
+.controls,
+.size {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.controls {
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.size [role='combobox'] {
+  min-height: var(--control-xs);
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.pages {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.pages > * {
+  display: grid;
+  place-items: center;
+  min-width: var(--control-xs);
+  height: calc(var(--control-xs) - 2px);
+  padding-inline: 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.pages > * + * {
+  border-left: 1px solid var(--line);
+}
+
+.pages > button {
+  cursor: pointer;
+  transition: background-color var(--fast);
+}
+
+.pages > button:hover:not(:disabled) {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.pages > button:focus-visible {
+  outline-offset: -2px;
+}
+
+.pages > button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pages > button[aria-current] {
+  background: var(--accent);
+  color: var(--on-solid);
+}
+
+.pages > button[aria-current]:focus-visible {
+  outline-color: var(--on-solid);
+}
+
+/* Seis casillas de 44 px y dos flechas no caben en un teléfono estrecho. */
+@media (max-width: 40rem) {
+  .pages {
+    flex: 1 1 100%;
+  }
+
+  .pages > * {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .controls {
+    flex: 1;
+    justify-content: flex-end;
+  }
+}

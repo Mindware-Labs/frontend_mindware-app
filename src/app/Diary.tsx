@@ -104,6 +104,7 @@ function EntryModal({ entry, onClose }: { entry?: Entry; onClose: () => void }) 
   if (entry && entry !== last) setLast(entry)
   return (
     <Modal
+      eyebrow="Auditoría"
       open={!!entry}
       onClose={onClose}
       size="lg"

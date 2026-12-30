@@ -17,6 +17,8 @@ export function useFilters<K extends string>(keys: readonly K[]) {
       { replace: true },
     )
   const active = keys.some((key) => values[key])
+  // El buscador está siempre a la vista: no cuenta como filtro puesto.
+  const count = keys.filter((key) => key !== 'texto' && values[key]).length
   const clear = () => update(Object.fromEntries(keys.map((key) => [key, ''])) as Record<K, string>)
-  return { values, update, active, clear: active ? clear : undefined }
+  return { values, update, active, count, clear: active ? clear : undefined }
 }

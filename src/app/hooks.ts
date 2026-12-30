@@ -33,6 +33,18 @@ export function useSubmit(send: () => Promise<void>) {
   }
 }
 
+const screens = new Set<() => Promise<void>>()
+/** Vuelve a pedir lo que se está viendo, por ejemplo al cerrar un formulario abierto encima. */
+export const refreshScreens = () => screens.forEach((reload) => void reload())
+
+/** Apunta una carga para que `refreshScreens` la repita. */
+function useRefreshed(reload: () => Promise<void>) {
+  useEffect(() => {
+    screens.add(reload)
+    return () => void screens.delete(reload)
+  }, [reload])
+}
+
 /** Carga datos al abrir la pantalla. `reload` los actualiza sin quitar los que ya se ven. */
 export function useLoad<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T>()
@@ -51,6 +63,7 @@ export function useLoad<T>(load: () => Promise<T>) {
   }, [])
 
   useEffect(() => void reload(), [reload])
+  useRefreshed(reload)
   return { data, error, reload }
 }
 
@@ -77,6 +90,7 @@ export function useLoadBy<T>(key: string, load: () => Promise<T>) {
     const timer = setTimeout(() => void reload(), 150)
     return () => clearTimeout(timer)
   }, [key, reload])
+  useRefreshed(reload)
   return { ...result, reload }
 }
 

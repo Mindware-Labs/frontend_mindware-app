@@ -96,7 +96,7 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
             checked={option === value}
             onChange={() => onChange(option)}
           />
-          {Icon && <Icon size={16} aria-hidden />}
+          {Icon && <Icon size={14} aria-hidden />}
           {text}
         </label>
       ))}

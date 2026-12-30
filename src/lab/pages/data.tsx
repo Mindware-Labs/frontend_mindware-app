@@ -1,18 +1,20 @@
-import { Check, Copy, Ellipsis, Pencil, SearchX, Trash2 } from 'lucide-react'
+import { Check, Copy, ListTree, Megaphone, Pencil, SearchX, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import {
   Badge,
   Button,
   Details,
   EmptyState,
-  Menu,
   Panel,
   Progress,
   postStatus,
+  RowActions,
   Segmented,
+  Stats,
   StatusBadge,
   Table,
   Tabs,
+  Tags,
   useToast,
   type Column,
   Columns,
@@ -49,18 +51,22 @@ function Tables() {
       plain
     >
       <Stack>
-        <Segmented<View>
-          label="Estado de la tabla"
-          value={view}
-          onChange={setView}
-          options={[
-            { value: 'datos', label: 'Con datos' },
-            { value: 'carga', label: 'Cargando' },
-            { value: 'vacia', label: 'Vacía' },
-          ]}
-        />
         <Table
           caption="Publicaciones"
+          noun={['publicación', 'publicaciones']}
+          pageKey={view}
+          toolbar={
+            <Segmented<View>
+              label="Estado de la tabla"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'datos', label: 'Con datos' },
+                { value: 'carga', label: 'Cargando' },
+                { value: 'vacia', label: 'Vacía' },
+              ]}
+            />
+          }
           columns={columns}
           rows={view === 'datos' ? samplePosts : []}
           loading={view === 'carga'}
@@ -72,19 +78,14 @@ function Tables() {
           onSelect={setSelected}
           bulkActions={
             <>
-              <Button size="sm" onClick={() => setSelected(new Set())}>
-                Quitar selección
-              </Button>
               <Button size="sm" variant="primary" icon={Check} onClick={approve}>
                 Aprobar
               </Button>
             </>
           }
           rowActions={(post) => (
-            <Menu
-              size="sm"
+            <RowActions
               label={`Acciones de ${post.title}`}
-              icon={Ellipsis}
               items={[
                 { label: 'Editar', icon: Pencil, onSelect: () => toast({ title: 'Elegiste Editar' }) },
                 { label: 'Duplicar', icon: Copy, onSelect: () => toast({ title: 'Elegiste Duplicar' }) },
@@ -96,14 +97,14 @@ function Tables() {
             <EmptyState
               icon={SearchX}
               title="Ninguna publicación coincide"
-              action={<Button onClick={() => setView('datos')}>Quitar filtros</Button>}
+              action={<Button onClick={() => setView('datos')}>Limpiar filtros</Button>}
             >
               Prueba con otra fecha o quita los filtros para verlas todas.
             </EmptyState>
           }
         />
         {active && view === 'datos' && (
-          <Panel title={active.title} action={<StatusBadge status={active.status} />}>
+          <Panel icon={ListTree} title={active.title} action={<StatusBadge status={active.status} />}>
             <Details
               items={[
                 { label: 'Formato', value: active.format },
@@ -142,11 +143,12 @@ const Statuses = () => (
 type Tab = 'contenido' | 'historial' | 'ajustes'
 
 function Panels() {
+  const [tag, setTag] = useState('todas')
   const [tab, setTab] = useState<Tab>('contenido')
   return (
     <>
       <Specimen title="Panel de detalle" note="Aparece a la derecha al elegir un elemento." plain>
-        <Panel title="Tu Excel ya es un sistema" action={<Button size="sm" icon={Pencil}>Editar</Button>}>
+        <Panel icon={ListTree} title="Tu Excel ya es un sistema" action={<Button size="sm" icon={Pencil}>Editar</Button>}>
           <Details
             items={[
               { label: 'Estado', value: <StatusBadge status="programada" /> },
@@ -157,11 +159,31 @@ function Panels() {
           />
         </Panel>
       </Specimen>
+      <Specimen title="Cifras" note="Un vistazo al mes. Cada una puede llevar a su listado." plain>
+        <Stats
+          items={[
+            { label: 'Publicadas', value: 4, icon: Check, tone: 'ok' },
+            { label: 'Pendientes', value: 2, icon: Pencil, tone: 'warn', detail: 'Por terminar' },
+          ]}
+        />
+      </Specimen>
       <Specimen title="Columnas" note="Cambia el ancho de la ventana: se ponen una debajo de otra si no caben." plain>
         <Columns>
-          <Panel title="Lo principal">Nombre y fechas</Panel>
-          <Panel title="Más detalles">Notas y enlace</Panel>
+          <Panel icon={Megaphone} title="Lo principal">Nombre y fechas</Panel>
+          <Panel icon={ListTree} title="Más detalles">Notas y enlace</Panel>
         </Columns>
+      </Specimen>
+      <Specimen title="Resumen con cantidades" note="Va en la cabecera. Al pulsar un estado, filtra el listado.">
+        <Tags
+          label="Estado de las campañas"
+          value={tag}
+          onChange={setTag}
+          options={[
+            { value: 'todas', label: 'Todas', count: 6 },
+            { value: 'activas', label: 'Activas', count: 4 },
+            { value: 'cerradas', label: 'Cerradas', count: 2 },
+          ]}
+        />
       </Specimen>
       <Specimen title="Pestañas" note="Muévete también con las flechas del teclado.">
         <Tabs<Tab>
@@ -219,11 +241,14 @@ export const data: LabPage[] = [
     rules: [
       'La primera columna identifica la fila y abre su detalle.',
       'Texto a la izquierda; cantidades y fechas a la derecha.',
-      'Las acciones por lote aparecen al seleccionar.',
+      'Los filtros van en `toolbar`, sobre la tarjeta. Al seleccionar filas, ahí salen sus acciones.',
+      'Con `noun` se reparte en páginas de 10, 25 o 50.',
+      'Las acciones de cada fila van a la vista, con RowActions.',
+      'En un teléfono cada fila se vuelve una tarjeta, sin hacer nada más.',
       'Toda tabla define su carga y su estado vacío.',
     ],
-    avoid: ['Más de siete columnas.', 'Varios botones en cada fila: usa un menú.', 'Líneas verticales.'],
-    code: `<Table\n  caption="Publicaciones"\n  columns={columnas}\n  rows={publicaciones}\n  getId={(p) => p.id}\n  rowLabel={(p) => p.titulo}\n  onOpen={abrir}\n  empty={<EmptyState … />}\n/>`,
+    avoid: ['Más de siete columnas.', 'Más de cuatro acciones por fila.', 'Líneas verticales.'],
+    code: `<Table\n  caption="Publicaciones"\n  columns={columnas}\n  rows={publicaciones}\n  getId={(p) => p.id}\n  rowLabel={(p) => p.titulo}\n  onOpen={abrir}\n  noun={['publicación', 'publicaciones']}\n  pageKey={filtros}\n  toolbar={<Filters … />}\n  empty={<EmptyState … />}\n/>`,
   },
   {
     id: 'estados',
@@ -250,7 +275,7 @@ export const data: LabPage[] = [
       'Muestra primero lo que más se consulta.',
     ],
     avoid: ['Un panel dentro de otro.', 'Pestañas para pasos en orden: usa el progreso.'],
-    code: `<Panel title={pieza.titulo}>\n  <Details\n    items={[\n      { label: 'Formato',\n        value: 'Carrusel' },\n    ]}\n  />\n</Panel>`,
+    code: `<Panel icon={ListTree} title={pieza.titulo}>\n  <Details\n    items={[\n      { label: 'Formato',\n        value: 'Carrusel' },\n    ]}\n  />\n</Panel>`,
   },
 ]
 

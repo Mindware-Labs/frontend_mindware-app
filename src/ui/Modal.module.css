@@ -63,6 +63,10 @@
   max-width: 52rem;
 }
 
+.modal.xl {
+  max-width: 72rem;
+}
+
 .content {
   display: flex;
   flex-direction: column;

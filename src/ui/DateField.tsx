@@ -1,6 +1,6 @@
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { Button, IconButton } from './Button'
+import { IconButton } from './Button'
 import { cx } from './cx'
 import css from './DateField.module.css'
 import { Shell, type FieldProps } from './Field'
@@ -14,6 +14,7 @@ const format = (date: Date) => date.toISOString().slice(0, 10)
 const intl = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-DO', { ...options, timeZone: 'UTC' })
 
 const short = intl({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+const brief = intl({ day: 'numeric', month: 'short' })
 const long = intl({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const monthName = intl({ month: 'long', year: 'numeric' })
 
@@ -51,11 +52,21 @@ const weekdays = [
   ['sá', 'sábado'],
 ] as const
 
+/** Atajos sobre el calendario. */
+const presets = [
+  ['Hoy', 0],
+  ['Mañana', 1],
+  ['+3 días', 3],
+  ['+1 sem.', 7],
+] as const
+
 export function DateField({
   label,
   hint,
   error,
-  optional,
+  compact,
+  // Un filtro siempre se puede quitar.
+  optional = compact,
   value,
   onChange,
   onBlur,
@@ -84,8 +95,9 @@ export function DateField({
   const [{ active, turn }, setView] = useState({ active: start, turn: 0 })
 
   const { id, isOpen, show, close, open, triggerProps, panelProps } = usePopup({
-    width: (control) => control * 7 + 24,
-    height: (control) => control * 8 + 64,
+    // En pantallas táctiles los días crecen.
+    width: (control) => (control > 40 ? 336 : 276),
+    height: (control) => (control > 40 ? 480 : 322),
     onOpen: () => setView({ active: start, turn: 0 }),
     onBlur,
   })
@@ -164,92 +176,115 @@ export function DateField({
   const weeks = [0, 1, 2, 3, 4, 5].map((week) => weekdays.map((_, day) => addDays(origin, week * 7 + day)))
 
   return (
-    <Shell {...{ label, hint, error, optional }}>
+    <Shell {...{ label, hint, error, optional, compact }}>
       {(control) => (
         <>
           <button
             {...control}
             {...triggerProps}
-            className={cx(field.control, popup.trigger)}
+            className={cx(field.control, popup.trigger, compact && popup.compact)}
             disabled={disabled}
             aria-haspopup="dialog"
             aria-activedescendant={open ? `${id}-${active}` : undefined}
             onKeyDown={onKeyDown}
           >
-            <span className={cx(!value && popup.placeholder)}>{value ? short.format(parse(value)) : placeholder}</span>
-            <CalendarDays size={16} aria-hidden />
+            {compact && <CalendarDays size={14} aria-hidden />}
+            <span className={cx(!value && !compact && popup.placeholder)}>
+              {value ? `${compact ? `${label}: ` : ''}${(compact ? brief : short).format(parse(value))}` : compact ? label : placeholder}
+            </span>
+            {compact ? (
+              <ChevronDown size={12} className={popup.arrow} aria-hidden />
+            ) : (
+              <CalendarDays size={16} aria-hidden />
+            )}
           </button>
           <div {...panelProps} role="dialog" aria-label={`Calendario: ${label}`} className={cx(popup.panel, css.calendar)}>
-            <div className={css.head}>
-              <IconButton
-                icon={ChevronLeft}
-                label="Mes anterior"
-                variant="ghost"
-                size="sm"
-                tabIndex={-1}
-                disabled={!!min && month(active) <= month(min)}
-                onClick={() => move(addMonths(active, -1))}
-              />
-              <p aria-live="polite">{monthName.format(parse(active))}</p>
-              <IconButton
-                icon={ChevronRight}
-                label="Mes siguiente"
-                variant="ghost"
-                size="sm"
-                tabIndex={-1}
-                disabled={!!max && month(active) >= month(max)}
-                onClick={() => move(addMonths(active, 1))}
-              />
-            </div>
-            <div role="grid" aria-label={monthName.format(parse(active))} className={css.grid}>
-              <div role="row" className={css.week}>
-                {weekdays.map(([text, full]) => (
-                  <span key={text} role="columnheader" aria-label={full}>
-                    {text}
-                  </span>
-                ))}
-              </div>
-              <div key={month(active)} role="rowgroup" className={css.days} data-turn={turn || undefined}>
-                {weeks.map((week) => (
-                  <div key={week[0]} role="row" className={css.week}>
-                    {week.map((day) => (
-                      <div
-                        key={day}
-                        id={`${id}-${day}`}
-                        role="gridcell"
-                        aria-label={long.format(parse(day))}
-                        aria-selected={day === value}
-                        aria-disabled={!allowed(day) || undefined}
-                        aria-current={day === now ? 'date' : undefined}
-                        data-active={day === active || undefined}
-                        data-outside={month(day) !== month(active) || undefined}
-                        className={css.day}
-                        onClick={() => choose(day)}
-                      >
-                        {Number(day.slice(8))}
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className={css.foot}>
-              <Button variant="ghost" size="sm" tabIndex={-1} disabled={!allowed(now)} onClick={() => choose(now)}>
-                Hoy
-              </Button>
+            <div className={css.top}>
+              <span>{label}</span>
               {optional && value && (
-                <Button
-                  variant="ghost"
-                  size="sm"
+                <button
+                  type="button"
                   tabIndex={-1}
                   onClick={() => {
                     onChange('')
                     close()
                   }}
                 >
-                  Quitar fecha
-                </Button>
+                  Quitar
+                </button>
               )}
+            </div>
+            <div className={css.presets}>
+              {presets.map(([text, days]) => {
+                const day = addDays(now, days)
+                return (
+                  <button
+                    key={text}
+                    type="button"
+                    tabIndex={-1}
+                    aria-pressed={day === value}
+                    disabled={!allowed(day)}
+                    onClick={() => choose(day)}
+                  >
+                    {text}
+                  </button>
+                )
+              })}
+            </div>
+            <div className={css.month}>
+              <div className={css.head}>
+                <p aria-live="polite">{monthName.format(parse(active))}</p>
+                <IconButton
+                  icon={ChevronLeft}
+                  label="Mes anterior"
+                  variant="secondary"
+                  size="xs"
+                  tabIndex={-1}
+                  disabled={!!min && month(active) <= month(min)}
+                  onClick={() => move(addMonths(active, -1))}
+                />
+                <IconButton
+                  icon={ChevronRight}
+                  label="Mes siguiente"
+                  variant="secondary"
+                  size="xs"
+                  tabIndex={-1}
+                  disabled={!!max && month(active) >= month(max)}
+                  onClick={() => move(addMonths(active, 1))}
+                />
+              </div>
+              <div role="grid" aria-label={monthName.format(parse(active))} className={css.grid}>
+                <div role="row" className={css.week}>
+                  {weekdays.map(([text, full]) => (
+                    <span key={text} role="columnheader" aria-label={full}>
+                      {text}
+                    </span>
+                  ))}
+                </div>
+                <div key={month(active)} role="rowgroup" className={css.days} data-turn={turn || undefined}>
+                  {weeks.map((week) => (
+                    <div key={week[0]} role="row" className={css.week}>
+                      {week.map((day) => (
+                        <div
+                          key={day}
+                          id={`${id}-${day}`}
+                          role="gridcell"
+                          aria-label={long.format(parse(day))}
+                          aria-selected={day === value}
+                          aria-disabled={!allowed(day) || undefined}
+                          aria-current={day === now ? 'date' : undefined}
+                          data-active={day === active || undefined}
+                          data-outside={month(day) !== month(active) || undefined}
+                          className={css.day}
+                          onClick={() => choose(day)}
+                        >
+                          {Number(day.slice(8))}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
           {name && <input type="hidden" name={name} value={value} disabled={disabled} />}

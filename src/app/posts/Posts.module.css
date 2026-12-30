@@ -38,7 +38,7 @@
 .editor {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
-  gap: var(--space-5);
+  gap: var(--space-4);
   align-items: start;
 }
 
@@ -50,10 +50,18 @@
 
 .side {
   position: sticky;
-  top: 0;
+  top: calc(3.5rem + var(--space-4));
   display: grid;
   gap: var(--space-4);
   justify-items: stretch;
+  min-width: 0;
+}
+
+.inside {
+  position: sticky;
+  top: 0;
+  display: grid;
+  justify-items: center;
   min-width: 0;
 }
 
@@ -66,7 +74,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .side {
+  .side,
+  .inside {
     position: static;
   }
 }

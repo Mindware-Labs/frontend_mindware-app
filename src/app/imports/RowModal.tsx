@@ -68,6 +68,7 @@ export function RowModal({
 
   return (
     <Modal
+      eyebrow="Carga masiva"
       open={open}
       onClose={onClose}
       busy={form.busy}

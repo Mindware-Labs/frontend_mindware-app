@@ -28,7 +28,7 @@ export const urgency = (at: string | null) => {
 export function Queue() {
   const navigate = useNavigate()
   const { data, error, reload } = useLoad(loadQueue)
-  const { values, update, active, clear } = useFilters(['formato', 'campana', 'persona', 'dia'] as const)
+  const { values, update, active, count, clear } = useFilters(['formato', 'campana', 'persona', 'dia'] as const)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const approving = useDialog<PostSummary[]>()
 
@@ -68,20 +68,22 @@ export function Queue() {
   return (
     <>
       <PageHeader title="Aprobaciones" />
-      {(active || !!data?.length) && (
-        <div>
-          <Filters onClear={clear}>
-            <FormatFilter value={values.formato} onChange={(formato) => update({ formato })} />
-            <CampaignFilter value={values.campana} onChange={(campana) => update({ campana })} />
-            <DateField label="Día en que sale" value={values.dia} onChange={(dia) => update({ dia })} />
-            <PersonFilter value={values.persona} onChange={(persona) => update({ persona })} />
-          </Filters>
-        </div>
-      )}
       <LoadError error={error} retry={reload} />
       {(rows || !error) && (
         <Table
           caption="Publicaciones que esperan aprobación"
+          noun={['por aprobar', 'por aprobar']}
+          pageKey={Object.values(values).join('|')}
+          toolbar={
+            (active || !!data?.length) && (
+              <Filters count={count} onClear={clear}>
+                <FormatFilter value={values.formato} onChange={(formato) => update({ formato })} />
+                <CampaignFilter value={values.campana} onChange={(campana) => update({ campana })} />
+                <DateField compact label="Sale" value={values.dia} onChange={(dia) => update({ dia })} />
+                <PersonFilter value={values.persona} onChange={(persona) => update({ persona })} />
+              </Filters>
+            )
+          }
           columns={columns}
           rows={rows ?? []}
           loading={!rows}
@@ -101,7 +103,7 @@ export function Queue() {
           }
           empty={
             active ? (
-              <EmptyState icon={SearchX} title="Ninguna coincide" action={<Button onClick={clear}>Quitar filtros</Button>}>
+              <EmptyState icon={SearchX} title="Ninguna coincide" action={<Button onClick={clear}>Limpiar filtros</Button>}>
                 Hay {data?.length ?? 0} en revisión con otros filtros.
               </EmptyState>
             ) : (
@@ -153,6 +155,7 @@ function ApproveMany({ posts, open, onClose }: { posts: PostSummary[]; open: boo
     <Modal
       open={open}
       onClose={onClose}
+      eyebrow="Aprobaciones"
       busy={running !== undefined}
       title={outcomes ? 'Algunas no se aprobaron' : `¿Aprobar ${posts.length === 1 ? '1 publicación' : `${posts.length} publicaciones`}?`}
       description={

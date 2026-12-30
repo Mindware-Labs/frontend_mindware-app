@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Badge, Button, EmptyState, IconButton, Segmented, Skeleton } from '../../ui'
+import { Badge, Button, EmptyState, IconButton, Skeleton, Tags } from '../../ui'
 import { cx } from '../../ui/cx'
 import { api } from '../api'
 import { showAgo } from '../dates'
@@ -87,17 +87,19 @@ export function Notices() {
     <>
       <PageHeader
         title="Avisos"
+        summary={
+          <Tags
+            label="Qué avisos ver"
+            value={unread ? 'nuevos' : 'todos'}
+            onChange={(ver) => update({ ver: ver === 'todos' ? '' : ver })}
+            options={[
+              { value: 'todos', label: 'Todos' },
+              { value: 'nuevos', label: 'Sin leer', count: pulse.unread },
+            ]}
+          />
+        }
         action={
           <div className={css.row}>
-            <Segmented
-              label="Qué avisos ver"
-              value={unread ? 'nuevos' : 'todos'}
-              onChange={(ver) => update({ ver: ver === 'todos' ? '' : ver })}
-              options={[
-                { value: 'todos', label: 'Todos' },
-                { value: 'nuevos', label: 'Sin leer' },
-              ]}
-            />
             <Button
               icon={CheckCheck}
               disabled={!pulse.unread}
@@ -112,7 +114,7 @@ export function Notices() {
       <LoadError error={error} retry={reload} />
       {!data && !error && <Skeleton height="16rem" />}
       {data && !items.length && (
-        <EmptyState icon={Bell} title={unread ? 'Ya leíste todo' : 'Todavía no hay avisos'}>
+        <EmptyState card icon={Bell} title={unread ? 'Ya leíste todo' : 'Todavía no hay avisos'}>
           Aquí verás lo que falle, lo que espere aprobación y los días sin publicación.
         </EmptyState>
       )}
@@ -123,7 +125,9 @@ export function Notices() {
             const open = !item.readAt
             return (
               <li key={item.id} data-unread={open || undefined}>
-                <Icon size={18} className={cx(css.icon, urgent.has(item.kind) && !item.resolvedAt && css.urgent)} aria-hidden />
+                <span className={cx(css.icon, urgent.has(item.kind) && !item.resolvedAt && css.urgent)} aria-hidden>
+                  <Icon size={14} />
+                </span>
                 <div>
                   <Link
                     to={item.link}
@@ -136,6 +140,7 @@ export function Notices() {
                   </Link>
                   <p>{item.body}</p>
                   <span className={css.meta}>
+                    {open && <span className={css.dot} aria-hidden />}
                     <time dateTime={item.createdAt}>{showAgo(item.createdAt)}</time>
                     {item.resolvedAt && (
                       <Badge tone="ok" icon={CircleCheck}>
@@ -147,7 +152,7 @@ export function Notices() {
                 {open && (
                   <IconButton
                     icon={CheckCheck}
-                    size="sm"
+                    size="xs"
                     label={`Marcar como leído: ${item.title}`}
                     onClick={() => void run(item.id, () => api('POST', `/notices/${item.id}/read`).then(refresh))}
                   />

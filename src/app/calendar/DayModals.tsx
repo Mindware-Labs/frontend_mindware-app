@@ -1,11 +1,11 @@
-import { CalendarClock, CalendarOff, ExternalLink, FolderInput, Plus, RotateCcw } from 'lucide-react'
+import { CalendarClock, CalendarOff, ExternalLink, FolderInput, Lightbulb, Plus, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button, ButtonLink, Details, Modal, Notice, PostPreview, Skeleton, StatusBadge } from '../../ui'
 import { api } from '../api'
 import { showMoment, showSlot } from '../dates'
 import { Diary, type Entry } from '../Diary'
-import { useLoad } from '../hooks'
+import { useDialog, useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
 import { forPreview, formatName, newPostUrl, pieceThumb, postUrl, type Post, type PostSummary } from '../posts/post'
 import { PostPicker } from '../posts/PostPicker'
@@ -13,17 +13,22 @@ import { usePulse } from '../pulse'
 import { useAction } from '../useAction'
 import { timeOf } from '../dates'
 import css from './Calendar.module.css'
+import type { Planned } from './planned'
+import { BriefModal } from './PlannedModal'
 import type { Slot } from './slots'
 
 /** Vistazo a una publicación sin salir del calendario. */
 export function PostModal({
   post,
+  planned,
   open,
   onClose,
   onSchedule,
   onChanged,
 }: {
   post: PostSummary
+  /** Lo que pedía el calendario cargado, si nació de ahí. */
+  planned?: Planned
   open: boolean
   onClose: () => void
   onSchedule: (post: PostSummary) => void
@@ -31,6 +36,7 @@ export function PostModal({
 }) {
   const { username } = usePulse()
   const { running, run } = useAction()
+  const reading = useDialog<Planned>()
   const { data, error, reload } = useLoad(async () => {
     const [full, history] = await Promise.all([
       api<Post>('GET', `/posts/${post.id}`),
@@ -48,6 +54,7 @@ export function PostModal({
   const free = full && full.status !== 'publicada' && !full.leaving
   return (
     <Modal
+      eyebrow="Calendario"
       open={open}
       onClose={onClose}
       size="lg"
@@ -119,11 +126,19 @@ export function PostModal({
                 { label: 'Campaña', value: full.campaignId ? <Link to={`/campanas/${full.campaignId}`}>{full.campaign}</Link> : 'Ninguna' },
               ]}
             />
+            {planned && (
+              <div>
+                <Button size="sm" icon={Lightbulb} onClick={() => reading.show(planned)}>
+                  Ver el concepto
+                </Button>
+              </div>
+            )}
             <h3>Historial</h3>
             <Diary entries={data.history.slice(0, 6)} />
           </div>
         </div>
       )}
+      {reading.value && <BriefModal key={reading.key} item={reading.value} open={reading.open} onClose={reading.close} />}
     </Modal>
   )
 }
@@ -147,6 +162,7 @@ export function GapModal({
   const wants = [slot.format && formatName(slot.format), slot.topic, slot.campaign && `campaña ${slot.campaign}`].filter(Boolean)
   return (
     <Modal
+      eyebrow="Calendario"
       open={open}
       onClose={onClose}
       size={picking ? 'lg' : 'md'}
@@ -163,7 +179,7 @@ export function GapModal({
             <Button icon={FolderInput} onClick={() => setPicking(true)}>
               Usar borrador
             </Button>
-            <ButtonLink to={create} variant="primary" icon={Plus}>
+            <ButtonLink to={create} onClick={onClose} variant="primary" icon={Plus}>
               Crear
             </ButtonLink>
           </>

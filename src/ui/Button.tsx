@@ -6,7 +6,7 @@ import { cx } from './cx'
 import { Tooltip } from './Tooltip'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
-export type ButtonSize = 'sm' | 'md'
+export type ButtonSize = 'xs' | 'sm' | 'md'
 
 type Shared = Omit<ComponentProps<'button'>, 'children'> & {
   variant?: ButtonVariant
@@ -57,6 +57,7 @@ export function ButtonLink({
   variant = 'secondary',
   size = 'md',
   icon: Icon,
+  onClick,
   children,
 }: {
   to: string
@@ -64,6 +65,8 @@ export function ButtonLink({
   variant?: ButtonVariant
   size?: ButtonSize
   icon?: LucideIcon
+  /** Además de ir: cerrar el modal en el que está, por ejemplo. */
+  onClick?: () => void
   children: ReactNode
 }) {
   const className = cx(css.button, css.link, css[variant], css[size])
@@ -78,7 +81,7 @@ export function ButtonLink({
       {content}
     </a>
   ) : (
-    <Link to={to} className={className}>
+    <Link to={to} className={className} onClick={onClick}>
       {content}
     </Link>
   )

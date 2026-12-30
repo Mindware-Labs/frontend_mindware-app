@@ -1,24 +1,24 @@
-import { CircleAlert, Clock, Ellipsis, FileX, Megaphone, RotateCcw, Save, Send, Shapes, Trash2, X } from 'lucide-react'
+import { CircleAlert, Clock, Ellipsis, FileX, FileX2, Megaphone, RotateCcw, Save, Send, Shapes, Trash2, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import {
   Badge,
   Button,
   ButtonLink,
+  type Column,
   ConfirmModal,
   EmptyState,
-  IconButton,
   Menu,
   Modal,
   Notice,
   Panel,
   Progress,
+  RowActions,
   SelectField,
   Skeleton,
   Table,
   TimeField,
   useToast,
-  type Column,
 } from '../../ui'
 import { api } from '../api'
 import { showMoment, showSlot } from '../dates'
@@ -126,6 +126,7 @@ function Showing({ id }: { id: string }) {
   return (
     <>
       <PageHeader
+        back={{ to: '/carga', label: 'Carga masiva' }}
         title={data.import.name}
         action={
           open && (
@@ -190,6 +191,7 @@ function Showing({ id }: { id: string }) {
       </div>
       <Table
         caption="Filas de la carga"
+        noun={['fila', 'filas']}
         columns={columns}
         rows={rows}
         getId={(row) => row.id}
@@ -212,13 +214,17 @@ function Showing({ id }: { id: string }) {
         }
         rowActions={(row) =>
           open && !row.postId ? (
-            <IconButton
-              icon={X}
-              size="sm"
-              label={`Quitar la fila ${row.code}`}
-              onClick={() =>
-                void run(row.id, () => api<ImportDetail>('DELETE', `/imports/${id}/rows/${row.id}`).then(setChanged), 'Fila quitada')
-              }
+            <RowActions
+              label={`Acciones de la fila ${row.code}`}
+              items={[
+                {
+                  label: 'Quitar de la carga',
+                  icon: X,
+                  danger: true,
+                  onSelect: () =>
+                    void run(row.id, () => api<ImportDetail>('DELETE', `/imports/${id}/rows/${row.id}`).then(setChanged), 'Fila quitada'),
+                },
+              ]}
             />
           ) : null
         }
@@ -229,7 +235,7 @@ function Showing({ id }: { id: string }) {
         }
       />
       {files.length > 0 && (
-        <Panel title={files.length === 1 ? '1 archivo no se cargó' : `${files.length} archivos no se cargaron`}>
+        <Panel icon={FileX2} title={files.length === 1 ? '1 archivo no se cargó' : `${files.length} archivos no se cargaron`}>
           <ul className={css.files}>
             {files.map(({ path, problem }) => (
               <li key={path}>
@@ -268,6 +274,7 @@ function Showing({ id }: { id: string }) {
         onSave={(changes) => void run('bulk', () => patch(chosen, changes), 'Filas cambiadas').then((ok) => ok && bulk.close())}
       />
       <Modal
+        eyebrow="Carga masiva"
         open={saving.open}
         onClose={saving.close}
         busy={running === 'save'}
@@ -302,6 +309,7 @@ function Showing({ id }: { id: string }) {
         }
       />
       <ConfirmModal
+        eyebrow="Carga masiva"
         open={undoing.open}
         onClose={undoing.close}
         busy={running === 'undo'}
@@ -318,6 +326,7 @@ function Showing({ id }: { id: string }) {
         }
       />
       <ConfirmModal
+        eyebrow="Carga masiva"
         open={discarding.open}
         onClose={discarding.close}
         busy={running === 'discard'}
@@ -356,6 +365,7 @@ function BulkModal({
   const none = 'ninguna'
   return (
     <Modal
+      eyebrow="Carga masiva"
       open={open}
       onClose={onClose}
       busy={busy}

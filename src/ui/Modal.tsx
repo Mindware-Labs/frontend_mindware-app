@@ -11,7 +11,7 @@ type ModalProps = {
   /** Línea corta sobre el título: sitúa la acción dentro del módulo. */
   eyebrow?: string
   description?: string
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'xl'
   children?: ReactNode
   /** Botones: cancelar primero, acción principal al final. */
   footer?: ReactNode
@@ -45,7 +45,7 @@ export function Modal({
       // Primero lo marcado; si no, el primer campo. Nunca la equis.
       const target =
         node.querySelector<HTMLElement>('[data-first-focus]') ??
-        node.querySelector<HTMLElement>('input:not([type=hidden]), [role=combobox], textarea') ??
+        node.querySelector<HTMLElement>('input:not([type=hidden], [type=file]), [role=combobox], textarea') ??
         node.querySelector<HTMLElement>('footer button')
       target?.focus()
     }

@@ -1,4 +1,4 @@
-import { Copy, Ellipsis, FileText, Plus, SearchX, Send, Trash2, Upload } from 'lucide-react'
+import { CircleDot, Copy, FileText, Pencil, Plus, SearchX, Send, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
@@ -7,7 +7,7 @@ import {
   ConfirmModal,
   EmptyState,
   Filters,
-  Menu,
+  RowActions,
   SearchField,
   StatusBadge,
   Table,
@@ -23,7 +23,7 @@ import { PageHeader } from '../PageHeader'
 import { usePulse } from '../pulse'
 import { useAction } from '../useAction'
 import { useFilters } from '../useFilters'
-import { formatName, newPostUrl, postUrl, withQuery, type Outcome, type PostSummary } from './post'
+import { editPostUrl, formatName, newPostUrl, type Outcome, type PostSummary, postUrl, withQuery } from './post'
 import { CampaignFilter, FilterSelect, FormatFilter, PersonFilter } from './PostFilters'
 import css from './Posts.module.css'
 import { PostName, showWhen } from './PostName'
@@ -41,7 +41,7 @@ export function Posts() {
   const toast = useToast()
   const pulse = usePulse()
   const { running, run } = useAction()
-  const { values, update, active, clear } = useFilters(['texto', 'estado', 'formato', 'campana', 'persona'] as const)
+  const { values, update, active, count, clear } = useFilters(['texto', 'estado', 'formato', 'campana', 'persona'] as const)
   const path = withQuery('/posts', {
     search: values.texto,
     status: values.estado,
@@ -98,19 +98,24 @@ export function Posts() {
           </div>
         }
       />
-      <div>
-        <Filters onClear={clear}>
-          <SearchField label="Buscar" value={values.texto} onChange={(texto) => update({ texto })} />
-          <FilterSelect label="Estado" all="Todos" options={statuses} value={values.estado} onChange={(estado) => update({ estado })} />
-          <FormatFilter value={values.formato} onChange={(formato) => update({ formato })} />
-          <CampaignFilter value={values.campana} onChange={(campana) => update({ campana })} />
-          <PersonFilter value={values.persona} onChange={(persona) => update({ persona })} />
-        </Filters>
-      </div>
       <LoadError error={error} retry={reload} />
       {(data || !error) && (
         <Table
           caption="Publicaciones"
+          noun={['publicación', 'publicaciones']}
+          pageKey={path}
+          toolbar={
+            <Filters
+              count={count}
+              onClear={clear}
+              search={<SearchField label="Buscar por nombre o texto" value={values.texto} onChange={(texto) => update({ texto })} />}
+            >
+              <FilterSelect label="Estado" all="Todos" icon={CircleDot} options={statuses} value={values.estado} onChange={(estado) => update({ estado })} />
+              <FormatFilter value={values.formato} onChange={(formato) => update({ formato })} />
+              <CampaignFilter value={values.campana} onChange={(campana) => update({ campana })} />
+              <PersonFilter value={values.persona} onChange={(persona) => update({ persona })} />
+            </Filters>
+          }
           columns={columns}
           rows={data ?? []}
           loading={!data}
@@ -125,18 +130,17 @@ export function Posts() {
             </Button>
           }
           rowActions={(post) => (
-            <Menu
-              icon={Ellipsis}
-              size="sm"
+            <RowActions
               label={`Acciones de ${post.name}`}
               items={[
+                ...(post.status === 'publicada' ? [] : [{ label: 'Editar', icon: Pencil, onSelect: () => void navigate(editPostUrl(post.id)) }]),
                 {
                   label: 'Duplicar',
                   icon: Copy,
                   onSelect: () =>
                     void run('duplicate', async () => {
                       const { id } = await api<{ id: string }>('POST', `/posts/${post.id}/duplicate`)
-                      await navigate(postUrl(id))
+                      await navigate(editPostUrl(id))
                     }, 'Publicación duplicada'),
                 },
                 ...(post.status === 'publicada'
@@ -147,7 +151,7 @@ export function Posts() {
           )}
           empty={
             active ? (
-              <EmptyState icon={SearchX} title="Ninguna coincide" action={<Button onClick={clear}>Quitar filtros</Button>}>
+              <EmptyState icon={SearchX} title="Ninguna coincide" action={<Button onClick={clear}>Limpiar filtros</Button>}>
                 Prueba con otro texto o quita algún filtro.
               </EmptyState>
             ) : (
@@ -190,6 +194,7 @@ export function DeletePost({
   const { running, run } = useAction()
   return (
     <ConfirmModal
+      eyebrow="Publicaciones"
       open={open}
       onClose={onClose}
       busy={running !== undefined}

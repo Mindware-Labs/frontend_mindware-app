@@ -1,4 +1,4 @@
-import { CalendarCog, CalendarDays, CalendarOff, CalendarPlus, ChevronLeft, ChevronRight, Columns3, List, Plus } from 'lucide-react'
+import { CalendarCog, CalendarDays, CalendarOff, CalendarPlus, ChevronLeft, ChevronRight, CircleDot, Columns3, FileUp, Image, Lightbulb, List, Megaphone, Plus } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
 import {
@@ -26,25 +26,34 @@ import { addDays, dayOf, momentAt, showDay, showLongDay, showMonth, showSlot, sh
 import { useDialog, useLoadBy } from '../hooks'
 import { LoadError } from '../LoadError'
 import { PageHeader } from '../PageHeader'
-import { formatName, newPostUrl, thumbUrl, type Post, type PostSummary } from '../posts/post'
-import { CampaignFilter, FilterSelect, FormatFilter } from '../posts/PostFilters'
+import { newPostUrl, thumbUrl, type Post, type PostSummary } from '../posts/post'
+import { CampaignFilter, FilterSelect } from '../posts/PostFilters'
 import { ScheduleModal } from '../posts/ScheduleModal'
 import { useAction } from '../useAction'
 import { useFilters } from '../useFilters'
 import css from './Calendar.module.css'
 import { GapModal, PostModal } from './DayModals'
+import { plannedFormat, plannedFormats, type Holiday, type Planned } from './planned'
+import { FormatBadge, PlannedModal } from './PlannedModal'
 import type { Slot } from './slots'
 import { SkipModal } from './Plan'
 
 type Span = { id: string; name: string; startsOn: string; endsOn: string; paused: boolean; closed: boolean }
-type CalendarData = { posts: PostSummary[]; slots: Slot[]; skips: { day: string; reason: string }[]; campaigns: Span[] }
+type CalendarData = { posts: PostSummary[]; slots: Slot[]; skips: { day: string; reason: string }[]; campaigns: Span[]; planned: Planned[]; holidays: Holiday[] }
 type View = 'mes' | 'semana' | 'lista'
 
 const GAP = 'falta'
+const PLANNED = 'planeada'
 const statuses = [
   ...Object.entries(postStatus).map(([value, { label, icon }]) => ({ value, label, icon })),
   { value: GAP, label: 'Falta publicación', icon: CalendarPlus },
+  { value: PLANNED, label: 'Planeada', icon: Lightbulb },
 ]
+
+/** Algo de un día: una publicación, algo planeado o un hueco del plan. */
+type Entry = { at: string; post?: PostSummary; item?: Planned; slot?: Slot }
+
+const plannedState = ({ postId }: Planned) => (postId ? 'Con borrador sin fecha' : 'Planeada')
 
 /** Primer y último día que se piden. En el mes, con las semanas completas. */
 function rangeOf(view: View, day: string) {
@@ -75,6 +84,7 @@ export function Calendar() {
 
   const opened = useDialog<PostSummary>()
   const gap = useDialog<Slot>()
+  const reading = useDialog<Planned>()
   const scheduling = useDialog<{ post: PostSummary; day?: string }>()
   const skipping = useDialog<string>()
   const restoring = useDialog<string>()
@@ -92,6 +102,16 @@ export function Calendar() {
       (!values.formato || post.format === values.formato) &&
       (!values.campana || post.campaignId === values.campana),
   )
+  // Lo planeado que todavía no tiene una publicación con fecha.
+  const planned = (data?.planned ?? []).filter(
+    (item) =>
+      !item.postDated &&
+      item.day >= from &&
+      item.day <= to &&
+      (!values.estado || values.estado === PLANNED) &&
+      (!values.formato || item.format === values.formato) &&
+      !values.campana,
+  )
   const gaps = (data?.slots ?? []).filter(
     (slot) =>
       slot.state === 'falta' &&
@@ -99,14 +119,24 @@ export function Calendar() {
       (!values.formato || slot.format === values.formato) &&
       (!values.campana || slot.campaignId === values.campana),
   )
-  const filtering = !!(values.estado || values.formato || values.campana)
+  const count = [values.estado, values.formato, values.campana].filter(Boolean).length
+  const filtering = count > 0
   const clear = filtering ? () => update({ estado: '', formato: '', campana: '' }) : undefined
 
   const when = (post: PostSummary) => post.publishedAt ?? post.scheduledAt!
-  const entriesOf = (which: string) =>
+  /** Huecos del plan que ya tienen algo planeado: se ve lo planeado y no «Falta publicación». */
+  const thought = new Map<string, Slot[]>()
+  for (const item of planned) {
+    if (item.format === 'historia') continue
+    const taken = thought.get(item.day) ?? []
+    const slot = gaps.find((slot) => slot.day === item.day && !taken.includes(slot))
+    if (slot) thought.set(item.day, [...taken, slot])
+  }
+  const entriesOf = (which: string): Entry[] =>
     [
-      ...posts.filter((post) => dayOf(when(post)) === which).map((post) => ({ at: when(post), post, slot: undefined })),
-      ...gaps.filter((slot) => slot.day === which).map((slot) => ({ at: slot.at, post: undefined, slot })),
+      ...planned.filter((item) => item.day === which).map((item) => ({ at: momentAt(item.day, item.at ?? '00:00'), item })),
+      ...posts.filter((post) => dayOf(when(post)) === which).map((post) => ({ at: when(post), post })),
+      ...gaps.filter((slot) => slot.day === which && !thought.get(which)?.includes(slot)).map((slot) => ({ at: slot.at, slot })),
     ].toSorted((a, b) => a.at.localeCompare(b.at))
 
   const done = (post: Post) => {
@@ -131,7 +161,7 @@ export function Calendar() {
   const days = Array.from({ length: Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1 }, (_, i) => addDays(from, i))
   const inMonth = (iso: string) => dayOf(iso).startsWith(day.slice(0, 7))
   const counted = view === 'semana' ? posts : posts.filter((post) => inMonth(when(post)))
-  const count = (...status: string[]) => counted.filter((post) => status.includes(post.status)).length
+  const amount = (...status: string[]) => counted.filter((post) => status.includes(post.status)).length
   const missing = view === 'semana' ? gaps.length : gaps.filter(({ at }) => inMonth(at)).length
   const title = view === 'semana' ? `Del ${showDay(from)} al ${showDay(to)}` : showMonth(day)
 
@@ -139,8 +169,34 @@ export function Calendar() {
     <>
       <PageHeader
         title="Calendario"
+        badge={
+          view !== 'lista' && (
+            <ul className={css.legend} aria-label="Color de cada formato">
+              {plannedFormats.map(({ value }) => (
+                <li key={value}>
+                  <FormatBadge format={value} />
+                </li>
+              ))}
+            </ul>
+          )
+        }
+        tabs={
+          <Segmented<View>
+            label="Vista"
+            value={view}
+            onChange={(vista) => update({ vista: vista === 'mes' ? '' : vista })}
+            options={[
+              { value: 'mes', label: 'Mes', icon: CalendarDays },
+              { value: 'semana', label: 'Semana', icon: Columns3 },
+              { value: 'lista', label: 'Lista', icon: List },
+            ]}
+          />
+        }
         action={
           <div className={css.row}>
+            <ButtonLink to="/calendario/cargar" icon={FileUp}>
+              Cargar calendario
+            </ButtonLink>
             <ButtonLink to="/calendario/plan" icon={CalendarCog}>
               Plan de publicación
             </ButtonLink>
@@ -151,39 +207,29 @@ export function Calendar() {
         }
       />
       <div className={css.bar}>
-        <div className={css.row}>
-          <IconButton icon={ChevronLeft} label="Anterior" onClick={() => update({ dia: move(view, day, -1) })} />
-          <IconButton icon={ChevronRight} label="Siguiente" onClick={() => update({ dia: move(view, day, 1) })} />
-          <h2 aria-live="polite">{title}</h2>
-          <Button size="sm" onClick={() => update({ dia: '' })}>
-            Hoy
-          </Button>
+        <div className={css.steps}>
+          <IconButton size="sm" icon={ChevronLeft} label="Anterior" onClick={() => update({ dia: move(view, day, -1) })} />
+          <IconButton size="sm" icon={ChevronRight} label="Siguiente" onClick={() => update({ dia: move(view, day, 1) })} />
         </div>
-        <Segmented<View>
-          label="Vista"
-          value={view}
-          onChange={(vista) => update({ vista: vista === 'mes' ? '' : vista })}
-          options={[
-            { value: 'mes', label: 'Mes', icon: CalendarDays },
-            { value: 'semana', label: 'Semana', icon: Columns3 },
-            { value: 'lista', label: 'Lista', icon: List },
-          ]}
-        />
+        <Button size="sm" onClick={() => update({ dia: '' })}>
+          Hoy
+        </Button>
+        <h2 aria-live="polite">{title}</h2>
+        <Filters count={count} onClear={clear}>
+          <FilterSelect label="Estado" all="Todos" icon={CircleDot} options={statuses} value={values.estado} onChange={(estado) => update({ estado })} />
+          <FilterSelect label="Formato" all="Todos" icon={Image} options={plannedFormats} value={values.formato} onChange={(formato) => update({ formato })} />
+          <CampaignFilter value={values.campana} onChange={(campana) => update({ campana })} />
+        </Filters>
       </div>
-      <Filters onClear={clear}>
-        <FilterSelect label="Estado" all="Todos" options={statuses} value={values.estado} onChange={(estado) => update({ estado })} />
-        <FormatFilter value={values.formato} onChange={(formato) => update({ formato })} />
-        <CampaignFilter value={values.campana} onChange={(campana) => update({ campana })} />
-      </Filters>
       <LoadError error={error} retry={reload} />
       {data && (counted.length > 0 || missing > 0) && (
         <Progress
           label={title}
           parts={[
-            { label: 'Publicadas', value: count('publicada'), tone: 'ok' },
-            { label: 'Programadas', value: count('programada'), tone: 'accent' },
-            { label: 'Por terminar', value: count('borrador', 'en_revision', 'aprobada'), tone: 'warn' },
-            { label: 'Fallidas', value: count('fallida'), tone: 'danger' },
+            { label: 'Publicadas', value: amount('publicada'), tone: 'ok' },
+            { label: 'Programadas', value: amount('programada'), tone: 'accent' },
+            { label: 'Por terminar', value: amount('borrador', 'en_revision', 'aprobada'), tone: 'warn' },
+            { label: 'Fallidas', value: amount('fallida'), tone: 'danger' },
             { label: 'Días sin publicación', value: missing, tone: 'neutral' },
           ]}
         />
@@ -192,23 +238,33 @@ export function Calendar() {
       {view === 'lista' ? (
         <Table
           caption={`Publicaciones de ${title}`}
+          noun={['en la lista', 'en la lista']}
+          pageKey={`${path}${values.estado}${values.formato}${values.campana}`}
           loading={!data && !error}
           rows={days.flatMap(entriesOf)}
-          getId={({ post, slot }) => post?.id ?? `${slot!.at}-${slot!.campaignId}`}
-          rowLabel={({ post, slot }) => post?.name ?? `Falta publicación el ${showLongDay(slot!.day)}`}
-          onOpen={({ post, slot }) => (post ? opened.show(post) : gap.show(slot!))}
+          getId={({ post, item, slot }) => post?.id ?? item?.id ?? `${slot!.at}-${slot!.campaignId}`}
+          rowLabel={({ post, item, slot }) => post?.name ?? item?.title ?? `Falta publicación el ${showLongDay(slot!.day)}`}
+          onOpen={({ post, item, slot }) => (post ? opened.show(post) : item ? reading.show(item) : gap.show(slot!))}
           columns={[
-            { id: 'when', header: 'Día y hora', cell: ({ at }) => showSlot(at) },
-            { id: 'name', header: 'Publicación', cell: ({ post, slot }) => post?.name ?? (slot!.topic || 'Sin tema') },
+            { id: 'when', header: 'Día y hora', cell: ({ at, item }) => (item && !item.at ? `${showDay(item.day)}, sin hora` : showSlot(at)) },
+            { id: 'name', header: 'Publicación', cell: ({ post, item, slot }) => post?.name ?? item?.title ?? (slot!.topic || 'Sin tema') },
             {
               id: 'status',
               header: 'Estado',
-              cell: ({ post }) => (post ? <StatusBadge status={post.status} /> : <Badge icon={CalendarPlus}>Falta publicación</Badge>),
+              cell: ({ post, item }) =>
+                post ? (
+                  <StatusBadge status={post.status} />
+                ) : (
+                  <Badge icon={item ? Lightbulb : CalendarPlus}>{item ? plannedState(item) : 'Falta publicación'}</Badge>
+                ),
             },
             {
               id: 'format',
               header: 'Formato',
-              cell: ({ post, slot }) => (post ? formatName(post.format) : slot!.format ? formatName(slot!.format) : 'Cualquiera'),
+              cell: ({ post, item, slot }) => {
+                const format = post?.format ?? item?.format ?? slot?.format
+                return format ? <FormatBadge format={format} /> : 'Cualquiera'
+              },
             },
             { id: 'campaign', header: 'Campaña', cell: ({ post, slot }) => post?.campaign ?? slot?.campaign ?? 'Ninguna' },
           ]}
@@ -225,6 +281,7 @@ export function Calendar() {
           today={now}
           month={view === 'mes' ? day.slice(0, 7) : undefined}
           tall={view === 'semana'}
+          labels={Object.fromEntries((data?.holidays ?? []).map(({ day: which, label }) => [which, label]))}
           onAdd={(which) => void navigate(newPostUrl({ dia: which, campana: values.campana }))}
           onMove={(id, target) => {
             const post = posts.find((item) => item.id === id)
@@ -244,29 +301,40 @@ export function Calendar() {
                     onOpen={() => restoring.show(which)}
                   />
                 )}
-                {entriesOf(which).map(({ at, post, slot }) =>
-                  post ? (
+                {entriesOf(which).map(({ at, post, item, slot }) =>
+                  item ? (
+                    <CalendarItem
+                      key={item.id}
+                      title={item.title}
+                      time={`${item.code} ${item.at ? showTime(at) : plannedFormat(item.format).label}`}
+                      kind={item.format}
+                      icon={plannedFormat(item.format).icon}
+                      status={plannedState(item)}
+                      onOpen={() => reading.show(item)}
+                    />
+                  ) : post ? (
                     <CalendarItem
                       key={post.id}
                       title={post.name}
                       time={showTime(at)}
                       tone={postStatus[post.status].tone}
+                      kind={post.format}
                       icon={postStatus[post.status].icon}
-                      status={post.needsDecision ? 'Atrasada, espera una decisión' : postStatus[post.status].label}
+                      status={`${plannedFormat(post.format).label}, ${post.needsDecision ? 'atrasada, espera una decisión' : postStatus[post.status].label.toLowerCase()}`}
                       thumb={thumbUrl(post.thumb)}
                       dragId={post.status === 'publicada' ? undefined : post.id}
                       onOpen={() => opened.show(post)}
                     />
                   ) : (
                     <CalendarItem
-                      key={`${slot.at}-${slot.campaignId}`}
+                      key={`${slot!.at}-${slot!.campaignId}`}
                       empty
-                      title={slot.campaign ? `Falta: ${slot.campaign}` : 'Falta publicación'}
+                      title={slot!.campaign ? `Falta: ${slot!.campaign}` : 'Falta publicación'}
                       time={showTime(at)}
                       tone="neutral"
                       icon={CalendarPlus}
-                      status={slot.topic || 'Falta publicación'}
-                      onOpen={() => gap.show(slot)}
+                      status={slot!.topic || 'Falta publicación'}
+                      onOpen={() => gap.show(slot!)}
                     />
                   ),
                 )}
@@ -275,7 +343,7 @@ export function Calendar() {
           }}
         />
       )}
-      {data && !data.slots.length && !filtering && !posts.length && view !== 'lista' && (
+      {data && !data.slots.length && !filtering && !posts.length && !planned.length && view !== 'lista' && (
         <Notice title="Todavía no hay días de publicación" action={<ButtonLink size="sm" to="/calendario/plan">Definir el plan</ButtonLink>}>
           Elige qué días y a qué hora se publica cada semana, y aquí verás los que faltan por llenar.
         </Notice>
@@ -287,6 +355,7 @@ export function Calendar() {
         <PostModal
           key={`o${opened.key}`}
           post={opened.value}
+          planned={data?.planned.find(({ postId }) => postId === opened.value!.id)}
           open={opened.open}
           onClose={opened.close}
           onChanged={() => void reload()}
@@ -294,6 +363,15 @@ export function Calendar() {
             opened.close()
             scheduling.show({ post })
           }}
+        />
+      )}
+      {reading.value && (
+        <PlannedModal
+          key={`p${reading.key}`}
+          item={reading.value}
+          time={thought.get(reading.value.day)?.map(({ at }) => timeOf(at))[0]}
+          open={reading.open}
+          onClose={reading.close}
         />
       )}
       {gap.value && (
@@ -344,6 +422,7 @@ function RestoreDay({ day, open, onClose, onDone }: { day?: string; open: boolea
   const { running, run } = useAction()
   return (
     <ConfirmModal
+      eyebrow="Calendario"
       open={open}
       onClose={onClose}
       busy={running !== undefined}
@@ -361,7 +440,7 @@ function RestoreDay({ day, open, onClose, onDone }: { day?: string; open: boolea
 function Timeline({ campaigns, from, days }: { campaigns: Span[]; from: string; days: number }) {
   const at = (day: string) => (Date.parse(day) - Date.parse(from)) / 86_400_000
   return (
-    <Panel title="Campañas de este periodo">
+    <Panel icon={Megaphone} title="Campañas de este periodo">
       <ul className={css.timeline}>
         {campaigns.map(({ id, name, startsOn, endsOn, paused, closed }) => {
           const [start, end] = [Math.max(0, at(startsOn)), Math.min(days, at(endsOn) + 1)]

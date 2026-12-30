@@ -31,6 +31,13 @@
   cursor: progress;
 }
 
+.xs {
+  height: var(--control-xs);
+  padding-inline: 0.625rem;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
 .sm {
   height: var(--control-sm);
   padding-inline: 0.75rem;

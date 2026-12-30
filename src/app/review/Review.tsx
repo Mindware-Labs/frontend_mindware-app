@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Clock, Pencil, Undo2 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Clock, GitCompare, ListChecks, ListTree, Pencil, Undo2 } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
   Badge,
@@ -13,6 +13,7 @@ import {
   Panel,
   PostPreview,
   Skeleton,
+  StatusBadge,
   TextArea,
   useToast,
 } from '../../ui'
@@ -23,12 +24,11 @@ import { useDialog, useLoad, useSubmit } from '../hooks'
 import { LoadError } from '../LoadError'
 import { PageHeader } from '../PageHeader'
 import { Comments } from '../posts/Comments'
-import { forPreview, formatName, pieceThumb, postUrl, type Outcome, type Post } from '../posts/post'
-import { CheckList, PostForm } from '../posts/PostForm'
+import { editPostUrl, formatName, forPreview, type Outcome, pieceThumb, type Post, postUrl } from '../posts/post'
+import { CheckList } from '../posts/PostForm'
 import { PostNotices } from '../posts/PostPage'
 import posts from '../posts/Posts.module.css'
 import { ScheduleModal } from '../posts/ScheduleModal'
-import { draftOf, useDraft } from '../posts/useDraft'
 import { usePulse } from '../pulse'
 import { useAction } from '../useAction'
 import { loadQueue, urgency } from './Queue'
@@ -47,10 +47,11 @@ function Reviewing({ id }: { id: string }) {
   const { data: loaded, error, reload } = useLoad(() => api<Post>('GET', `/posts/${id}`))
   const queue = useLoad(loadQueue).data ?? []
   const [changed, setChanged] = useState<Post>()
-  const [editing, setEditing] = useState(false)
   const [repeated, setRepeated] = useState<string>()
   const returning = useDialog<true>()
   const scheduling = useDialog<true>()
+  // Al cerrar la edición llega otra versión, y esa manda.
+  useEffect(() => setChanged(undefined), [loaded])
   const post = changed ?? loaded
 
   const at = queue.findIndex((item) => item.id === id)
@@ -92,19 +93,19 @@ function Reviewing({ id }: { id: string }) {
   return (
     <>
       <PageHeader
+        back={{ to: '/aprobaciones', label: 'Aprobaciones' }}
         title={post.name}
+        badge={<StatusBadge status={post.status} />}
+        summary={at >= 0 && queue.length > 1 && `${at + 1} de ${queue.length}`}
         action={
           <div className={posts.row}>
             {at >= 0 && queue.length > 1 && (
               <>
-                <span className={posts.muted}>
-                  {at + 1} de {queue.length}
-                </span>
                 <IconButton icon={ArrowLeft} label="Revisar la anterior" disabled={!previous} onClick={() => void navigate(`/aprobaciones/${previous!.id}`)} />
                 <IconButton icon={ArrowRight} label="Revisar la siguiente" disabled={!next} onClick={() => void navigate(`/aprobaciones/${next!.id}`)} />
               </>
             )}
-            {waiting && !editing && (
+            {waiting && (
               <>
                 <Button icon={Undo2} onClick={() => returning.show(true)}>
                   Devolver
@@ -130,80 +131,73 @@ function Reviewing({ id }: { id: string }) {
       )}
       <PostNotices post={post} />
 
-      {editing ? (
-        <Correct
-          post={post}
-          onSaved={setChanged}
-          onDone={() => setEditing(false)}
-        />
-      ) : (
-        <div className={css.review}>
-          <div className={css.preview}>
-            <PostPreview
-              username={pulse.username}
-              caption={post.caption}
-              format={post.format}
-              pieces={forPreview(post.media)}
-              cover={cover ?? undefined}
-            />
-          </div>
-          <div className={posts.column}>
-            {post.checks.length > 0 && (
-              <Panel title={blocked.length ? 'Hay que corregirla antes de aprobar' : 'Se podría mejorar'}>
-                <CheckList checks={post.checks} />
-              </Panel>
-            )}
-            {post.changes && (
-              <Panel title="Qué cambió desde la última revisión">
-                <Changes change={post.changes} />
-              </Panel>
-            )}
-            <Panel
-              title="Datos"
-              action={
-                waiting && (
-                  <Button size="sm" icon={Pencil} onClick={() => setEditing(true)}>
-                    Corregir aquí
-                  </Button>
-                )
-              }
-            >
-              <Details
-                items={[
-                  {
-                    label: 'Sale',
-                    value: (
-                      <span className={posts.row}>
-                        {post.scheduledAt ? showSlot(post.scheduledAt) : 'Sin fecha'}
-                        {urgent && (
-                          <Badge tone="danger" icon={Clock}>
-                            {urgent}
-                          </Badge>
-                        )}
-                        {waiting && (
-                          <Button size="sm" variant="ghost" onClick={() => scheduling.show(true)}>
-                            {post.scheduledAt ? 'Cambiar' : 'Poner fecha'}
-                          </Button>
-                        )}
-                      </span>
-                    ),
-                  },
-                  { label: 'Formato', value: formatName(post.format) },
-                  {
-                    label: 'Campaña',
-                    value: post.campaignId ? <Link to={`/campanas/${post.campaignId}`}>{post.campaign}</Link> : 'Ninguna',
-                  },
-                  { label: 'Nota interna', value: post.note || 'Ninguna' },
-                  { label: 'Creada', value: `${post.author}, ${showMoment(post.createdAt)}` },
-                  ...(post.submittedAt ? [{ label: 'Enviada', value: `${post.submittedBy}, ${showMoment(post.submittedAt)}` }] : []),
-                  ...(post.aiUsed ? [{ label: 'IA', value: 'Ayudó con el texto' }] : []),
-                ]}
-              />
-            </Panel>
-            <Comments post={post} onChange={setChanged} />
-          </div>
+      <div className={css.review}>
+        <div className={css.preview}>
+          <PostPreview
+            username={pulse.username}
+            caption={post.caption}
+            format={post.format}
+            pieces={forPreview(post.media)}
+            cover={cover ?? undefined}
+          />
         </div>
-      )}
+        <div className={posts.column}>
+          {post.checks.length > 0 && (
+            <Panel icon={ListChecks} title={blocked.length ? 'Hay que corregirla antes de aprobar' : 'Se podría mejorar'}>
+              <CheckList checks={post.checks} />
+            </Panel>
+          )}
+          {post.changes && (
+            <Panel icon={GitCompare} title="Qué cambió desde la última revisión">
+              <Changes change={post.changes} />
+            </Panel>
+          )}
+          <Panel
+            icon={ListTree}
+            title="Datos"
+            action={
+              waiting && (
+                <ButtonLink size="sm" icon={Pencil} to={editPostUrl(id)}>
+                  Corregir
+                </ButtonLink>
+              )
+            }
+          >
+            <Details
+              items={[
+                {
+                  label: 'Sale',
+                  value: (
+                    <span className={posts.row}>
+                      {post.scheduledAt ? showSlot(post.scheduledAt) : 'Sin fecha'}
+                      {urgent && (
+                        <Badge tone="danger" icon={Clock}>
+                          {urgent}
+                        </Badge>
+                      )}
+                      {waiting && (
+                        <Button size="sm" variant="ghost" onClick={() => scheduling.show(true)}>
+                          {post.scheduledAt ? 'Cambiar' : 'Poner fecha'}
+                        </Button>
+                      )}
+                    </span>
+                  ),
+                },
+                { label: 'Formato', value: formatName(post.format) },
+                {
+                  label: 'Campaña',
+                  value: post.campaignId ? <Link to={`/campanas/${post.campaignId}`}>{post.campaign}</Link> : 'Ninguna',
+                },
+                { label: 'Nota interna', value: post.note || 'Ninguna' },
+                { label: 'Creada', value: `${post.author}, ${showMoment(post.createdAt)}` },
+                ...(post.submittedAt ? [{ label: 'Enviada', value: `${post.submittedBy}, ${showMoment(post.submittedAt)}` }] : []),
+                ...(post.aiUsed ? [{ label: 'IA', value: 'Ayudó con el texto' }] : []),
+              ]}
+            />
+          </Panel>
+          <Comments post={post} onChange={setChanged} />
+        </div>
+      </div>
 
       <ReturnModal
         key={returning.key}
@@ -228,6 +222,7 @@ function Reviewing({ id }: { id: string }) {
         }}
       />
       <Modal
+        eyebrow="Aprobaciones"
         open={repeated !== undefined}
         onClose={() => setRepeated(undefined)}
         busy={running !== undefined}
@@ -245,29 +240,6 @@ function Reviewing({ id }: { id: string }) {
           </>
         }
       />
-    </>
-  )
-}
-
-/** Corregir un detalle sin salir de la revisión. */
-function Correct({ post, onSaved, onDone }: { post: Post; onSaved: (post: Post) => void; onDone: () => void }) {
-  const { draft, change, flush, problem } = useDraft(draftOf(post), post, onSaved)
-  const { running, run } = useAction()
-  return (
-    <>
-      {problem && <Notice tone="danger" title={problem} />}
-      <div className={posts.column}>
-        <PostForm draft={draft} change={change} checks={post.checks} postId={post.id} />
-        <div className={posts.end}>
-          <Button
-            variant="primary"
-            loading={running !== undefined}
-            onClick={() => void run('save', flush, 'Corrección guardada').then((ok) => ok && onDone())}
-          >
-            Terminar corrección
-          </Button>
-        </div>
-      </div>
     </>
   )
 }
@@ -293,6 +265,7 @@ function ReturnModal({
   })
   return (
     <Modal
+      eyebrow="Aprobaciones"
       open={open}
       onClose={onClose}
       busy={sending.busy}

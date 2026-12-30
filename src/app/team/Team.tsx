@@ -3,7 +3,6 @@ import {
   CircleCheck,
   CircleOff,
   Clock,
-  Ellipsis,
   RotateCcw,
   Send,
   ShieldAlert,
@@ -19,9 +18,9 @@ import {
   Button,
   ConfirmModal,
   EmptyState,
-  Menu,
   Modal,
   Notice,
+  RowActions,
   Table,
   TextField,
   useToast,
@@ -126,6 +125,7 @@ export function Team() {
     <>
       <PageHeader
         title="Equipo"
+        summary={data && `${data.members.filter(({ active }) => active).length} con acceso`}
         action={
           <Button variant="primary" icon={UserPlus} onClick={() => inviting.show(true)}>
             Invitar persona
@@ -140,6 +140,7 @@ export function Team() {
       {(data || !error) && (
         <Table
           caption="Personas del equipo"
+          noun={['persona', 'personas']}
           columns={columns}
           rows={data?.members ?? []}
           loading={!data}
@@ -147,9 +148,7 @@ export function Team() {
           rowLabel={(member) => member.name}
           empty={null}
           rowActions={(member) => (
-            <Menu
-              icon={Ellipsis}
-              size="sm"
+            <RowActions
               label={`Acciones de ${member.name}`}
               items={
                 member.active
@@ -188,6 +187,7 @@ export function Team() {
           <h2>Invitaciones pendientes</h2>
           <Table
             caption="Invitaciones pendientes"
+            noun={['invitación', 'invitaciones']}
             columns={invitationColumns}
             rows={data.invitations}
             getId={(invitation) => invitation.id}
@@ -198,9 +198,7 @@ export function Team() {
               </EmptyState>
             }
             rowActions={(invitation) => (
-              <Menu
-                icon={Ellipsis}
-                size="sm"
+              <RowActions
                 label={`Acciones de ${invitation.email}`}
                 items={[
                   { label: 'Reenviar', icon: Send, onSelect: () => void resend(invitation) },
@@ -235,6 +233,7 @@ export function Team() {
             open={acting.open}
             onClose={acting.close}
             size="sm"
+            eyebrow="Equipo"
             title="Esta es la única cuenta activa"
             description="Si la desactivas, nadie podría entrar. Invita o reactiva a otra persona antes."
             footer={<Button onClick={acting.close}>Entendido</Button>}
@@ -244,6 +243,7 @@ export function Team() {
             key={`act-${acting.key}`}
             open={acting.open}
             onClose={acting.close}
+            eyebrow="Equipo"
             {...actionText(acting.value.action, acting.value.member, me.id)}
             onConfirm={async (password) => {
               const { action, member } = acting.value!
@@ -260,6 +260,7 @@ export function Team() {
         open={cancelling.open}
         onClose={cancelling.close}
         busy={busy}
+        eyebrow="Equipo"
         title="¿Cancelar la invitación?"
         description={`El enlace enviado a ${cancelling.value?.email} dejará de servir.`}
         confirmLabel="Cancelar invitación"
@@ -330,6 +331,7 @@ function InviteModal({
   const [email, setEmail] = useState('')
   return (
     <PasswordModal
+      eyebrow="Equipo"
       open={open}
       onClose={onClose}
       title="Invitar persona"

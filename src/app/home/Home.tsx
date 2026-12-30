@@ -1,7 +1,12 @@
 import {
   CalendarClock,
+  CalendarDays,
   CalendarPlus,
+  CircleAlert,
+  CircleCheck,
+  FilePenLine,
   FileText,
+  History,
   Hourglass,
   Megaphone,
   Plus,
@@ -9,7 +14,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { Link } from 'react-router'
-import { Button, ButtonLink, Notice, Panel, Progress, Skeleton, StatusBadge, Thumb, useToast } from '../../ui'
+import { Button, ButtonLink, Notice, Panel, Progress, Skeleton, Stats, StatusBadge, Thumb, useToast } from '../../ui'
 import { api } from '../api'
 import type { Slot } from '../calendar/slots'
 import { progressOf, type Campaign } from '../campaigns/campaign'
@@ -57,6 +62,7 @@ export function Home() {
     <>
       <PageHeader
         title={`Hola, ${me.name.split(' ')[0]}`}
+        summary={data && <span className={css.month}>{showMonth(data.today)}</span>}
         action={
           <ButtonLink to={newPostUrl()} variant="primary" icon={Plus}>
             Crear publicación
@@ -67,6 +73,14 @@ export function Home() {
       {!data && !error && <Skeleton height="20rem" />}
       {data && (
         <>
+          <Stats
+            items={[
+              { label: 'Publicadas', value: data.month.published, icon: CircleCheck, tone: 'ok', to: '/publicaciones?estado=publicada' },
+              { label: 'Programadas', value: data.month.scheduled, icon: CalendarClock, tone: 'accent', to: '/publicaciones?estado=programada' },
+              { label: 'Pendientes', value: data.month.pending, icon: FilePenLine, tone: 'warn', to: '/calendario?vista=lista' },
+              { label: 'Días sin publicación', value: data.month.missing, icon: CalendarPlus, to: '/calendario?estado=falta' },
+            ]}
+          />
           <Attention data={data} reload={reload} />
           <div className={css.columns}>
             <div className={css.column}>
@@ -74,18 +88,7 @@ export function Home() {
               <Mine items={data.mine} />
             </div>
             <div className={css.column}>
-              <Panel title={showMonth(data.today)} action={<Link to="/calendario">Ver calendario</Link>}>
-                <Progress
-                  label={`Avance de ${showMonth(data.today)}`}
-                  parts={[
-                    { label: 'Publicadas', value: data.month.published, tone: 'ok' },
-                    { label: 'Programadas', value: data.month.scheduled, tone: 'accent' },
-                    { label: 'Pendientes', value: data.month.pending, tone: 'warn' },
-                    { label: 'Días sin publicación', value: data.month.missing, tone: 'neutral' },
-                  ]}
-                />
-              </Panel>
-              <Panel title="Campañas activas" action={<Link to="/campanas">Ver todas</Link>}>
+              <Panel icon={Megaphone} title="Campañas activas" action={<Link to="/campanas">Ver todas</Link>}>
                 {data.campaigns.length ? (
                   <ul className={css.campaigns}>
                     {data.campaigns.map((campaign) => (
@@ -101,7 +104,7 @@ export function Home() {
                   </p>
                 )}
               </Panel>
-              <Panel title="Actividad reciente" action={<Link to="/auditoria">Ver auditoría</Link>}>
+              <Panel icon={History} title="Actividad reciente" action={<Link to="/auditoria">Ver auditoría</Link>}>
                 {data.activity.length ? <Diary entries={data.activity} /> : <p className={css.quiet}>Todavía no hay actividad.</p>}
               </Panel>
             </div>
@@ -146,7 +149,7 @@ function Attention({ data, reload }: { data: HomeData; reload: () => Promise<voi
         )
       )}
       {(failed.length > 0 || late.length > 0 || unapproved.length > 0) && (
-        <Panel title="Necesita atención">
+        <Panel icon={CircleAlert} title="Necesita atención">
           <ul className={css.items}>
             {[...failed, ...late].map((post) => (
               <Item key={post.id} post={post} detail={post.failure ?? 'Se atrasó mientras las publicaciones estaban detenidas.'}>
@@ -233,7 +236,7 @@ const Item = ({ post, detail, children }: { post: PostSummary; detail: string; c
 function Week({ data }: { data: HomeData }) {
   const days = Array.from({ length: 7 }, (_, index) => addDays(data.today, index))
   return (
-    <Panel title="Próximos 7 días" action={<Link to="/calendario?vista=semana">Ver la semana</Link>}>
+    <Panel icon={CalendarDays} title="Próximos 7 días" action={<Link to="/calendario?vista=semana">Ver la semana</Link>}>
       <ol className={css.week}>
         {days.map((day, index) => {
           const posts = data.week.filter((post) => dayOf(post.publishedAt ?? post.scheduledAt!) === day)
@@ -273,7 +276,7 @@ function Week({ data }: { data: HomeData }) {
 
 function Mine({ items }: { items: HomeData['mine'] }) {
   return (
-    <Panel title="Tus borradores" action={items.length > 0 && <Link to="/publicaciones?estado=borrador">Ver todos</Link>}>
+    <Panel icon={FilePenLine} title="Tus borradores" action={items.length > 0 && <Link to="/publicaciones?estado=borrador">Ver todos</Link>}>
       {items.length ? (
         <ul className={css.items}>
           {items.map((item) => (

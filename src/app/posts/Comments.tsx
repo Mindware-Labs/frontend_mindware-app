@@ -16,7 +16,7 @@ export function Comments({ post, onChange }: { post: Post; onChange: (post: Post
     toast({ title: 'Comentario enviado' })
   })
   return (
-    <Panel title="Comentarios">
+    <Panel icon={MessageSquare} title="Comentarios">
       <div className={css.form}>
         {post.comments.length > 0 && (
           <ol className={css.comments}>

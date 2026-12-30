@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, KeyRound, OctagonX, Play, RefreshCw } from 'lucide-react'
+import { AtSign, CircleAlert, CircleCheck, KeyRound, OctagonX, Play, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Badge, Button, Columns, ConfirmModal, Details, Notice, Panel, PasswordField, Progress, Skeleton, useToast } from '../../ui'
@@ -104,6 +104,7 @@ export function Instagram() {
           <Columns>
             {data.connected ? (
               <Panel
+                icon={AtSign}
                 title={`@${data.username}`}
                 action={
                   data.canPublish ? (
@@ -159,7 +160,7 @@ export function Instagram() {
               </Notice>
             )}
             {!data.stoppedAt && (
-              <Panel title="Botón de emergencia">
+              <Panel icon={OctagonX} title="Botón de emergencia">
                 <div className={css.stop}>
                   <p>Detiene todo lo programado hasta que alguien lo reanude. No borra nada y avisa al equipo.</p>
                   <Button variant="danger" icon={OctagonX} onClick={() => stopping.show(true)}>
@@ -172,6 +173,7 @@ export function Instagram() {
         </>
       )}
       <PasswordModal
+        eyebrow="Instagram"
         key={connecting.key}
         open={connecting.open}
         onClose={connecting.close}
@@ -197,6 +199,7 @@ export function Instagram() {
         )}
       </PasswordModal>
       <ConfirmModal
+        eyebrow="Instagram"
         open={stopping.open}
         onClose={stopping.close}
         busy={running === 'stop'}

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Tone } from './Badge'
 import css from './CalendarGrid.module.css'
 import { cx } from './cx'
+import { kindClass, type Kind } from './Kind'
 import { Thumb } from './Thumb'
 
 const names = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
@@ -16,6 +17,7 @@ export function CalendarGrid({
   month,
   today,
   tall = false,
+  labels,
   renderDay,
   onAdd,
   onMove,
@@ -26,6 +28,8 @@ export function CalendarGrid({
   month?: string
   today: string
   tall?: boolean
+  /** Nombre de algunos días, como un feriado. Va junto al número. */
+  labels?: Record<string, string>
   renderDay: (day: string) => ReactNode
   /** Botón de cada día que no ha pasado. */
   onAdd?: (day: string) => void
@@ -76,6 +80,7 @@ export function CalendarGrid({
             >
               <header>
                 <span>{Number(day.slice(8))}</span>
+                {labels?.[day] && <small title={labels[day]}>{labels[day]}</small>}
                 {onAdd && !past && (
                   <button type="button" aria-label={`Crear publicación el ${label.format(new Date(`${day}T00:00:00Z`))}`} onClick={() => onAdd(day)}>
                     <Plus size={14} aria-hidden />
@@ -96,6 +101,7 @@ export function CalendarItem({
   title,
   time,
   tone,
+  kind,
   icon: Icon,
   status,
   thumb,
@@ -105,7 +111,10 @@ export function CalendarItem({
 }: {
   title: string
   time?: string
-  tone: Tone
+  /** Estado. Sin él, el texto toma el color del formato. */
+  tone?: Tone
+  /** Formato: tiñe la tarjeta. El estado sigue en el icono y la hora. */
+  kind?: Kind
   icon: LucideIcon
   /** El color no va solo: esto lo dice en palabras. */
   status: string
@@ -118,7 +127,7 @@ export function CalendarItem({
   return (
     <button
       type="button"
-      className={cx(css.item, css[tone], empty && css.empty)}
+      className={cx(css.item, kind && css.kind, kind && kindClass(kind), tone ? css[tone] : css.plain, empty && css.empty)}
       title={`${title} · ${status}`}
       draggable={dragId !== undefined}
       onDragStart={(event) => {

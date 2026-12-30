@@ -1,12 +1,16 @@
 import { useSyncExternalStore } from 'react'
 
-// La misma medida que usa `App.module.css`.
-const query = matchMedia('(max-width: 63.9375rem)')
-
-const watch = (change: () => void) => {
-  query.addEventListener('change', change)
-  return () => query.removeEventListener('change', change)
+const media = (condition: string) => {
+  const query = matchMedia(condition)
+  const watch = (change: () => void) => {
+    query.addEventListener('change', change)
+    return () => query.removeEventListener('change', change)
+  }
+  return () => useSyncExternalStore(watch, () => query.matches)
 }
 
-/** Pantalla sin sitio para el menú fijo: teléfonos y tabletas en vertical. */
-export const useNarrow = () => useSyncExternalStore(watch, () => query.matches)
+/** Pantalla sin sitio para el menú fijo: teléfonos y tabletas en vertical. Misma medida que `App.module.css`. */
+export const useNarrow = media('(max-width: 63.9375rem)')
+
+/** Teléfono: las tablas pasan a tarjetas y los filtros, a un modal. */
+export const usePhone = media('(max-width: 40rem)')

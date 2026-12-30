@@ -1,4 +1,4 @@
-import { CalendarPlus } from 'lucide-react'
+import { CalendarPlus, Shapes } from 'lucide-react'
 import { useState } from 'react'
 import {
   CalendarGrid,
@@ -97,6 +97,7 @@ function Week() {
         days={week}
         today="2027-01-04"
         tall
+        labels={{ '2027-01-04': 'Feriado, Reyes' }}
         onAdd={(day) => toast({ title: `Crear el ${day}` })}
         onMove={(id, day) => setDays((all) => ({ ...all, [id]: day }))}
         renderDay={(day) => (
@@ -108,6 +109,7 @@ function Week() {
                   key={post.id}
                   title={post.title}
                   time={post.date.slice(11)}
+                  kind={(['imagen', 'carrusel', 'reel', 'historia'] as const)[samplePosts.indexOf(post) % 4]}
                   tone={postStatus[post.status].tone}
                   icon={postStatus[post.status].icon}
                   status={postStatus[post.status].label}
@@ -142,6 +144,8 @@ function Finding() {
   return (
     <Specimen title="Filtros" note={`Coinciden ${found.length} de ${samplePosts.length} publicaciones de ejemplo.`}>
       <Filters
+        count={format ? 1 : 0}
+        search={<SearchField label="Buscar" value={text} onChange={setText} />}
         onClear={
           text || format
             ? () => {
@@ -151,8 +155,9 @@ function Finding() {
             : undefined
         }
       >
-        <SearchField label="Buscar" value={text} onChange={setText} />
         <SelectField
+          compact
+          icon={Shapes}
           label="Formato"
           value={format}
           onChange={setFormat}
@@ -212,6 +217,8 @@ export const content: LabPage[] = [
     rules: [
       'El estado se dice con color, icono y palabras.',
       'Un espacio que falta por llenar se ve distinto de una publicación.',
+      'El formato tiñe la tarjeta con `kind`: imagen azul, carrusel morado, reel rosa e historia turquesa.',
+      'El nombre de un feriado va junto al número del día.',
       'Todo lo que se arrastra también se puede mover desde su detalle.',
     ],
     avoid: ['Mostrar el texto completo de la publicación en la celda.'],
@@ -224,10 +231,10 @@ export const content: LabPage[] = [
     Demo: Finding,
     rules: [
       'Se aplican al momento y se guardan en la dirección, para compartir la vista.',
-      '«Quitar filtros» aparece solo cuando hay alguno puesto.',
+      '«Limpiar» aparece solo cuando hay alguno puesto.',
     ],
     avoid: ['Un botón de aplicar.', 'Más de seis filtros a la vez.'],
-    code: `<Filters onClear={hayFiltros ? limpiar : undefined}>\n  <SearchField label="Buscar" value={texto} onChange={setTexto} />\n  <SelectField label="Formato" … />\n</Filters>`,
+    code: `<Filters\n  count={puestos}\n  onClear={hayFiltros ? limpiar : undefined}\n  search={<SearchField label="Buscar" value={texto} onChange={setTexto} />}\n>\n  <SelectField compact label="Formato" … />\n</Filters>`,
   },
   {
     id: 'cambios',

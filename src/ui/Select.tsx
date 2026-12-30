@@ -31,6 +31,9 @@ export function SelectField<T extends string>({
   placeholder = 'Elige una opción',
   disabled,
   name,
+  compact,
+  icon: Lead,
+  minWidth = compact ? 210 : 0,
 }: FieldProps & {
   options: SelectOption<T>[]
   /** Vacío mientras no haya nada elegido. */
@@ -41,12 +44,18 @@ export function SelectField<T extends string>({
   disabled?: boolean
   /** Para enviar el valor con un formulario. */
   name?: string
+  /** Con `compact`, va delante y no cambia con la opción. */
+  icon?: LucideIcon
+  minWidth?: number
 }) {
   const typed = useRef({ text: '', at: 0 })
   const [active, setActive] = useState(0)
 
   const chosen = options.findIndex((option) => option.value === value)
   const current = options[chosen]
+  // En un filtro sin elegir se lee qué filtra, no «Todos».
+  const shown = compact && value === '' ? label : (current?.label ?? placeholder)
+  const Icon = Lead ?? current?.icon
 
   const {
     id,
@@ -59,6 +68,7 @@ export function SelectField<T extends string>({
     panelProps,
   } = usePopup({
     height: (control) => Math.min(options.length * control + 10, MAX_HEIGHT),
+    minWidth,
     shrink: true,
     onOpen: () => setActive(Math.max(chosen, 0)),
     onBlur,
@@ -116,21 +126,21 @@ export function SelectField<T extends string>({
   }
 
   return (
-    <Shell {...{ label, hint, error, optional }}>
+    <Shell {...{ label, hint, error, optional, compact }}>
       {(control) => (
         <>
           <button
             {...control}
             {...triggerProps}
-            className={cx(field.control, popup.trigger)}
+            className={cx(field.control, popup.trigger, compact && popup.compact)}
             disabled={disabled}
             aria-haspopup="listbox"
             aria-activedescendant={open ? `${id}-${active}` : undefined}
             onKeyDown={onKeyDown}
           >
-            {current?.icon && <current.icon size={16} aria-hidden />}
-            <span className={cx(!current && popup.placeholder)}>{current?.label ?? placeholder}</span>
-            <ChevronDown size={16} className={popup.arrow} aria-hidden />
+            {Icon && <Icon size={compact ? 14 : 16} aria-hidden />}
+            <span className={cx(!current && popup.placeholder)}>{shown}</span>
+            <ChevronDown size={compact ? 12 : 16} className={popup.arrow} aria-hidden />
           </button>
           <div {...panelProps} role="listbox" aria-label={label} className={popup.panel}>
             {options.map(({ value: option, label: text, icon: Icon }, index) => (
@@ -146,7 +156,7 @@ export function SelectField<T extends string>({
               >
                 {Icon && <Icon size={16} aria-hidden />}
                 <span>{text}</span>
-                {index === chosen && <Check size={16} aria-hidden />}
+                {index === chosen && <Check size={14} aria-hidden />}
               </div>
             ))}
           </div>

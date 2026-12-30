@@ -8,12 +8,13 @@ import {
   LogOut,
   Megaphone,
   ScrollText,
+  SearchX,
   ShieldCheck,
   UserRound,
   Users,
 } from 'lucide-react'
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router'
-import { SideNav } from '../ui'
+import { BrowserRouter, type Location, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router'
+import { ButtonLink, EmptyState, SideNav } from '../ui'
 import { ConfirmEmail } from './access/ConfirmEmail'
 import { Enter } from './access/Enter'
 import { Forgot, Reset } from './access/Forgot'
@@ -22,15 +23,14 @@ import { api } from './api'
 import css from './App.module.css'
 import { Audit } from './audit/Audit'
 import { Calendar } from './calendar/Calendar'
-import { Plan } from './calendar/Plan'
-import { CampaignForm } from './campaigns/CampaignForm'
 import { CampaignPage } from './campaigns/CampaignPage'
 import { Campaigns } from './campaigns/Campaigns'
+import { FormWindow, useScreen } from './FormWindow'
 import { Home } from './home/Home'
-import { useTitle } from './hooks'
 import { ImportPage } from './imports/ImportPage'
 import { Imports } from './imports/Imports'
 import { Instagram } from './instagram/Instagram'
+import { PageHeader } from './PageHeader'
 import { Notices } from './notices/Notices'
 import { PostPage } from './posts/PostPage'
 import { Posts } from './posts/Posts'
@@ -52,28 +52,26 @@ export const App = () => (
 
 function Screens() {
   const { status, refresh } = useSession()
+  const { at, screen } = useScreen()
   if (status === undefined) return null
   if (status === null) return <SystemStatus onRecover={refresh} />
   return (
-    <Routes>
+    <Routes location={screen}>
       <Route path="/entrar" element={<Enter />} />
       <Route path="/recuperar" element={<Forgot />} />
       <Route path="/restablecer" element={<Reset />} />
       <Route path="/invitacion" element={<Invitation />} />
       <Route path="/confirmar-correo" element={<ConfirmEmail />} />
       <Route path="/estado" element={<SystemStatus />} />
-      <Route element={<Private />}>
+      <Route element={<Private at={at} />}>
         <Route index element={<Home />} />
         <Route path="/calendario" element={<Calendar />} />
-        <Route path="/calendario/plan" element={<Plan />} />
         <Route path="/publicaciones" element={<Posts />} />
         <Route path="/publicaciones/:id" element={<PostPage />} />
         <Route path="/aprobaciones" element={<Queue />} />
         <Route path="/aprobaciones/:id" element={<Review />} />
         <Route path="/campanas" element={<Campaigns />} />
-        <Route path="/campanas/nueva" element={<CampaignForm />} />
         <Route path="/campanas/:id" element={<CampaignPage />} />
-        <Route path="/campanas/:id/editar" element={<CampaignForm />} />
         <Route path="/carga" element={<Imports />} />
         <Route path="/carga/:id" element={<ImportPage />} />
         <Route path="/avisos" element={<Notices />} />
@@ -88,10 +86,9 @@ function Screens() {
 }
 
 /** Sin sesión completa lleva a la entrada, que después devuelve a esta página. */
-function Private() {
+function Private({ at }: { at: Location }) {
   const { status } = useSession()
-  const location = useLocation()
-  if (status?.step !== 'ready') return <Navigate to="/entrar" replace state={{ from: location.pathname + location.search }} />
+  if (status?.step !== 'ready') return <Navigate to="/entrar" replace state={{ from: at.pathname + at.search }} />
   return (
     <PulseProvider>
       <div className={css.shell}>
@@ -100,6 +97,7 @@ function Private() {
           <Outlet />
         </main>
       </div>
+      <FormWindow at={at} />
     </PulseProvider>
   )
 }
@@ -162,13 +160,12 @@ function Navigation() {
 }
 
 function NotFound() {
-  useTitle('Página no encontrada')
   return (
     <>
-      <h1>Esta página no existe</h1>
-      <p>
-        <Link to="/">Ir al inicio</Link>
-      </p>
+      <PageHeader title="Página no encontrada" />
+      <EmptyState card icon={SearchX} title="Esta página no existe" action={<ButtonLink to="/">Ir al inicio</ButtonLink>}>
+        Puede que el enlace esté incompleto o que se haya eliminado.
+      </EmptyState>
     </>
   )
 }

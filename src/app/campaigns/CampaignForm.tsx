@@ -1,60 +1,47 @@
-import { useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
-import {
-  Button,
-  ButtonLink,
-  ChoiceCards,
-  Columns,
-  DateField,
-  Modal,
-  Notice,
-  Panel,
-  SelectField,
-  Skeleton,
-  TextArea,
-  TextField,
-  useToast,
-} from '../../ui'
+import { CalendarDays, ListTree, Megaphone } from 'lucide-react'
+import { useId, useState } from 'react'
+import { Button, ChoiceCards, DateField, Modal, Notice, Panel, SelectField, TextArea, TextField, useToast } from '../../ui'
 import { api } from '../api'
 import type { Rule } from '../calendar/slots'
 import { RulesEditor } from '../calendar/RulesEditor'
 import { useLoad, useSubmit } from '../hooks'
 import { LoadError } from '../LoadError'
-import { PageHeader } from '../PageHeader'
 import { usePeople, type PostSummary } from '../posts/post'
 import { PostName, showWhen } from '../posts/PostName'
 import review from '../review/Review.module.css'
 import { useAction } from '../useAction'
+import { useDiscard } from '../useDiscard'
 import type { Campaign } from './campaign'
 import css from './Campaigns.module.css'
 
 type Loaded = { campaign: Campaign; slots: Rule[] }
 const NOBODY = 'nadie'
 
-/** Crear, editar, o crear a partir de otra. */
-export function CampaignForm() {
-  const { id } = useParams()
-  const [query] = useSearchParams()
-  const source = id ?? query.get('desde')
-  return <Loading key={source} id={id} source={source} />
-}
+type Window = { open: boolean; onClose: () => void }
 
-function Loading({ id, source }: { id?: string; source: string | null }) {
+/** Crear, editar, o crear a partir de otra, en un modal. */
+export function CampaignForm({ id, from, open, onClose }: Window & { id?: string; from?: string }) {
+  const source = id ?? from
   const { data, error, reload } = useLoad(async () => (source ? api<Loaded>('GET', `/campaigns/${source}`) : null))
-  if (error) return <LoadError error={error} retry={reload} />
-  if (data === undefined) return <Skeleton height="20rem" />
-  return <Fields id={id} source={data ?? undefined} />
+  if (error) {
+    return (
+      <Modal eyebrow="Campañas" open={open} onClose={onClose} title={id ? 'Editar campaña' : 'Campaña nueva'} footer={<Button onClick={onClose}>Cerrar</Button>}>
+        <LoadError error={error} retry={reload} />
+      </Modal>
+    )
+  }
+  return data === undefined ? null : <Fields id={id} source={data ?? undefined} open={open} onClose={onClose} />
 }
 
 type Outside = 'keep' | 'undate' | 'release'
 
-function Fields({ id, source }: { id?: string; source?: Loaded }) {
-  const navigate = useNavigate()
+function Fields({ id, source, open, onClose }: Window & { id?: string; source?: Loaded }) {
+  const formId = useId()
   const toast = useToast()
   const people = usePeople()
   const { running, run } = useAction()
   const from = source?.campaign
-  const [values, setValues] = useState({
+  const [first] = useState({
     name: from ? (id ? from.name : `${from.name} (copia)`) : '',
     goal: from?.goal ?? '',
     // Al duplicar se copia la estructura, no las fechas.
@@ -66,7 +53,9 @@ function Fields({ id, source }: { id?: string; source?: Loaded }) {
     notes: from?.notes ?? '',
     target: from?.target ? String(from.target) : '',
   })
-  const [slots, setSlots] = useState<Rule[]>(source?.slots ?? [])
+  const [firstSlots] = useState<Rule[]>(source?.slots ?? [])
+  const [values, setValues] = useState(first)
+  const [slots, setSlots] = useState(firstSlots)
   const [left, setLeft] = useState<PostSummary[]>([])
   const [choice, setChoice] = useState<Outside>('keep')
   const set = (part: Partial<typeof values>) => setValues((now) => ({ ...now, ...part }))
@@ -82,22 +71,49 @@ function Fields({ id, source }: { id?: string; source?: Loaded }) {
       const result = await api<{ outside: PostSummary[] }>('PUT', `/campaigns/${id}`, body)
       if (result.outside.length) return setLeft(result.outside)
       toast({ title: 'Campaña guardada' })
-      await navigate(`/campanas/${id}`)
     } else {
-      const created = await api<{ id: string }>('POST', '/campaigns', body)
+      await api('POST', '/campaigns', body)
       toast({ title: 'Campaña creada' })
-      await navigate(`/campanas/${created.id}`, { replace: true })
     }
+    onClose()
   }
   const form = useSubmit(() => save())
-  const ready = values.name.trim() && values.goal.trim() && values.startsOn && values.endsOn && slots.every(({ at }) => at)
+  const missing = [
+    !values.name.trim() && 'el nombre',
+    !values.goal.trim() && 'el objetivo',
+    !(values.startsOn && values.endsOn) && 'las fechas',
+    !slots.every(({ at }) => at) && 'la hora de un día',
+  ].filter((text) => text !== false)
+  const changed = JSON.stringify([values, slots]) !== JSON.stringify([first, firstSlots])
+  const { leave, question } = useDiscard(changed, onClose, 'Campañas')
 
   return (
     <>
-      <PageHeader title={id ? `Editar ${from!.name}` : 'Campaña nueva'} />
-      <form className={css.page} onSubmit={form.submit} noValidate>
-        <Columns>
-          <Panel title="Lo principal">
+      <Modal
+        eyebrow="Campañas"
+        size="lg"
+        open={open}
+        onClose={leave}
+        busy={form.busy}
+        title={id ? `Editar ${from!.name}` : from ? `Duplicar ${from.name}` : 'Campaña nueva'}
+        description={
+          id ? undefined : from ? 'Copia sus datos y sus días, sin las fechas ni las publicaciones.' : 'Agrupa publicaciones con un mismo objetivo y unas fechas.'
+        }
+        footnote={missing.length > 0 && `Falta ${new Intl.ListFormat('es').format(missing)}.`}
+        footer={
+          <>
+            <Button disabled={form.busy} onClick={leave}>
+              Cancelar
+            </Button>
+            <Button type="submit" form={formId} variant="primary" loading={form.busy} disabled={missing.length > 0 || (!!id && !changed)}>
+              {id ? 'Guardar cambios' : 'Crear campaña'}
+            </Button>
+          </>
+        }
+      >
+        <form id={formId} className={css.page} onSubmit={form.submit} noValidate>
+          {form.general && <Notice tone="danger" title={form.general} />}
+          <Panel icon={Megaphone} title="Lo principal">
             <div className={css.form}>
               <TextField label="Nombre" maxLength={80} {...text('name')} />
               <TextArea label="Objetivo" hint="Qué quieres lograr con ella." rows={2} {...text('goal')} />
@@ -113,7 +129,7 @@ function Fields({ id, source }: { id?: string; source?: Loaded }) {
               </div>
             </div>
           </Panel>
-          <Panel title="Más detalles">
+          <Panel icon={ListTree} title="Más detalles">
             <div className={css.form}>
               <div className={css.pair}>
                 <SelectField
@@ -130,26 +146,20 @@ function Fields({ id, source }: { id?: string; source?: Loaded }) {
               <TextArea label="Notas" optional rows={3} {...text('notes')} />
             </div>
           </Panel>
-        </Columns>
-        <Panel title="Días propios">
-          <div className={css.form}>
-            <p className={css.muted}>
-              Opcional. Se suman al plan general mientras dure la campaña. Si coinciden en día y hora, ese espacio pasa a la
-              campaña.
-            </p>
-            <RulesEditor rules={slots} onChange={setSlots} error={form.of('slots')} />
-          </div>
-        </Panel>
-        {form.general && <Notice tone="danger" title={form.general} />}
-        <div className={css.end}>
-          <ButtonLink to={id ? `/campanas/${id}` : '/campanas'}>Cancelar</ButtonLink>
-          <Button type="submit" variant="primary" loading={form.busy} disabled={!ready}>
-            {id ? 'Guardar cambios' : 'Crear campaña'}
-          </Button>
-        </div>
-      </form>
+          <Panel icon={CalendarDays} title="Días propios">
+            <div className={css.form}>
+              <p className={css.muted}>
+                Opcional. Se suman al plan general mientras dure la campaña. Si coinciden en día y hora, ese espacio pasa a la
+                campaña.
+              </p>
+              <RulesEditor rules={slots} onChange={setSlots} error={form.of('slots')} />
+            </div>
+          </Panel>
+        </form>
+      </Modal>
 
       <Modal
+        eyebrow="Campañas"
         open={left.length > 0}
         onClose={() => setLeft([])}
         busy={running !== undefined}
@@ -187,6 +197,7 @@ function Fields({ id, source }: { id?: string; source?: Loaded }) {
           />
         </div>
       </Modal>
+      {question}
     </>
   )
 }

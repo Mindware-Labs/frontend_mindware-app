@@ -1,4 +1,4 @@
-import { CircleCheck, Mail, MonitorSmartphone, Trash2, Upload } from 'lucide-react'
+import { CircleCheck, Mail, MonitorSmartphone, ShieldCheck, Trash2, Upload, UserRound } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import {
   Avatar,
@@ -82,7 +82,7 @@ function Identity() {
   }
 
   return (
-    <Panel title="Tus datos">
+    <Panel icon={UserRound} title="Tus datos">
       <div className={css.stack}>
         <div className={css.photo}>
           <Avatar name={me.name} photo={me.photo} size="lg" />
@@ -145,6 +145,7 @@ function EmailPanel({ pending, reload }: { pending?: string | null; reload: () =
   const [email, setEmail] = useState('')
   return (
     <Panel
+      icon={Mail}
       title="Correo"
       action={
         <Button
@@ -189,6 +190,7 @@ function EmailPanel({ pending, reload }: { pending?: string | null; reload: () =
         )}
       </div>
       <PasswordModal
+        eyebrow="Mi perfil"
         key={dialog.key}
         open={dialog.open}
         onClose={dialog.close}
@@ -239,7 +241,7 @@ function Security({ left, reload }: {
   )
 
   return (
-    <Panel title="Seguridad">
+    <Panel icon={ShieldCheck} title="Seguridad">
       <Details
         items={[
           {
@@ -283,6 +285,7 @@ function Security({ left, reload }: {
       />
 
       <PasswordModal
+        eyebrow="Mi perfil"
         key={`password-${passwordDialog.key}`}
         open={passwordDialog.open}
         onClose={passwordDialog.close}
@@ -302,6 +305,7 @@ function Security({ left, reload }: {
       </PasswordModal>
 
       <PasswordModal
+        eyebrow="Mi perfil"
         key={`phone-${phoneDialog.key}`}
         open={phoneDialog.open}
         onClose={phoneDialog.close}
@@ -315,6 +319,7 @@ function Security({ left, reload }: {
       />
 
       <PasswordModal
+        eyebrow="Mi perfil"
         key={`codes-${codesDialog.key}`}
         open={codesDialog.open}
         onClose={codesDialog.close}
@@ -330,6 +335,7 @@ function Security({ left, reload }: {
       />
 
       <Modal
+        eyebrow="Mi perfil"
         open={!!enrollment}
         onClose={() => setEnrollment(undefined)}
         title="Configura el teléfono nuevo"
@@ -349,6 +355,7 @@ function Security({ left, reload }: {
       </Modal>
 
       <Modal
+        eyebrow="Mi perfil"
         open={!!codes}
         // Se cierra solo con su botón: no se vuelven a mostrar.
         busy
@@ -365,6 +372,7 @@ function Sessions({ sessions, reload }: { sessions?: OpenSession[]; reload: () =
   const { running, run } = useAction()
   return (
     <Panel
+      icon={MonitorSmartphone}
       title="Sesiones abiertas"
       action={
         sessions &&

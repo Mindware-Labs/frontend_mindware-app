@@ -30,11 +30,13 @@ export function PostPicker({
   const { data, error, reload } = useLoadBy(path, () => api<PostSummary[]>('GET', path))
   return (
     <div className={css.form}>
-      <SearchField label="Buscar" value={search} onChange={setSearch} />
       <LoadError error={error} retry={reload} />
       {!error && (
         <Table
           caption="Publicaciones para elegir"
+          noun={['publicación', 'publicaciones']}
+          pageKey={search}
+          toolbar={<SearchField label="Buscar publicación" value={search} onChange={setSearch} />}
           rows={data?.filter((post) => !exclude?.(post)) ?? []}
           loading={!data}
           getId={({ id }) => id}

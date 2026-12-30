@@ -238,15 +238,21 @@ export const messages: LabPage[] = [
   {
     id: 'modales',
     name: 'Modales',
-    intro: 'Interrumpen, así que solo aparecen para una tarea corta o una decisión importante.',
+    intro: 'Para crear, editar o decidir algo sin perder de vista la pantalla en la que estabas.',
     Demo: Modals,
     rules: [
       'El título nombra la tarea; el botón la repite.',
       'Cierra con Escape, la equis o pulsando fuera.',
       'Mientras trabaja, usa busy para que no se cierre.',
       'La confirmación dice qué se pierde.',
+      'Tamaños: sm para una pregunta, md para pocos campos, lg para un formulario largo y xl si lleva vista previa.',
+      'Con cambios sin guardar, cerrar pregunta antes.',
     ],
-    avoid: ['Un modal encima de otro.', 'Confirmar algo que se puede deshacer.', 'Formularios largos: usa una pantalla.'],
+    avoid: [
+      'Llevar un formulario a otra pantalla.',
+      'Un modal encima de otro, salvo una pregunta breve o una ayuda del propio formulario.',
+      'Confirmar algo que se puede deshacer.',
+    ],
     code: `<Modal\n  open={abierto}\n  onClose={cerrar}\n  title="Programar publicación"\n  footer={<>\n    <Button onClick={cerrar}>\n      Cancelar\n    </Button>\n    <Button variant="primary">\n      Programar\n    </Button>\n  </>}\n>\n  …\n</Modal>`,
   },
   {

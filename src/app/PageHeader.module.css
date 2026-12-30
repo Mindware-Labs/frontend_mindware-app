@@ -1,12 +1,83 @@
+/* Llega a los bordes del contenido y se queda arriba al desplazarse. */
 .header {
+  --control-md: var(--control-sm);
+
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
+  min-height: 3.5rem;
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.lead,
+.side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.lead {
+  gap: var(--space-2) 0.625rem;
 }
 
 .header h1 {
-  font-size: var(--text-2xl);
-  letter-spacing: -0.03em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink-soft);
+  box-shadow: var(--shadow-raised);
+  transition: border-color var(--fast);
+}
+
+.back:hover {
+  border-color: var(--line-hover);
+  color: var(--ink);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.summary::before {
+  content: '';
+  width: 1px;
+  height: 1rem;
+  background: var(--line-strong);
+}
+
+/* En pantallas bajas o estrechas la barra puede ocupar varias líneas: no se queda fija. */
+@media (max-width: 48rem), (max-height: 30rem) {
+  .header {
+    position: static;
+  }
+
+  .summary::before {
+    display: none;
+  }
 }

@@ -1,11 +1,13 @@
 import {
   Archive,
   CalendarPlus,
+  ChartNoAxesColumn,
   CircleAlert,
   Copy,
   Ellipsis,
   FileText,
   FolderInput,
+  ListTree,
   Pause,
   Pencil,
   Play,
@@ -24,13 +26,13 @@ import {
   ConfirmModal,
   Details,
   EmptyState,
-  IconButton,
   Menu,
   type MenuItem,
   Modal,
   Notice,
   Panel,
   Progress,
+  RowActions,
   Skeleton,
   StatusBadge,
   Table,
@@ -91,7 +93,13 @@ function Showing({ id }: { id: string }) {
   return (
     <>
       <PageHeader
+        back={{ to: '/campanas', label: 'Campañas' }}
         title={campaign.name}
+        badge={
+          <Badge tone={state.tone} icon={state.icon}>
+            {state.label}
+          </Badge>
+        }
         action={
           <div className={css.row}>
             <Menu icon={Ellipsis} label="Más acciones" items={items} />
@@ -127,7 +135,7 @@ function Showing({ id }: { id: string }) {
         </Notice>
       )}
       <Columns>
-        <Panel title="Avance" action={<Badge tone={state.tone} icon={state.icon}>{state.label}</Badge>}>
+        <Panel icon={ChartNoAxesColumn} title="Avance">
           <div className={css.form}>
             <Progress label={campaign.name} parts={progressOf(campaign)} total={campaign.target ?? undefined} />
             <p className={css.muted}>
@@ -140,7 +148,7 @@ function Showing({ id }: { id: string }) {
           </div>
         </Panel>
         {missing.length > 0 && (
-          <Panel title={`Faltan ${missing.length} ${missing.length === 1 ? 'publicación' : 'publicaciones'}`}>
+          <Panel icon={CalendarPlus} title={`Faltan ${missing.length} ${missing.length === 1 ? 'publicación' : 'publicaciones'}`}>
             <ul className={css.lines}>
               {missing.slice(0, 6).map((slot) => (
                 <li key={slot.at}>
@@ -161,6 +169,7 @@ function Showing({ id }: { id: string }) {
       </Columns>
       <Table
         caption={`Publicaciones de ${campaign.name}`}
+        noun={['publicación', 'publicaciones']}
         rows={posts}
         getId={(post) => post.id}
         rowLabel={(post) => post.name}
@@ -174,11 +183,17 @@ function Showing({ id }: { id: string }) {
         rowActions={
           open
             ? (post) => (
-                <IconButton
-                  icon={X}
-                  size="sm"
-                  label={`Sacar ${post.name} de la campaña`}
-                  onClick={() => void run(post.id, () => api('DELETE', `/campaigns/${id}/posts/${post.id}`).then(reload), 'Sacada de la campaña')}
+                <RowActions
+                  label={`Acciones de ${post.name}`}
+                  items={[
+                    {
+                      label: 'Sacar de la campaña',
+                      icon: X,
+                      danger: true,
+                      onSelect: () =>
+                        void run(post.id, () => api('DELETE', `/campaigns/${id}/posts/${post.id}`).then(reload), 'Sacada de la campaña'),
+                    },
+                  ]}
                 />
               )
             : undefined
@@ -189,7 +204,7 @@ function Showing({ id }: { id: string }) {
           </EmptyState>
         }
       />
-      <Panel title="Datos">
+      <Panel icon={ListTree} title="Datos">
         <Details
           items={[
             { label: 'Objetivo', value: campaign.goal },
@@ -220,6 +235,7 @@ function Showing({ id }: { id: string }) {
         onConfirm={(holdPosts) => act('pause', () => api('POST', `/campaigns/${id}/pause`, { holdPosts }), 'Campaña en pausa', pausing.close)}
       />
       <ConfirmModal
+        eyebrow="Campañas"
         open={closing.open}
         onClose={closing.close}
         busy={running === 'close'}
@@ -229,6 +245,7 @@ function Showing({ id }: { id: string }) {
         onConfirm={() => act('close', () => api('POST', `/campaigns/${id}/close`), 'Campaña cerrada', closing.close)}
       />
       <ConfirmModal
+        eyebrow="Campañas"
         open={deleting.open}
         onClose={deleting.close}
         busy={running === 'delete'}
@@ -250,6 +267,7 @@ function AddPosts({ id, open, onClose, onDone }: { id: string; open: boolean; on
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   return (
     <Modal
+      eyebrow="Campañas"
       open={open}
       onClose={onClose}
       busy={running !== undefined}
@@ -304,6 +322,7 @@ function PauseModal({
   const [choice, setChoice] = useState<'salen' | 'detener'>('salen')
   return (
     <Modal
+      eyebrow="Campañas"
       open={open}
       onClose={onClose}
       busy={busy}

@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, CircleQuestionMark, RefreshCw } from 'lucide-react'
+import { Activity, CircleAlert, CircleCheck, CircleQuestionMark, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Badge, Button, Details, Notice, Panel, Skeleton } from '../ui'
 import css from './SystemStatus.module.css'
@@ -31,6 +31,7 @@ export function SystemStatus({ onRecover }: { onRecover?: () => void }) {
     <main className={css.page}>
       <h1>Mindware App</h1>
       <Panel
+        icon={Activity}
         title="Estado del sistema"
         action={
           <Button size="sm" icon={RefreshCw} loading={loading} onClick={check}>

@@ -13,6 +13,8 @@ export type FieldProps = {
   optional?: boolean
   /** Marca el campo con un asterisco. */
   required?: boolean
+  /** Sin etiqueta a la vista: el propio control dice qué es. Para barras de filtros. */
+  compact?: boolean
 }
 
 type ShellProps = FieldProps & {
@@ -21,19 +23,19 @@ type ShellProps = FieldProps & {
 }
 
 /** Etiqueta, ayuda y error comunes a todos los campos. */
-export function Shell({ label, hint, error, optional, required, counter, children }: ShellProps) {
+export function Shell({ label, hint, error, optional, required, compact, counter, children }: ShellProps) {
   const id = useId()
   const note = error ?? hint
   return (
     <div className={css.field}>
-      <div className={css.top}>
+      <div className={compact ? 'sr-only' : css.top}>
         <label htmlFor={id}>{label}</label>
         {required && (
           <span className={css.required} aria-hidden>
             *
           </span>
         )}
-        {optional && <span>Opcional</span>}
+        {optional && !compact && <span>Opcional</span>}
         {counter}
       </div>
       {children({

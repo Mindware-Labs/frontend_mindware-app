@@ -1,12 +1,26 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+import type { Tone } from './Badge'
+import { cx } from './cx'
 import css from './Layout.module.css'
 
 /** Bloque con título. No se mete un panel dentro de otro. */
-export function Panel({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+export function Panel({
+  icon: Icon,
+  title,
+  action,
+  children,
+}: {
+  icon?: LucideIcon
+  title: string
+  action?: ReactNode
+  children: ReactNode
+}) {
   return (
     <section className={css.panel}>
       <header>
+        {Icon && <Icon size={16} aria-hidden />}
         <h3>{title}</h3>
         {action}
       </header>
@@ -35,19 +49,59 @@ export function EmptyState({
   title,
   children,
   action,
+  card = false,
 }: {
   icon: LucideIcon
   title: string
   children: ReactNode
   action?: ReactNode
+  /** Con su propio marco, cuando no va dentro de una tabla o un panel. */
+  card?: boolean
 }) {
   return (
-    <div className={css.empty}>
-      <Icon size={24} strokeWidth={1.5} aria-hidden />
+    <div className={cx(css.empty, card && css.card)}>
+      <span>
+        <Icon size={16} aria-hidden />
+      </span>
       <h3>{title}</h3>
       <p>{children}</p>
       {action}
     </div>
+  )
+}
+
+/** Cifras de un vistazo. Con `to`, cada una lleva a su listado. */
+export function Stats({
+  items,
+}: {
+  items: { label: string; value: ReactNode; icon: LucideIcon; tone?: Tone; detail?: string; to?: string }[]
+}) {
+  return (
+    <ul className={css.stats}>
+      {items.map(({ label, value, icon: Icon, tone = 'neutral', detail, to }) => {
+        const content = (
+          <>
+            <span>
+              {label}
+              <Icon size={14} data-tone={tone} aria-hidden />
+            </span>
+            <strong>{value}</strong>
+            {detail && <small>{detail}</small>}
+          </>
+        )
+        return (
+          <li key={label}>
+            {to ? (
+              <Link to={to} className={css.stat}>
+                {content}
+              </Link>
+            ) : (
+              <div className={css.stat}>{content}</div>
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

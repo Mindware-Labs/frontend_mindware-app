@@ -1,5 +1,5 @@
-import { CircleAlert, History, Lightbulb, Sparkles } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { AlignLeft, CircleAlert, FolderTree, History, Images, Lightbulb, Sparkles } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Button,
   DropZone,
@@ -36,12 +36,15 @@ export function PostForm({
   change,
   checks,
   postId,
+  onUploading,
 }: {
   draft: Draft
   change: (part: Partial<Draft>) => void
   checks: Check[]
   /** Sin ella todavía no hay versiones anteriores. */
   postId?: string
+  /** Avisa de si queda algo subiéndose. */
+  onUploading?: (uploading: boolean) => void
 }) {
   const { writer } = usePulse()
   const campaigns = useCampaigns().filter(({ id, state }) => state !== 'cerrada' || id === draft.campaignId)
@@ -51,6 +54,9 @@ export function PostForm({
   // Las subidas terminan más tarde: necesitan las piezas que haya en ese momento.
   const current = useRef(draft)
   current.current = draft
+
+  const uploading = uploads.some(({ error }) => !error)
+  useEffect(() => onUploading?.(uploading), [uploading, onUploading])
 
   const reel = draft.format === 'reel'
   const mediaChecks = checks.filter((check) => check.field === 'media')
@@ -98,6 +104,7 @@ export function PostForm({
   return (
     <>
       <Panel
+        icon={Images}
         title="Piezas"
         action={
           <Segmented<Format>
@@ -176,6 +183,7 @@ export function PostForm({
       </Panel>
 
       <Panel
+        icon={AlignLeft}
         title="Texto"
         action={
           <div className={css.row}>
@@ -203,7 +211,7 @@ export function PostForm({
         </div>
       </Panel>
 
-      <Panel title="Organización">
+      <Panel icon={FolderTree} title="Organización">
         <div className={css.form}>
           <div className={css.pair}>
             <TextField
@@ -299,6 +307,7 @@ function WriterModal({
   })
   return (
     <Modal
+      eyebrow="Publicaciones"
       open={open}
       onClose={onClose}
       busy={form.busy}
@@ -355,7 +364,7 @@ function VersionsModal({
   onUse: (caption: string) => void
 }) {
   return (
-    <Modal open={open} onClose={onClose} title="Versiones anteriores del texto">
+    <Modal eyebrow="Publicaciones" open={open} onClose={onClose} title="Versiones anteriores del texto">
       {open && <Versions postId={postId} onUse={onUse} />}
     </Modal>
   )

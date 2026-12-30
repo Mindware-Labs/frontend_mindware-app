@@ -107,8 +107,11 @@ export const forPreview = (pieces: Piece[]): PreviewPiece[] =>
 
 export const postUrl = (id: string) => `/publicaciones/${id}`
 
+/** Se abre en un modal, sobre la pantalla en la que se esté. */
+export const editPostUrl = (id: string) => `/publicaciones/${id}/editar`
+
 /** Dirección para crear una publicación que ya sabe algo de sí misma. */
-export const newPostUrl = (known: { dia?: string; hora?: string; campana?: string | null; formato?: string | null } = {}) => {
+export const newPostUrl = (known: { dia?: string; hora?: string; campana?: string | null; formato?: string | null; plan?: string } = {}) => {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(known)) if (value) query.set(key, value)
   return `/publicaciones/nueva${query.size ? `?${query}` : ''}`

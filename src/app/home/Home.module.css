@@ -1,7 +1,7 @@
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--space-5);
+  gap: var(--space-4);
   align-items: start;
 }
 
@@ -11,9 +11,17 @@
   }
 }
 
+.month::first-letter {
+  text-transform: uppercase;
+}
+
+.month {
+  display: inline-block;
+}
+
 .column {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 .items > li {

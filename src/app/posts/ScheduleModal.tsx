@@ -45,6 +45,7 @@ export function ScheduleModal({
 
   return (
     <Modal
+      eyebrow="Publicaciones"
       open={open}
       onClose={onClose}
       busy={form.busy}

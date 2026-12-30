@@ -36,6 +36,7 @@ export function PublishModal({
 
   return (
     <Modal
+      eyebrow="Publicaciones"
       open={open}
       onClose={onClose}
       busy={busy}

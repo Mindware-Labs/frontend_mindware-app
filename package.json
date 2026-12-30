@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "check": "tsc --noEmit && node scripts/check-design.mjs && node --test scripts/password-rules.test.mjs"
+    "check": "tsc --noEmit && node scripts/check-design.mjs && node --test scripts/password-rules.test.mjs scripts/pages.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^6.0.1",

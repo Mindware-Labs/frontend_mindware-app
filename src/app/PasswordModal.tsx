@@ -7,6 +7,7 @@ import css from './PasswordModal.module.css'
 export function PasswordModal({
   open,
   onClose,
+  eyebrow,
   title,
   description,
   confirmLabel,
@@ -17,6 +18,7 @@ export function PasswordModal({
 }: {
   open: boolean
   onClose: () => void
+  eyebrow?: string
   title: string
   description?: string
   confirmLabel: string
@@ -36,6 +38,7 @@ export function PasswordModal({
       onClose={onClose}
       busy={form.busy}
       size="sm"
+      eyebrow={eyebrow}
       title={title}
       description={description}
       footer={
