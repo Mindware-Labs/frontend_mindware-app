@@ -1,5 +1,4 @@
-import { CalendarClock, CalendarOff, ExternalLink, FolderInput, Lightbulb, Plus, RotateCcw } from 'lucide-react'
-import { useState } from 'react'
+import { CalendarClock, CalendarOff, ExternalLink, Lightbulb, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button, ButtonLink, Details, Modal, Notice, PostPreview, Skeleton, StatusBadge } from '../../ui'
 import { api } from '../api'
@@ -7,15 +6,12 @@ import { showMoment, showSlot } from '../dates'
 import { Diary, type Entry } from '../Diary'
 import { useDialog, useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
-import { forPreview, formatName, newPostUrl, pieceThumb, postUrl, type Post, type PostSummary } from '../posts/post'
-import { PostPicker } from '../posts/PostPicker'
+import { forPreview, formatName, pieceThumb, postUrl, type Post, type PostSummary } from '../posts/post'
 import { usePulse } from '../pulse'
 import { useAction } from '../useAction'
-import { timeOf } from '../dates'
 import css from './Calendar.module.css'
 import type { Planned } from './planned'
 import { BriefModal } from './PlannedModal'
-import type { Slot } from './slots'
 
 /** Vistazo a una publicación sin salir del calendario. */
 export function PostModal({
@@ -139,60 +135,6 @@ export function PostModal({
         </div>
       )}
       {reading.value && <BriefModal key={reading.key} item={reading.value} open={reading.open} onClose={reading.close} />}
-    </Modal>
-  )
-}
-
-/** Un espacio del plan sin publicación: se crea una, se elige un borrador o se salta el día. */
-export function GapModal({
-  slot,
-  open,
-  onClose,
-  onSkip,
-  onAssign,
-}: {
-  slot: Slot
-  open: boolean
-  onClose: () => void
-  onSkip: (day: string) => void
-  onAssign: (post: PostSummary, slot: Slot) => Promise<unknown>
-}) {
-  const [picking, setPicking] = useState(false)
-  const create = newPostUrl({ dia: slot.day, hora: timeOf(slot.at), campana: slot.campaignId, formato: slot.format })
-  const wants = [slot.format && formatName(slot.format), slot.topic, slot.campaign && `campaña ${slot.campaign}`].filter(Boolean)
-  return (
-    <Modal
-      eyebrow="Calendario"
-      open={open}
-      onClose={onClose}
-      size={picking ? 'lg' : 'md'}
-      title={picking ? 'Elige una publicación sin fecha' : 'Falta publicación'}
-      description={`${showSlot(slot.at)}${wants.length ? ` ${wants.join(', ')}.` : ''}`}
-      footer={
-        picking ? (
-          <Button onClick={() => setPicking(false)}>Volver</Button>
-        ) : (
-          <>
-            <Button icon={CalendarOff} onClick={() => onSkip(slot.day)}>
-              Saltar día
-            </Button>
-            <Button icon={FolderInput} onClick={() => setPicking(true)}>
-              Usar borrador
-            </Button>
-            <ButtonLink to={create} onClick={onClose} variant="primary" icon={Plus}>
-              Crear
-            </ButtonLink>
-          </>
-        )
-      }
-    >
-      {picking && (
-        <PostPicker
-          undated
-          emptyText="Todas tienen fecha. Crea una publicación nueva para este día."
-          onPick={(post) => void onAssign(post, slot)}
-        />
-      )}
     </Modal>
   )
 }

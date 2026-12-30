@@ -10,7 +10,7 @@ const optional = [
   { kind: 'sin_aprobar', label: 'Sale pronto y sin aprobar', detail: '24 horas y 2 horas antes.' },
   { kind: 'devuelta', label: 'Te devolvieron una publicación', detail: 'Con lo que hay que cambiar.' },
   { kind: 'comentario', label: 'Comentario nuevo', detail: 'En publicaciones donde participas.' },
-  { kind: 'dias', label: 'Días sin publicación', detail: 'Un resumen diario a las 8:00 a. m., solo si falta algo.' },
+  { kind: 'dias', label: 'Planeadas, sin publicación', detail: 'Un resumen diario a las 8:00 a. m. con lo del calendario que falta por crear.' },
   { kind: 'campana', label: 'Campaña sin contenido suficiente', detail: '7 días antes de empezar.' },
 ]
 

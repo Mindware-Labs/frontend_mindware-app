@@ -1,9 +1,7 @@
-import { CalendarDays, ListTree, Megaphone } from 'lucide-react'
+import { ListTree, Megaphone } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Button, ChoiceCards, DateField, Modal, Notice, Panel, SelectField, TextArea, TextField, useToast } from '../../ui'
 import { api } from '../api'
-import type { Rule } from '../calendar/slots'
-import { RulesEditor } from '../calendar/RulesEditor'
 import { useLoad, useSubmit } from '../hooks'
 import { LoadError } from '../LoadError'
 import { usePeople, type PostSummary } from '../posts/post'
@@ -14,7 +12,7 @@ import { useDiscard } from '../useDiscard'
 import type { Campaign } from './campaign'
 import css from './Campaigns.module.css'
 
-type Loaded = { campaign: Campaign; slots: Rule[] }
+type Loaded = { campaign: Campaign }
 const NOBODY = 'nadie'
 
 type Window = { open: boolean; onClose: () => void }
@@ -44,7 +42,7 @@ function Fields({ id, source, open, onClose }: Window & { id?: string; source?: 
   const [first] = useState({
     name: from ? (id ? from.name : `${from.name} (copia)`) : '',
     goal: from?.goal ?? '',
-    // Al duplicar se copia la estructura, no las fechas.
+    // Al duplicar no se copian las fechas.
     startsOn: (id && from?.startsOn) || '',
     endsOn: (id && from?.endsOn) || '',
     ownerId: from?.ownerId ?? null,
@@ -53,9 +51,7 @@ function Fields({ id, source, open, onClose }: Window & { id?: string; source?: 
     notes: from?.notes ?? '',
     target: from?.target ? String(from.target) : '',
   })
-  const [firstSlots] = useState<Rule[]>(source?.slots ?? [])
   const [values, setValues] = useState(first)
-  const [slots, setSlots] = useState(firstSlots)
   const [left, setLeft] = useState<PostSummary[]>([])
   const [choice, setChoice] = useState<Outside>('keep')
   const set = (part: Partial<typeof values>) => setValues((now) => ({ ...now, ...part }))
@@ -66,7 +62,7 @@ function Fields({ id, source, open, onClose }: Window & { id?: string; source?: 
   })
 
   const save = async (outside?: Outside) => {
-    const body = { ...values, target: values.target ? Number(values.target) : null, slots, outside }
+    const body = { ...values, target: values.target ? Number(values.target) : null, outside }
     if (id) {
       const result = await api<{ outside: PostSummary[] }>('PUT', `/campaigns/${id}`, body)
       if (result.outside.length) return setLeft(result.outside)
@@ -82,9 +78,8 @@ function Fields({ id, source, open, onClose }: Window & { id?: string; source?: 
     !values.name.trim() && 'el nombre',
     !values.goal.trim() && 'el objetivo',
     !(values.startsOn && values.endsOn) && 'las fechas',
-    !slots.every(({ at }) => at) && 'la hora de un día',
   ].filter((text) => text !== false)
-  const changed = JSON.stringify([values, slots]) !== JSON.stringify([first, firstSlots])
+  const changed = JSON.stringify(values) !== JSON.stringify(first)
   const { leave, question } = useDiscard(changed, onClose, 'Campañas')
 
   return (
@@ -97,7 +92,7 @@ function Fields({ id, source, open, onClose }: Window & { id?: string; source?: 
         busy={form.busy}
         title={id ? `Editar ${from!.name}` : from ? `Duplicar ${from.name}` : 'Campaña nueva'}
         description={
-          id ? undefined : from ? 'Copia sus datos y sus días, sin las fechas ni las publicaciones.' : 'Agrupa publicaciones con un mismo objetivo y unas fechas.'
+          id ? undefined : from ? 'Copia sus datos, sin las fechas ni las publicaciones.' : 'Agrupa publicaciones con un mismo objetivo y unas fechas.'
         }
         footnote={missing.length > 0 && `Falta ${new Intl.ListFormat('es').format(missing)}.`}
         footer={
@@ -144,15 +139,6 @@ function Fields({ id, source, open, onClose }: Window & { id?: string; source?: 
               <TextField label="Enlace" optional type="url" placeholder="https://" {...text('link')} />
               <TextArea label="Mensaje principal" optional rows={2} {...text('message')} />
               <TextArea label="Notas" optional rows={3} {...text('notes')} />
-            </div>
-          </Panel>
-          <Panel icon={CalendarDays} title="Días propios">
-            <div className={css.form}>
-              <p className={css.muted}>
-                Opcional. Se suman al plan general mientras dure la campaña. Si coinciden en día y hora, ese espacio pasa a la
-                campaña.
-              </p>
-              <RulesEditor rules={slots} onChange={setSlots} error={form.of('slots')} />
             </div>
           </Panel>
         </form>

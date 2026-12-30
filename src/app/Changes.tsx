@@ -1,6 +1,6 @@
 import { Badge, StatusBadge, TextDiff, postStatus, type PostStatus } from '../ui'
 import css from './Changes.module.css'
-import { showClock, showFullDay, showSlot } from './dates'
+import { showFullDay, showSlot } from './dates'
 import { formats, type Change } from './posts/post'
 
 /** Nombre de cada dato que puede cambiar. Lo que no está aquí no se muestra. */
@@ -31,7 +31,6 @@ const names: Record<string, string> = {
   link: 'Enlace',
   notes: 'Notas',
   target: 'Meta',
-  slots: 'Días de publicación',
   holdPosts: 'Detiene lo programado',
   day: 'Día',
   reason: 'Motivo',
@@ -61,10 +60,6 @@ const names: Record<string, string> = {
 }
 
 const texts = new Set(['caption', 'note', 'notes', 'message', 'goal', 'comment', 'body', 'title'])
-const weekdays = ['', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
-
-type Slot = { weekday: number; at: string; format: string | null; topic: string }
-
 function show(key: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return 'Nada'
   if (key === 'status') return postStatus[value as PostStatus]?.label ?? String(value)
@@ -79,12 +74,6 @@ function show(key: string, value: unknown): string {
       .map((piece, index) =>
         typeof piece === 'string' ? `${index + 1}. Pieza` : `${index + 1}. ${piece.name}${piece.alt ? ` (${piece.alt})` : ''}`,
       )
-      .join('\n')
-  }
-  if (key === 'slots' && Array.isArray(value)) {
-    if (!value.length) return 'Ninguno'
-    return (value as Slot[])
-      .map((slot) => [weekdays[slot.weekday], showClock(slot.at), slot.format, slot.topic].filter(Boolean).join(', '))
       .join('\n')
   }
   if (key === 'corrected' && Array.isArray(value)) {

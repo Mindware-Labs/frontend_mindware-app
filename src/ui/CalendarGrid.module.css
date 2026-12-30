@@ -221,13 +221,6 @@
   color: var(--danger);
 }
 
-.empty {
-  border-color: var(--line-hover);
-  border-style: dashed;
-  background: none;
-  box-shadow: none;
-}
-
 /* En una pantalla táctil no hay puntero que lo descubra. */
 @media (hover: none) {
   .day > header > button {

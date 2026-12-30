@@ -1,6 +1,5 @@
 import {
   Archive,
-  CalendarPlus,
   ChartNoAxesColumn,
   CircleAlert,
   Copy,
@@ -16,7 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import {
   Badge,
   Button,
@@ -38,8 +37,7 @@ import {
   Table,
 } from '../../ui'
 import { api } from '../api'
-import { weekdays, type Rule, type Slot } from '../calendar/slots'
-import { showClock, showFullDay, showSlot, timeOf } from '../dates'
+import { showFullDay } from '../dates'
 import { useDialog, useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
 import { PageHeader } from '../PageHeader'
@@ -50,7 +48,7 @@ import { useAction } from '../useAction'
 import { progressOf, states, type Campaign } from './campaign'
 import css from './Campaigns.module.css'
 
-type Loaded = { campaign: Campaign; posts: PostSummary[]; slots: Rule[]; missing: Slot[] }
+type Loaded = { campaign: Campaign; posts: PostSummary[] }
 
 export function CampaignPage() {
   const { id } = useParams()
@@ -76,7 +74,7 @@ function Showing({ id }: { id: string }) {
   if (error) return <LoadError error={error} retry={reload} />
   if (!data) return <Skeleton height="20rem" />
 
-  const { campaign, posts, slots, missing } = data
+  const { campaign, posts } = data
   const open = campaign.state !== 'cerrada'
   const state = states[campaign.state]
   const act = (name: string, task: () => Promise<unknown>, done: string, close: () => void) =>
@@ -131,7 +129,7 @@ function Showing({ id }: { id: string }) {
             </Button>
           }
         >
-          {campaign.pauseHoldsPosts ? 'Lo programado no saldrá hasta reanudarla.' : 'No pide publicaciones nuevas. Lo programado sale igual.'}
+          {campaign.pauseHoldsPosts ? 'Lo programado no saldrá hasta reanudarla.' : 'Lo programado sale igual.'}
         </Notice>
       )}
       <Columns>
@@ -147,25 +145,6 @@ function Showing({ id }: { id: string }) {
             </p>
           </div>
         </Panel>
-        {missing.length > 0 && (
-          <Panel icon={CalendarPlus} title={`Faltan ${missing.length} ${missing.length === 1 ? 'publicación' : 'publicaciones'}`}>
-            <ul className={css.lines}>
-              {missing.slice(0, 6).map((slot) => (
-                <li key={slot.at}>
-                  <CalendarPlus size={16} aria-hidden />
-                  <span>
-                    {showSlot(slot.at)}
-                    <small>{[slot.format && formatName(slot.format), slot.topic].filter(Boolean).join(', ')}</small>
-                  </span>
-                  <ButtonLink size="sm" to={newPostUrl({ dia: slot.day, hora: timeOf(slot.at), campana: id, formato: slot.format })}>
-                    Crear
-                  </ButtonLink>
-                </li>
-              ))}
-            </ul>
-            {missing.length > 6 && <Link to={`/calendario?campana=${id}&dia=${missing[6]!.day}`}>Ver las demás en el calendario</Link>}
-          </Panel>
-        )}
       </Columns>
       <Table
         caption={`Publicaciones de ${campaign.name}`}
@@ -210,12 +189,6 @@ function Showing({ id }: { id: string }) {
             { label: 'Objetivo', value: campaign.goal },
             { label: 'Fechas', value: `Del ${showFullDay(campaign.startsOn)} al ${showFullDay(campaign.endsOn)}` },
             { label: 'Responsable', value: campaign.owner ?? 'Nadie' },
-            {
-              label: 'Días propios',
-              value: slots.length
-                ? slots.map((slot) => `${weekdays[slot.weekday - 1]} ${showClock(slot.at)}`).join(', ')
-                : 'Ninguno: usa el plan general',
-            },
             ...(campaign.link
               ? [{ label: 'Enlace', value: <a href={campaign.link} target="_blank" rel="noreferrer">{campaign.link}</a> }]
               : []),
@@ -327,7 +300,7 @@ function PauseModal({
       onClose={onClose}
       busy={busy}
       title="Pausar la campaña"
-      description="Mientras esté en pausa no pedirá publicaciones nuevas."
+      description="Mientras esté en pausa no avisará de lo que le falta."
       footer={
         <>
           <Button disabled={busy} onClick={onClose}>

@@ -50,13 +50,10 @@ const about = (item: Planned | Compared) =>
 /** Vistazo a lo planeado sin salir del calendario. */
 export function PlannedModal({
   item,
-  time,
   open,
   onClose,
 }: {
   item: Planned
-  /** Hora del plan para ese día, si el calendario no dice una. */
-  time?: string
   open: boolean
   onClose: () => void
 }) {
@@ -79,7 +76,7 @@ export function PlannedModal({
           ) : (
             !story && (
               <ButtonLink
-                to={newPostUrl({ dia: item.day, hora: item.at?.slice(0, 5) ?? time, formato: item.format, plan: item.id })}
+                to={newPostUrl({ dia: item.day, hora: item.at?.slice(0, 5), formato: item.format, plan: item.id })}
                 onClick={onClose}
                 variant="primary"
                 icon={Plus}

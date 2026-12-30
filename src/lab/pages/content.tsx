@@ -1,4 +1,4 @@
-import { CalendarPlus, Shapes } from 'lucide-react'
+import { Shapes } from 'lucide-react'
 import { useState } from 'react'
 import {
   CalendarGrid,
@@ -117,17 +117,6 @@ function Week() {
                   onOpen={() => toast({ title: post.title })}
                 />
               ))}
-            {day === '2027-01-07' && (
-              <CalendarItem
-                empty
-                title="Falta publicación"
-                time="09:00"
-                tone="neutral"
-                icon={CalendarPlus}
-                status="Falta publicación"
-                onOpen={() => toast({ title: 'Llenar el espacio' })}
-              />
-            )}
           </>
         )}
       />
@@ -212,11 +201,10 @@ export const content: LabPage[] = [
   {
     id: 'calendario',
     name: 'Calendario',
-    intro: 'Publicaciones y espacios pendientes en su día.',
+    intro: 'Publicaciones y lo planeado en su día.',
     Demo: Week,
     rules: [
       'El estado se dice con color, icono y palabras.',
-      'Un espacio que falta por llenar se ve distinto de una publicación.',
       'El formato tiñe la tarjeta con `kind`: imagen azul, carrusel morado, reel rosa e historia turquesa.',
       'El nombre de un feriado va junto al número del día.',
       'Todo lo que se arrastra también se puede mover desde su detalle.',

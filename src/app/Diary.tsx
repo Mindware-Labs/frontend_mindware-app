@@ -28,7 +28,7 @@ export type Entry = {
 /** Pantalla de aquello sobre lo que trata un registro, si todavía existe. */
 export function entryUrl({ alive, entityKind, entityId }: Entry) {
   if (!alive) return undefined
-  return { post: `/publicaciones/${entityId}`, campaign: `/campanas/${entityId}`, person: '/equipo', plan: '/calendario/plan', instagram: '/instagram' }[
+  return { post: `/publicaciones/${entityId}`, campaign: `/campanas/${entityId}`, person: '/equipo', instagram: '/instagram' }[
     entityKind
   ]
 }

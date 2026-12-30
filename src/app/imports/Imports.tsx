@@ -87,7 +87,7 @@ export function Imports() {
         <DropZone
           folder
           title="Suelta aquí la carpeta del mes"
-          hint="Con el Excel y una subcarpeta por publicación. También puedes soltar solo imágenes: se reparten en los días libres del plan."
+          hint="Con el Excel y una subcarpeta por publicación. También puedes soltar solo imágenes y ponerles la fecha después."
           accept={`${MEDIA_TYPES},.xlsx`}
           onFiles={(files) => void send(files)}
         />

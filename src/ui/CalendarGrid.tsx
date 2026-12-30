@@ -105,7 +105,6 @@ export function CalendarItem({
   icon: Icon,
   status,
   thumb,
-  empty = false,
   dragId,
   onOpen,
 }: {
@@ -119,15 +118,13 @@ export function CalendarItem({
   /** El color no va solo: esto lo dice en palabras. */
   status: string
   thumb?: string | null
-  /** Un espacio que falta por llenar. */
-  empty?: boolean
   dragId?: string
   onOpen: () => void
 }) {
   return (
     <button
       type="button"
-      className={cx(css.item, kind && css.kind, kind && kindClass(kind), tone ? css[tone] : css.plain, empty && css.empty)}
+      className={cx(css.item, kind && css.kind, kind && kindClass(kind), tone ? css[tone] : css.plain)}
       title={`${title} · ${status}`}
       draggable={dragId !== undefined}
       onDragStart={(event) => {

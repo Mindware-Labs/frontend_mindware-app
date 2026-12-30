@@ -115,7 +115,7 @@ export function Notices() {
       {!data && !error && <Skeleton height="16rem" />}
       {data && !items.length && (
         <EmptyState card icon={Bell} title={unread ? 'Ya leíste todo' : 'Todavía no hay avisos'}>
-          Aquí verás lo que falle, lo que espere aprobación y los días sin publicación.
+          Aquí verás lo que falle, lo que espere aprobación y lo planeado que siga sin publicación.
         </EmptyState>
       )}
       {items.length > 0 && (

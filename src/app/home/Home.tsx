@@ -16,9 +16,9 @@ import {
 import { Link } from 'react-router'
 import { Button, ButtonLink, Notice, Panel, Progress, Skeleton, Stats, StatusBadge, Thumb, useToast } from '../../ui'
 import { api } from '../api'
-import type { Slot } from '../calendar/slots'
+import type { PlannedFormat } from '../calendar/planned'
 import { progressOf, type Campaign } from '../campaigns/campaign'
-import { addDays, dayOf, showAgo, showLongDay, showMonth, showSlot, showTime, timeOf } from '../dates'
+import { addDays, dayOf, showAgo, showClock, showLongDay, showMonth, showSlot, showTime } from '../dates'
 import { Diary, type Entry } from '../Diary'
 import { useDialog, useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
@@ -38,7 +38,8 @@ type HomeData = {
   connection: { connected: boolean; problem: string | null; problemAction: string | null; accessLost: boolean; stoppedAt: string | null }
   today: string
   week: PostSummary[]
-  gaps: Slot[]
+  /** Lo planeado en el calendario que sigue sin publicación con fecha. */
+  gaps: { id: string; day: string; at: string | null; format: PlannedFormat; title: string; postId: string | null }[]
   next: PostSummary | null
   month: { published: number; scheduled: number; pending: number; missing: number }
   campaigns: Campaign[]
@@ -78,7 +79,7 @@ export function Home() {
               { label: 'Publicadas', value: data.month.published, icon: CircleCheck, tone: 'ok', to: '/publicaciones?estado=publicada' },
               { label: 'Programadas', value: data.month.scheduled, icon: CalendarClock, tone: 'accent', to: '/publicaciones?estado=programada' },
               { label: 'Pendientes', value: data.month.pending, icon: FilePenLine, tone: 'warn', to: '/calendario?vista=lista' },
-              { label: 'Días sin publicación', value: data.month.missing, icon: CalendarPlus, to: '/calendario?estado=falta' },
+              { label: 'Planeadas, sin publicación', value: data.month.missing, icon: CalendarPlus, to: '/calendario?estado=planeada' },
             ]}
           />
           <Attention data={data} reload={reload} />
@@ -240,7 +241,7 @@ function Week({ data }: { data: HomeData }) {
       <ol className={css.week}>
         {days.map((day, index) => {
           const posts = data.week.filter((post) => dayOf(post.publishedAt ?? post.scheduledAt!) === day)
-          const gaps = data.gaps.filter((slot) => slot.day === day)
+          const gaps = data.gaps.filter((item) => item.day === day)
           return (
             <li key={day}>
               <h4>{index === 0 ? 'Hoy' : index === 1 ? 'Mañana' : showLongDay(day)}</h4>
@@ -252,15 +253,18 @@ function Week({ data }: { data: HomeData }) {
                     <StatusBadge status={post.status} />
                   </li>
                 ))}
-                {gaps.map((slot) => (
-                  <li key={slot.at}>
-                    <span>{showTime(slot.at)}</span>
+                {gaps.map((item) => (
+                  <li key={item.id}>
+                    <span>{item.at ? showClock(item.at) : 'Sin hora'}</span>
                     <Link
-                      to={newPostUrl({ dia: slot.day, hora: timeOf(slot.at), campana: slot.campaignId, formato: slot.format })}
+                      to={
+                        item.postId
+                          ? postUrl(item.postId)
+                          : newPostUrl({ dia: item.day, hora: item.at?.slice(0, 5), formato: item.format, plan: item.id })
+                      }
                       className={css.gap}
                     >
-                      <CalendarPlus size={14} aria-hidden /> Falta publicación
-                      {(slot.topic || slot.campaign) && `: ${slot.topic || slot.campaign}`}
+                      <CalendarPlus size={14} aria-hidden /> Falta publicación: {item.title}
                     </Link>
                   </li>
                 ))}

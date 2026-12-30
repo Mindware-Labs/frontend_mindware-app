@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { matchPath, useLocation, useNavigate, type Location } from 'react-router'
 import { LoadCalendar } from './calendar/LoadCalendar'
-import { Plan } from './calendar/Plan'
 import { CampaignForm } from './campaigns/CampaignForm'
 import { refreshScreens } from './hooks'
 import { PostEditor } from './posts/PostEditor'
@@ -12,7 +11,6 @@ const paths = [
   '/publicaciones/:id/editar',
   '/campanas/nueva',
   '/campanas/:id/editar',
-  '/calendario/plan',
   '/calendario/cargar',
 ]
 /** Pantallas sin menú: nunca quedan detrás de un formulario. */
@@ -71,7 +69,6 @@ export function FormWindow({ at }: { at: Location }) {
   const query = new URLSearchParams(search)
   const idIn = (path: string) => matchPath(path, pathname)?.params.id
 
-  if (pathname === '/calendario/plan') return <Plan key={current.key} {...window} />
   if (pathname === '/calendario/cargar') return <LoadCalendar key={current.key} {...window} />
   if (pathname.startsWith('/campanas')) {
     return <CampaignForm key={current.key} id={idIn('/campanas/:id/editar')} from={query.get('desde') ?? undefined} {...window} />
