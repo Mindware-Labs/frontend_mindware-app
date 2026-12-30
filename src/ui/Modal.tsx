@@ -11,7 +11,7 @@ type ModalProps = {
   /** Línea corta sobre el título: sitúa la acción dentro del módulo. */
   eyebrow?: string
   description?: string
-  size?: 'sm' | 'md' | 'lg' | 'xl'
+  size?: 'sm' | 'md' | 'ml' | 'lg' | 'xl'
   children?: ReactNode
   /** Botones: cancelar primero, acción principal al final. */
   footer?: ReactNode

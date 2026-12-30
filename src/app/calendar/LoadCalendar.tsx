@@ -95,7 +95,7 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <Modal
       eyebrow="Calendario"
-      size={ready ? 'xl' : 'lg'}
+      size={ready ? 'xl' : 'ml'}
       open={open}
       onClose={onClose}
       busy={running === 'save'}

@@ -59,6 +59,10 @@
   max-width: 32rem;
 }
 
+.modal.ml {
+  max-width: 40rem;
+}
+
 .modal.lg {
   max-width: 52rem;
 }
