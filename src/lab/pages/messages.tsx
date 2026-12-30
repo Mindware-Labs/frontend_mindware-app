@@ -53,6 +53,7 @@ function Modals() {
       <Modal
         open={open === 'programar'}
         onClose={close}
+        eyebrow="Calendario"
         title="Programar publicación"
         description="Saldrá sola en @labsmindware. Puedes moverla o cancelarla hasta ese momento."
         footnote="Hora de República Dominicana"

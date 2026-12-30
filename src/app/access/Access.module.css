@@ -1,46 +1,314 @@
 .page {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  gap: var(--space-5);
-  align-content: start;
+  grid-template: 1fr auto 1fr / minmax(0, 26.25rem);
   justify-content: center;
-  grid-template-columns: minmax(0, 25rem);
-  padding: clamp(1.5rem, 12vh, 7rem) var(--space-4) var(--space-6);
+  min-height: 100dvh;
+  padding: 2.5rem var(--space-4);
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  font-weight: 600;
+/* Trama de puntos y un velo del color de la marca. */
+.page::before,
+.page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
 
-.brand img {
-  border-radius: var(--radius-md);
+.page::before {
+  background: radial-gradient(ellipse 27rem 20rem at top, color-mix(in srgb, var(--accent) 6%, transparent), transparent);
+}
+
+.page::after {
+  background: radial-gradient(var(--line-control) 1px, transparent 1px) 0 0 / 24px 24px;
+  mask-image: radial-gradient(ellipse 60% 50% at 50% 35%, var(--ink) 55%, transparent);
+  opacity: 0.45;
 }
 
 .card {
-  display: grid;
-  gap: var(--space-5);
-  padding: var(--space-5);
+  grid-row: 2;
+  padding: 2.25rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-card);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
+  view-transition-name: access-card;
+}
+
+.first {
+  animation: rise 750ms var(--ease);
+}
+
+.settle {
+  animation: settle 340ms var(--ease);
+}
+
+.first.settle {
+  animation:
+    rise 750ms var(--ease),
+    settle 340ms var(--ease);
+}
+
+.screen {
+  view-transition-name: access-screen;
+}
+
+.screen > header {
+  margin-bottom: 1.75rem;
+  text-align: center;
+}
+
+.brand {
+  display: block;
+  margin: 0 auto 1.25rem;
+  view-transition-name: access-logo;
 }
 
 .card h1 {
   font-size: var(--text-xl);
+  letter-spacing: -0.02em;
   outline: none;
 }
 
-.card header p {
-  margin-top: var(--space-1);
+.card header h1 + p {
+  max-width: 36ch;
+  margin: var(--space-2) auto 0;
   color: var(--ink-muted);
+  line-height: 1.6;
   overflow-wrap: anywhere;
+}
+
+.content {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.note {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: 1.75rem;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.note > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--canvas);
+  line-height: 1.35;
+  text-align: left;
+}
+
+.note > div > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.note strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.note > div strong {
+  display: block;
+}
+
+.foot {
+  grid-row: 3;
+  align-self: end;
+  padding-top: var(--space-6);
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  text-align: center;
 }
 
 .form {
   display: grid;
-  gap: var(--space-4);
+  gap: 0.875rem;
+}
+
+.form > button[type='submit'] {
+  width: 100%;
+  margin-top: var(--space-1);
+}
+
+.content a {
+  justify-self: center;
+  color: var(--accent-strong);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.content p a {
+  text-decoration: underline;
+}
+
+.content a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.form .forgot {
+  justify-self: end;
+  margin-top: -0.375rem;
+  font-size: var(--text-xs);
+}
+
+/* Va separado del formulario: es otra salida, no parte del envío. */
+.note .back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  gap: 0.625rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.875rem 0.25rem 0.3125rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    border-color var(--fast),
+    color var(--fast);
+}
+
+.back > span {
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent);
+  transition:
+    background-color var(--fast),
+    color var(--fast);
+}
+
+.back svg {
+  transition: transform var(--base) var(--ease);
+}
+
+.back:hover {
+  border-color: var(--accent-line);
+  color: var(--ink);
+}
+
+.back:hover > span {
+  background: var(--accent);
+  color: var(--on-solid);
+}
+
+.back:hover svg {
+  transform: translateX(-2px);
+}
+
+@media (pointer: coarse) {
+  .note .back {
+    min-height: 2.75rem;
+  }
+}
+
+/* Paso entre pantallas. Se puede pulsar y escribir desde el primer momento. */
+html[data-way]::view-transition {
+  pointer-events: none;
+}
+
+html[data-way]::view-transition-old(root),
+html[data-way]::view-transition-new(root),
+html[data-way]::view-transition-old(access-logo),
+html[data-way]::view-transition-new(access-logo),
+html[data-way]::view-transition-new(access-card) {
+  animation: none;
+}
+
+html[data-way]::view-transition-old(root),
+html[data-way]::view-transition-old(access-logo),
+html[data-way]::view-transition-old(access-card) {
+  display: none;
+}
+
+html[data-way]::view-transition-group(*) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease);
+}
+
+html[data-way]::view-transition-new(access-card) {
+  height: 100%;
+}
+
+/* Lo que sale no asoma por debajo de la tarjeta mientras se encoge. */
+html[data-way]::view-transition-group(access-screen) {
+  clip-path: inset(-4px -2.25rem);
+}
+
+html[data-way]::view-transition-old(access-screen) {
+  animation: leave 130ms var(--ease-out) both;
+}
+
+html[data-way]::view-transition-new(access-screen) {
+  animation: arrive 340ms 70ms var(--ease) both;
+}
+
+html[data-way='forward'] {
+  --travel: 28px;
+}
+
+html[data-way='back'] {
+  --travel: -28px;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--travel) * -0.6));
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(var(--travel));
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes settle {
+  38% {
+    transform: translateY(3px);
+  }
+}
+
+@media (max-width: 30rem) {
+  .card {
+    padding: 1.75rem 1.25rem;
+  }
 }
 
 .qr {
@@ -77,5 +345,6 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-2);
 }

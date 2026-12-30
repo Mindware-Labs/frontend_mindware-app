@@ -25,8 +25,7 @@ export function SideNav({ items, footer }: { items: NavItem[]; footer: ReactNode
   return (
     <nav className={css.nav} aria-label="Principal">
       <div className={css.brand}>
-        <img src="/mindware.png" alt="" width={30} height={30} />
-        <strong>Mindware App</strong>
+        <img src="/mindware-labs.webp" alt="Mindware Labs" width={125} height={32} />
       </div>
       <ul ref={list} className={css.items}>
         {items.map(({ to, label, icon: Icon, count, alert }) => (

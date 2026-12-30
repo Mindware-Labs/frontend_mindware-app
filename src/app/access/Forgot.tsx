@@ -1,49 +1,59 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Button, Notice, PasswordField, TextField } from '../../ui'
 import { api } from '../api'
 import { useSubmit } from '../hooks'
 import { useSession } from '../session'
 import css from './Access.module.css'
 import { AccessPage } from './AccessPage'
+import { looksLikeEmail } from './Enter'
 import { CheckedLink } from './links'
+import { BackToEnter, pass } from './passage'
 
 export const passwordHint = 'Mínimo 12 caracteres. Cuatro palabras sin relación funcionan bien.'
 
 export function Forgot() {
-  const [email, setEmail] = useState('')
+  const state = useLocation().state as { from?: string; email?: string } | null
+  const [email, setEmail] = useState(state?.email ?? '')
+  const [visited, setVisited] = useState(false)
   const [sent, setSent] = useState(false)
   const form = useSubmit(async () => {
     await api('POST', '/password/forgot', { email })
-    setSent(true)
+    pass('forward', () => setSent(true))
   })
   if (sent) {
     return (
       <AccessPage
         title="Revisa tu correo"
         intro={`Si ${email.trim()} tiene una cuenta, le llegará un enlace para crear otra contraseña. Dura 30 minutos.`}
-      >
-        <Link to="/entrar">Volver a la entrada</Link>
-      </AccessPage>
+        note={<BackToEnter state={{ ...state, email }} />}
+      />
     )
   }
   return (
-    <AccessPage title="Recuperar contraseña" intro="Te enviaremos un enlace para crear otra.">
+    <AccessPage
+      title="Recuperar contraseña"
+      intro="Te enviaremos un enlace para crear otra."
+      note={<BackToEnter state={{ ...state, email }} />}
+    >
       <form className={css.form} noValidate onSubmit={form.submit}>
         <TextField
           label="Correo"
           type="email"
+          placeholder="nombre@mindwarelabs.net"
           autoComplete="username"
           autoFocus
+          required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
+          onBlur={() => setVisited(true)}
+          valid={visited && looksLikeEmail(email)}
           error={form.of('email')}
         />
         {form.general && <Notice tone="danger" title={form.general} />}
         <Button type="submit" variant="primary" loading={form.busy}>
           Enviar enlace
         </Button>
-        <Link to="/entrar">Volver a la entrada</Link>
       </form>
     </AccessPage>
   )

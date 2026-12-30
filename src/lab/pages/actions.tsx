@@ -6,6 +6,7 @@ import { Row, Specimen } from '../Specimen'
 
 function Buttons() {
   const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(true)
   useEffect(() => {
     if (!saving) return
     const timer = setTimeout(() => setSaving(false), 1800)
@@ -43,6 +44,13 @@ function Buttons() {
             No disponible
           </Button>
           <Button disabled>No disponible</Button>
+        </Row>
+      </Specimen>
+      <Specimen title="El envío no prosperó" note="Lo cuenta el propio botón, sin mover el formulario.">
+        <Row>
+          <Button variant="primary" problem={failed ? 'El correo o la contraseña no coinciden.' : undefined} onClick={() => setFailed(!failed)}>
+            Iniciar sesión
+          </Button>
         </Row>
       </Specimen>
       <Specimen title="Solo icono" note="Señala o enfoca uno para ver su nombre.">

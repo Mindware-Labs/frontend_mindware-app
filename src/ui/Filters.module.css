@@ -14,7 +14,13 @@
 .search {
   display: grid;
   gap: 0.375rem;
-  font-weight: 500;
+}
+
+.search > span:first-child {
+  color: var(--ink-muted);
+  font-family: var(--font-heading);
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
 .search > span:last-child {
@@ -32,17 +38,25 @@
 
 .search input {
   width: 100%;
-  height: var(--control-md);
+  height: var(--control-field);
   padding: 0 0.625rem 0 2.125rem;
   border: 1px solid var(--line-control);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--surface);
+  font-size: var(--text-sm);
 }
 
 .search input:focus-visible {
   border-color: var(--accent);
   outline: 0;
-  box-shadow: 0 0 0 3px var(--accent-line);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+/* iOS amplía la página si el texto de un campo mide menos de 16 px. */
+@media (pointer: coarse) {
+  .search input {
+    font-size: var(--text-lg);
+  }
 }
 
 @media (max-width: 30rem) {

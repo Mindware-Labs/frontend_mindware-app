@@ -3,7 +3,7 @@
   justify-items: center;
   gap: var(--space-4);
   padding: var(--space-6) var(--space-5);
-  border: 1px dashed var(--line-control);
+  border: 1px dashed var(--line-hover);
   border-radius: var(--radius-lg);
   background: var(--surface);
   text-align: center;

@@ -124,7 +124,7 @@
 }
 
 .item:hover {
-  border-color: var(--line-control);
+  border-color: var(--line-hover);
 }
 
 .item[draggable='true'] {
@@ -192,7 +192,7 @@
 }
 
 .empty {
-  border-color: var(--line-control);
+  border-color: var(--line-hover);
   border-style: dashed;
   background: none;
 }

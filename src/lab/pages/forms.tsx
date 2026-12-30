@@ -260,7 +260,7 @@ export const forms: LabPage[] = [
       'La etiqueta siempre está visible, encima del campo.',
       'El error aparece al salir del campo, no al escribir.',
       'El error explica cómo corregirlo.',
-      'Marca los opcionales, no los obligatorios.',
+      'En formularios largos, marca los opcionales; en la entrada, los obligatorios.',
     ],
     avoid: ['El ejemplo gris en lugar de la etiqueta.', '«Campo inválido».', 'Borrar lo escrito cuando hay un error.'],
     code: `<TextField\n  label="Nombre de la campaña"\n  value={nombre}\n  onChange={cambiar}\n  error={error}\n/>`,

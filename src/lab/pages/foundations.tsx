@@ -34,7 +34,7 @@ const palettes = [
   },
   {
     title: 'Superficies',
-    note: 'Neutros con un punto de morado, tomados de la tinta de Mindware.',
+    note: 'Grises fríos, casi blancos. La tarjeta flota sobre el fondo.',
     colors: [
       ['surface', 'Paneles y ventanas'],
       ['canvas', 'Fondo'],
@@ -42,6 +42,7 @@ const palettes = [
       ['line', 'Separadores'],
       ['line-strong', 'Borde de botón'],
       ['line-control', 'Borde de campo'],
+      ['line-hover', 'Borde al señalar'],
     ],
   },
   {
@@ -79,24 +80,24 @@ const Colors = () =>
   ))
 
 const scale = [
-  ['2xl', '28 px', 'Título de pantalla', 600],
-  ['xl', '20 px', 'Cifra o título destacado', 600],
-  ['lg', '16 px', 'Título de sección o ventana', 600],
-  ['md', '14 px', 'Texto general y controles', 400],
-  ['sm', '13 px', 'Ayudas y detalles', 400],
-  ['xs', '12 px', 'Etiquetas de estado', 500],
+  ['2xl', '22 px', 'Título de pantalla', 700],
+  ['xl', '21 px', 'Título de la entrada', 700],
+  ['lg', '16 px', 'Título de sección o ventana', 700],
+  ['md', '13 px', 'Texto general y controles', 400],
+  ['sm', '12,5 px', 'Ayudas y detalles', 400],
+  ['xs', '11,5 px', 'Etiquetas de campo', 600],
 ] as const
 
 const Type = () => (
   <>
-    <Specimen title="Escala" note="Geist, la misma familia de la web.">
+    <Specimen title="Escala" note="Onest en títulos y etiquetas; Geist en el resto.">
       <div className={css.type}>
         {scale.map(([size, px, use, weight]) => (
           <div key={size}>
             <small>
               {px}, peso {weight}
             </small>
-            <span style={{ fontSize: `var(--text-${size})`, fontWeight: weight }}>{use}</span>
+            <span style={{ fontSize: `var(--text-${size})`, fontWeight: weight, fontFamily: weight > 400 ? 'var(--font-heading)' : undefined }}>{use}</span>
           </div>
         ))}
         <div>
@@ -109,10 +110,11 @@ const Type = () => (
       <div className={css.shapes}>
         {(
           [
-            ['md', '7 px', 'Botones y campos'],
-            ['lg', '11 px', 'Paneles y tablas'],
-            ['xl', '15 px', 'Modales'],
-            ['full', 'Completa', 'Estados'],
+            ['md', '8 px', 'Avisos y opciones'],
+            ['lg', '10 px', 'Botones, campos y listas'],
+            ['xl', '12 px', 'Modales'],
+            ['card', '16 px', 'Paneles y tablas'],
+            ['full', 'Completa', 'Fotos y contadores'],
           ] as const
         ).map(([radius, px, use]) => (
           <div key={radius}>
@@ -128,9 +130,9 @@ const Type = () => (
 )
 
 const speeds = [
-  ['fast', 'Rápida, 120 ms', 'Señalar, pulsar y cerrar'],
-  ['base', 'Normal, 200 ms', 'Abrir modales, menús y pestañas'],
-  ['slow', 'Pausada, 360 ms', 'Completar un paso o mostrar un aviso'],
+  ['fast', 'Rápida, 160 ms', 'Señalar, pulsar y cerrar'],
+  ['base', 'Normal, 280 ms', 'Abrir modales, menús y pestañas'],
+  ['slow', 'Pausada, 400 ms', 'Completar un paso o mostrar un aviso'],
 ] as const
 
 function Motion() {
@@ -177,7 +179,7 @@ export const foundations: LabPage[] = [
       'Geist Mono solo en nombres de archivo, códigos e identificadores.',
       'Separaciones de la escala: 4, 8, 12, 16, 24, 32 y 48 px.',
     ],
-    avoid: ['Etiquetas en mayúsculas.', 'Texto por debajo de 12 px.', 'Más de tres tamaños en un mismo panel.'],
+    avoid: ['Mayúsculas, salvo la línea sobre el título de un modal.', 'Texto por debajo de 11 px.', 'Más de tres tamaños en un mismo panel.'],
     code: `h2 {\n  font-size: var(--text-lg);\n  margin-bottom: var(--space-3);\n}`,
   },
   {
@@ -191,7 +193,7 @@ export const foundations: LabPage[] = [
       'Anima posición, escala y opacidad.',
       'Con movimiento reducido, todo cambia al instante.',
     ],
-    avoid: ['Apariciones al cargar la pantalla.', 'Rebotes.', 'Bucles, salvo que algo esté cargando.'],
+    avoid: ['Apariciones al cargar, salvo en la entrada.', 'Rebotes.', 'Bucles, salvo que algo esté cargando.'],
     code: `.panel {\n  transition: transform\n    var(--base) var(--ease);\n}`,
   },
 ]

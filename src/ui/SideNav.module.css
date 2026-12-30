@@ -12,16 +12,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.625rem;
-  padding-inline: var(--space-1);
-}
-
-.brand img {
-  border-radius: var(--radius-md);
-}
-
-.brand strong {
-  font-weight: 600;
+  padding-inline: 0.625rem;
 }
 
 .items {

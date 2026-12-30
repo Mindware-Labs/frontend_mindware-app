@@ -1,11 +1,13 @@
+import { Building2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, Navigate, useLocation } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
 import { Button, CodeField, Notice, PasswordField, TextField } from '../../ui'
 import { api, ApiError } from '../api'
 import { useSubmit } from '../hooks'
 import { useSession, type SessionStatus } from '../session'
 import css from './Access.module.css'
 import { AccessPage } from './AccessPage'
+import { PassLink } from './passage'
 import { EnrollForm, RecoveryCodes, type Enrollment } from './TwoFactor'
 
 /** Contraseña, segundo paso y, la primera vez, configurar el teléfono. */
@@ -81,34 +83,79 @@ export function Enter() {
   }
 }
 
+export const looksLikeEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim())
+
 function PasswordStep({ notice, onEnter }: { notice?: string; onEnter: (status: SessionStatus) => void }) {
-  const [email, setEmail] = useState('')
+  // El correo va y vuelve con la persona si pasa por «Recuperar contraseña».
+  const state = useLocation().state as { from?: string; email?: string } | null
+  const [email, setEmail] = useState(state?.email ?? '')
   const [password, setPassword] = useState('')
-  const form = useSubmit(async () => onEnter(await api('POST', '/session', { email, password })))
+  const [visited, setVisited] = useState(false)
+  const [sent, setSent] = useState('')
+  const typed = `${email}\n${password}`
+  const form = useSubmit(async () => {
+    setSent(typed)
+    onEnter(await api('POST', '/session', { email, password }))
+  })
+  // Lo que falló deja de mostrarse en cuanto se corrige. En el botón solo caben frases cortas.
+  const failed = sent === typed ? form.general : undefined
+  const short = failed !== undefined && failed.length <= 48
+  const wrong = visited && email !== '' && !looksLikeEmail(email)
   return (
-    <AccessPage title="Entrar">
+    <AccessPage
+      title="Iniciar sesión"
+      intro="Publicaciones de @labsmindware"
+      settle={failed !== undefined}
+      note={
+        <>
+          <div>
+            <span>
+              <Building2 size={16} aria-hidden />
+            </span>
+            <p>
+              <strong>Herramienta de uso interno</strong>
+              Exclusiva para el equipo de Mindware Labs
+            </p>
+          </div>
+          <p>
+            ¿Aún no tienes acceso? <strong>Pide una invitación al equipo.</strong>
+          </p>
+        </>
+      }
+    >
       <form className={css.form} noValidate onSubmit={form.submit}>
         {notice && <Notice title={notice} />}
         <TextField
           label="Correo"
           type="email"
+          placeholder="nombre@mindwarelabs.net"
           autoComplete="username"
           autoFocus
+          required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          error={form.of('email')}
+          onBlur={() => setVisited(true)}
+          valid={visited && looksLikeEmail(email)}
+          error={form.of('email') ?? (wrong ? 'Escribe un correo completo, como nombre@empresa.com.' : undefined)}
         />
         <PasswordField
           label="Contraseña"
+          placeholder="••••••••"
           autoComplete="current-password"
+          required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        {form.general && <Notice tone="danger" title={form.general} />}
-        <Button type="submit" variant="primary" loading={form.busy}>
-          Continuar
+        <PassLink to="/recuperar" way="forward" state={{ ...state, email }} className={css.forgot}>
+          ¿Olvidaste tu contraseña?
+        </PassLink>
+        {failed && !short && <Notice tone="danger" title={failed} />}
+        <Button type="submit" variant="primary" loading={form.busy} problem={short ? failed : undefined}>
+          Iniciar sesión
         </Button>
-        <Link to="/recuperar">Olvidé mi contraseña</Link>
+        <p role="alert" className="sr-only">
+          {short && failed}
+        </p>
       </form>
     </AccessPage>
   )

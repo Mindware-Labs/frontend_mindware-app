@@ -26,11 +26,8 @@ export function Lab() {
     <div className={css.shell}>
       <nav ref={nav} className={css.nav} aria-label="Laboratorio">
         <div className={css.brand}>
-          <img src="/mindware.png" alt="" width={30} height={30} />
-          <div>
-            <strong>Mindware App</strong>
-            <span>Laboratorio de diseño</span>
-          </div>
+          <img src="/mindware-labs.webp" alt="Mindware Labs" width={125} height={32} />
+          <span>Laboratorio de diseño</span>
         </div>
         {groups.map((group) => (
           <div key={group.name} className={css.group}>

@@ -25,7 +25,7 @@
 
 .trigger[aria-expanded='true'] {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-line);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .arrow {
@@ -42,7 +42,7 @@
 
 /* Se despliega desde el borde del campo y se recoge hacia él, más rápido. */
 .panel {
-  --from: translateY(-6px) scaleY(0.92);
+  --from: translateY(-6px) scale(0.98);
 
   inset: auto;
   margin: 0;
@@ -59,13 +59,13 @@
   transform-origin: top;
   transition:
     opacity var(--fast),
-    transform var(--fast) ease-in,
+    transform var(--fast) var(--ease-out),
     overlay var(--fast) allow-discrete,
     display var(--fast) allow-discrete;
 }
 
 .panel[data-side='up'] {
-  --from: translateY(6px) scaleY(0.92);
+  --from: translateY(6px) scale(0.98);
 
   transform-origin: bottom;
 }
@@ -73,7 +73,7 @@
 .panel:popover-open {
   opacity: 1;
   transform: none;
-  transition-duration: var(--base);
+  transition-duration: 220ms;
   transition-timing-function: var(--ease);
 }
 

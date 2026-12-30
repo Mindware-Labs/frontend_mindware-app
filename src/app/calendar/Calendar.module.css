@@ -137,7 +137,7 @@
 }
 
 .track > [data-off] {
-  background: var(--line-control);
+  background: var(--line-hover);
 }
 
 .name::first-letter {

@@ -22,23 +22,30 @@ export function Button({
   size = 'md',
   loading = false,
   icon: Icon,
+  problem,
   children,
   className,
   onClick,
   type = 'button',
   ...rest
-}: Shared & { icon?: LucideIcon; children: ReactNode }) {
+}: Shared & {
+  icon?: LucideIcon
+  /** Por qué no prosperó el envío, en pocas palabras. Ocupa el lugar del texto hasta que se corrige. */
+  problem?: string
+  children: ReactNode
+}) {
+  const told = problem !== undefined && !loading
   return (
     <button
       {...rest}
       type={type}
-      className={cx(css.button, css[variant], css[size], className)}
+      className={cx(css.button, css[variant], css[size], told && css.told, className)}
       aria-busy={loading || undefined}
       aria-disabled={loading || undefined}
       onClick={(event) => (loading ? event.preventDefault() : onClick?.(event))}
     >
-      {loading ? <Spinner /> : Icon && <Icon size={16} aria-hidden />}
-      <span>{children}</span>
+      {loading ? <Spinner /> : !told && Icon && <Icon size={16} aria-hidden />}
+      <span key={told ? problem : ''}>{told ? problem : children}</span>
     </button>
   )
 }

@@ -1,4 +1,4 @@
-import { CircleAlert, Eye, EyeOff } from 'lucide-react'
+import { Check, CircleAlert, Eye, EyeOff } from 'lucide-react'
 import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { IconButton } from './Button'
 import { cx } from './cx'
@@ -11,6 +11,8 @@ export type FieldProps = {
   /** Qué pasa y cómo se arregla. */
   error?: string
   optional?: boolean
+  /** Marca el campo con un asterisco. */
+  required?: boolean
 }
 
 type ShellProps = FieldProps & {
@@ -19,13 +21,18 @@ type ShellProps = FieldProps & {
 }
 
 /** Etiqueta, ayuda y error comunes a todos los campos. */
-export function Shell({ label, hint, error, optional, counter, children }: ShellProps) {
+export function Shell({ label, hint, error, optional, required, counter, children }: ShellProps) {
   const id = useId()
   const note = error ?? hint
   return (
     <div className={css.field}>
       <div className={css.top}>
         <label htmlFor={id}>{label}</label>
+        {required && (
+          <span className={css.required} aria-hidden>
+            *
+          </span>
+        )}
         {optional && <span>Opcional</span>}
         {counter}
       </div>
@@ -44,10 +51,28 @@ export function Shell({ label, hint, error, optional, counter, children }: Shell
   )
 }
 
-export function TextField({ label, hint, error, optional, ...rest }: FieldProps & ComponentProps<'input'>) {
+export function TextField({
+  label,
+  hint,
+  error,
+  optional,
+  required,
+  valid = false,
+  ...rest
+}: FieldProps &
+  ComponentProps<'input'> & {
+    /** Lo escrito ya es correcto. Solo después de que la persona pase por el campo. */
+    valid?: boolean
+  }) {
+  const checked = valid && !error
   return (
-    <Shell {...{ label, hint, error, optional }}>
-      {(control) => <input type="text" {...rest} {...control} className={css.control} />}
+    <Shell {...{ label, hint, error, optional, required }}>
+      {(control) => (
+        <div className={cx(checked && css.withAction)}>
+          <input type="text" {...rest} {...control} required={required} className={css.control} />
+          {checked && <Check size={16} className={css.valid} aria-hidden />}
+        </div>
+      )}
     </Shell>
   )
 }
@@ -57,18 +82,20 @@ export function PasswordField({
   label,
   hint,
   error,
+  required,
   ...rest
 }: Omit<FieldProps, 'optional'> &
   Omit<ComponentProps<'input'>, 'type'> & { autoComplete: 'current-password' | 'new-password' | 'off' }) {
   const [shown, setShown] = useState(false)
   return (
-    <Shell {...{ label, hint, error }}>
+    <Shell {...{ label, hint, error, required }}>
       {(control) => (
         <div className={css.withAction}>
           <input
             {...rest}
             {...control}
             type={shown ? 'text' : 'password'}
+            required={required}
             autoCapitalize="none"
             spellCheck={false}
             className={css.control}

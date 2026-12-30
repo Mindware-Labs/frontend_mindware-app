@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 import { Notice, Skeleton } from '../../ui'
 import { api, ApiError } from '../api'
 import { AccessPage } from './AccessPage'
+import { BackToEnter } from './passage'
 
 /** El secreto del enlace va tras la almohadilla: esa parte no llega a los registros del servidor. */
 export const useToken = () => useLocation().hash.slice(1)
@@ -42,9 +43,11 @@ export function CheckedLink<T>({
   if (result.error) {
     const dead = result.error.status === 410
     return (
-      <AccessPage title={dead ? 'Este enlace ya no sirve' : 'No pudimos comprobar el enlace'}>
+      <AccessPage
+        title={dead ? 'Este enlace ya no sirve' : 'No pudimos comprobar el enlace'}
+        note={<BackToEnter />}
+      >
         {dead ? <p>{help}</p> : <Notice tone="danger" title={result.error.message} />}
-        <Link to="/entrar">Ir a la entrada</Link>
       </AccessPage>
     )
   }

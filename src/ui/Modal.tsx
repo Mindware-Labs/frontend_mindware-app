@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { TriangleAlert, X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button, IconButton } from './Button'
 import { cx } from './cx'
@@ -8,6 +8,8 @@ type ModalProps = {
   open: boolean
   onClose: () => void
   title: string
+  /** Línea corta sobre el título: sitúa la acción dentro del módulo. */
+  eyebrow?: string
   description?: string
   size?: 'sm' | 'md' | 'lg'
   children?: ReactNode
@@ -23,13 +25,15 @@ export function Modal({
   open,
   onClose,
   title,
+  eyebrow,
   description,
   size = 'md',
   children,
   footer,
   footnote,
   busy = false,
-}: ModalProps) {
+  describedBy,
+}: ModalProps & { describedBy?: string }) {
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -55,7 +59,7 @@ export function Modal({
       ref={dialog}
       className={cx(css.modal, css[size])}
       aria-labelledby={`${id}-title`}
-      aria-describedby={description ? `${id}-text` : undefined}
+      aria-describedby={description ? `${id}-text` : describedBy}
       onCancel={(event) => {
         if (event.target !== event.currentTarget) return
         event.preventDefault()
@@ -69,6 +73,7 @@ export function Modal({
       <div className={css.content}>
         <header className={css.header}>
           <div>
+            {eyebrow && <p className={css.eyebrow}>{eyebrow}</p>}
             <h2 id={`${id}-title`}>{title}</h2>
             {description && <p id={`${id}-text`}>{description}</p>}
           </div>
@@ -92,11 +97,15 @@ export function ConfirmModal({
   onConfirm,
   busy,
   onClose,
+  description,
+  children,
   ...rest
 }: Omit<ModalProps, 'footer' | 'footnote' | 'size'> & { confirmLabel: string; onConfirm: () => void }) {
+  const id = useId()
   return (
     <Modal
       {...rest}
+      describedBy={description ? id : undefined}
       size="sm"
       busy={busy}
       onClose={onClose}
@@ -110,6 +119,16 @@ export function ConfirmModal({
           </Button>
         </>
       }
-    />
+    >
+      <div className={css.confirm}>
+        <span aria-hidden>
+          <TriangleAlert size={20} />
+        </span>
+        <div>
+          {description && <p id={id}>{description}</p>}
+          {children}
+        </div>
+      </div>
+    </Modal>
   )
 }
