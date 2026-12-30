@@ -1,0 +1,108 @@
+.seal {
+  position: relative;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: var(--space-2) auto;
+}
+
+.wave,
+.badge {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-full);
+}
+
+.wave {
+  border: 1px solid var(--ok);
+  opacity: 0;
+  animation: wave 720ms var(--ease) 40ms;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  background: var(--ok-soft);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--ok-soft) 45%, transparent);
+  animation: pop 560ms var(--ease) both;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--ok-line);
+  stroke-width: 1.5;
+  rotate: -90deg;
+}
+
+.ring > circle + circle {
+  stroke: var(--ok);
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  animation: draw 540ms var(--ease) 60ms both;
+}
+
+.disc {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  background: var(--ok);
+  color: var(--on-solid);
+}
+
+.check {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.check > path {
+  stroke-dasharray: 1;
+  animation: draw 340ms var(--ease-out) 200ms both;
+}
+
+.icon {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--ok-line);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--ok);
+  animation: pop 480ms var(--ease) 220ms both;
+}
+
+@keyframes wave {
+  from {
+    opacity: 0.6;
+    transform: scale(0.78);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.54);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

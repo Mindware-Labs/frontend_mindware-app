@@ -1,16 +1,16 @@
-import { useState } from 'react'
-import { Link, useLocation } from 'react-router'
-import { Button, Notice, PasswordField, TextField } from '../../ui'
+import { KeyRound, LogIn } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { Button, Notice, SuccessSeal, TextField } from '../../ui'
 import { api } from '../api'
 import { useSubmit } from '../hooks'
+import { NewPasswordFields, useNewPassword } from '../NewPassword'
 import { useSession } from '../session'
 import css from './Access.module.css'
 import { AccessPage } from './AccessPage'
 import { looksLikeEmail } from './Enter'
 import { CheckedLink } from './links'
 import { BackToEnter, pass } from './passage'
-
-export const passwordHint = 'Mínimo 12 caracteres. Cuatro palabras sin relación funcionan bien.'
 
 export function Forgot() {
   const state = useLocation().state as { from?: string; email?: string } | null
@@ -60,7 +60,7 @@ export function Forgot() {
 }
 
 export const Reset = () => (
-  <CheckedLink
+  <CheckedLink<{ email: string }>
     path="/password/check"
     help={
       <>
@@ -68,43 +68,58 @@ export const Reset = () => (
       </>
     }
   >
-    {(_, token) => <NewPassword token={token} />}
+    {({ email }, token) => <NewPassword email={email} token={token} />}
   </CheckedLink>
 )
 
-function NewPassword({ token }: { token: string }) {
+function NewPassword({ email, token }: { email: string; token: string }) {
   const { refresh } = useSession()
-  const [password, setPassword] = useState('')
+  const password = useNewPassword()
   const [done, setDone] = useState(false)
   const form = useSubmit(async () => {
-    await api('POST', '/password/reset', { token, password })
-    setDone(true)
+    password.check()
+    await api('POST', '/password/reset', { token, password: password.value })
     await refresh()
+    pass('forward', () => setDone(true))
   })
-  if (done) {
-    return (
-      <AccessPage title="Contraseña creada" intro="Cerramos tus sesiones abiertas. Entra con la contraseña nueva.">
-        <Link to="/entrar">Entrar</Link>
-      </AccessPage>
-    )
-  }
+  if (done) return <Done email={email} />
   return (
-    <AccessPage title="Crea tu contraseña nueva">
+    <AccessPage title="Contraseña nueva" intro={`Para la cuenta ${email}`} note={<BackToEnter />}>
       <form className={css.form} noValidate onSubmit={form.submit}>
-        <PasswordField
-          label="Contraseña nueva"
-          hint={passwordHint}
-          autoComplete="new-password"
-          autoFocus
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          error={form.of('password')}
-        />
+        {/* Para que el gestor de contraseñas sepa de qué cuenta es. */}
+        <TextField label="Correo" type="email" autoComplete="username" value={email} readOnly />
+        <NewPasswordFields form={password} errorOf={form.of} autoFocus />
         {form.general && <Notice tone="danger" title={form.general} />}
-        <Button type="submit" variant="primary" loading={form.busy}>
+        <Button type="submit" variant="primary" loading={form.busy} problem={password.problem}>
           Guardar contraseña
         </Button>
       </form>
+    </AccessPage>
+  )
+}
+
+/** Confirma y lleva sola a la entrada, con el correo ya escrito. */
+function Done({ email }: { email: string }) {
+  const navigate = useNavigate()
+  const [seconds, setSeconds] = useState(5)
+  const enter = () => pass('back', () => void navigate('/entrar', { replace: true, state: { email } }))
+  const latest = useRef(enter)
+  latest.current = enter
+  useEffect(() => {
+    if (seconds === 0) return latest.current()
+    const timer = setTimeout(() => setSeconds(seconds - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [seconds])
+  return (
+    <AccessPage title="Contraseña actualizada" intro="Cerramos tus sesiones abiertas. Entra con la nueva.">
+      <SuccessSeal icon={KeyRound} />
+      <p className={css.count} aria-hidden>
+        Te llevamos al inicio de sesión en <strong>{seconds}</strong> {seconds === 1 ? 'segundo' : 'segundos'}
+      </p>
+      <p className="sr-only">Te llevamos al inicio de sesión en unos segundos.</p>
+      <Button variant="primary" icon={LogIn} className={css.wide} onClick={enter}>
+        Iniciar sesión
+      </Button>
     </AccessPage>
   )
 }

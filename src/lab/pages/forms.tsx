@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, Film, Image, Images, List, Send } from 'lucide-react'
+import { CalendarDays, Clock, Film, Image, Images, KeyRound, List, Send } from 'lucide-react'
 import { useState } from 'react'
 import {
   Checkbox,
@@ -6,7 +6,9 @@ import {
   CodeField,
   DateField,
   PasswordField,
+  PasswordStrength,
   Segmented,
+  SuccessSeal,
   SelectField,
   Switch,
   TextArea,
@@ -230,11 +232,11 @@ function Access() {
         <Stack>
           <PasswordField
             label="Contraseña nueva"
-            hint="Mínimo 12 caracteres. Cuatro palabras sin relación funcionan bien."
             autoComplete="new-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
+          <PasswordStrength value={password} />
           <PasswordField
             label="Tu contraseña actual"
             autoComplete="current-password"
@@ -242,6 +244,9 @@ function Access() {
             error="La contraseña no es correcta."
           />
         </Stack>
+      </Specimen>
+      <Specimen title="Tarea terminada" note="Cuando la pantalla entera es la confirmación.">
+        <SuccessSeal icon={KeyRound} />
       </Specimen>
       <Specimen title="Código de seis cifras" note="Prueba a pegar «123 456».">
         <CodeField label="Código" value={code} onChange={setCode} />
@@ -307,11 +312,12 @@ export const forms: LabPage[] = [
     intro: 'Campos de la entrada y de las acciones que piden confirmar quién eres.',
     Demo: Access,
     rules: [
-      'Di la regla de la contraseña antes de escribir.',
+      'Los requisitos se ven antes de escribir y se marcan al cumplirse.',
+      'La contraseña nueva se escribe dos veces; la actual, una.',
       'autoComplete distingue la contraseña actual de una nueva.',
       'El código admite pegarlo con espacios.',
     ],
-    avoid: ['Pedir la contraseña dos veces: ya se puede ver.', 'Una casilla por cifra: impide pegar bien.'],
+    avoid: ['Una casilla por cifra: impide pegar bien.'],
     code: `<PasswordField\n  label="Contraseña"\n  autoComplete="current-password"\n  value={clave}\n  onChange={cambiar}\n/>\n<CodeField\n  label="Código"\n  value={codigo}\n  onChange={setCodigo}\n/>`,
   },
   {

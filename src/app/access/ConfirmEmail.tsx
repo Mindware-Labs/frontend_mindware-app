@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
-import { Button, Notice } from '../../ui'
+import { LogIn, Mail, UserRound } from 'lucide-react'
+import { useNavigate } from 'react-router'
+import { Button, Notice, SuccessSeal } from '../../ui'
 import { api } from '../api'
 import { useSubmit } from '../hooks'
 import { useSession } from '../session'
@@ -12,15 +13,25 @@ import { useToken } from './links'
 export function ConfirmEmail() {
   const token = useToken()
   const { status, refresh } = useSession()
+  const navigate = useNavigate()
   const [email, setEmail] = useState<string>()
   const form = useSubmit(async () => {
     setEmail((await api<{ email: string }>('POST', '/email/confirm', { token })).email)
     await refresh()
   })
   if (email) {
+    const inside = status?.step === 'ready'
     return (
       <AccessPage title="Correo confirmado" intro={`Desde ahora entras con ${email}.`}>
-        <Link to="/perfil">{status?.step === 'ready' ? 'Ir a mi perfil' : 'Entrar'}</Link>
+        <SuccessSeal icon={Mail} />
+        <Button
+          variant="primary"
+          icon={inside ? UserRound : LogIn}
+          className={css.wide}
+          onClick={() => void navigate(inside ? '/perfil' : '/entrar', { state: inside ? undefined : { email } })}
+        >
+          {inside ? 'Ir a mi perfil' : 'Iniciar sesión'}
+        </Button>
       </AccessPage>
     )
   }

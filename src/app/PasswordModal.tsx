@@ -11,6 +11,7 @@ export function PasswordModal({
   description,
   confirmLabel,
   danger = false,
+  problem,
   onConfirm,
   children,
 }: {
@@ -20,6 +21,8 @@ export function PasswordModal({
   description?: string
   confirmLabel: string
   danger?: boolean
+  /** Texto corto del botón mientras otro campo impida enviar. */
+  problem?: string
   onConfirm: (password: string) => Promise<void>
   /** Campos previos. Reciben el error que les toque. */
   children?: (errorOf: (field: string) => string | undefined) => ReactNode
@@ -40,7 +43,7 @@ export function PasswordModal({
           <Button disabled={form.busy} onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" form={id} variant={danger ? 'danger' : 'primary'} loading={form.busy}>
+          <Button type="submit" form={id} variant={danger ? 'danger' : 'primary'} loading={form.busy} problem={problem}>
             {confirmLabel}
           </Button>
         </>

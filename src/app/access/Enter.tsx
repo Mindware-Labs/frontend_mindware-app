@@ -89,6 +89,8 @@ function PasswordStep({ notice, onEnter }: { notice?: string; onEnter: (status: 
   // El correo va y vuelve con la persona si pasa por «Recuperar contraseña».
   const state = useLocation().state as { from?: string; email?: string } | null
   const [email, setEmail] = useState(state?.email ?? '')
+  // Si el correo ya viene escrito, falta la contraseña.
+  const known = looksLikeEmail(state?.email ?? '')
   const [password, setPassword] = useState('')
   const [visited, setVisited] = useState(false)
   const [sent, setSent] = useState('')
@@ -130,7 +132,7 @@ function PasswordStep({ notice, onEnter }: { notice?: string; onEnter: (status: 
           type="email"
           placeholder="nombre@mindwarelabs.net"
           autoComplete="username"
-          autoFocus
+          autoFocus={!known}
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
@@ -142,6 +144,7 @@ function PasswordStep({ notice, onEnter }: { notice?: string; onEnter: (status: 
           label="Contraseña"
           placeholder="••••••••"
           autoComplete="current-password"
+          autoFocus={known}
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}

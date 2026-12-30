@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Button, Notice, PasswordField, TextField } from '../../ui'
+import { Button, Notice, TextField } from '../../ui'
 import { api } from '../api'
 import { useSubmit } from '../hooks'
+import { NewPasswordFields, useNewPassword } from '../NewPassword'
 import { useSession } from '../session'
 import css from './Access.module.css'
 import { AccessPage } from './AccessPage'
-import { passwordHint } from './Forgot'
 import { CheckedLink } from './links'
 
 export const Invitation = () => (
@@ -22,9 +22,10 @@ function CreateAccount({ email, token }: { email: string; token: string }) {
   const { refresh } = useSession()
   const navigate = useNavigate()
   const [name, setName] = useState('')
-  const [password, setPassword] = useState('')
+  const password = useNewPassword()
   const form = useSubmit(async () => {
-    await api('POST', '/invitation/accept', { token, name, password })
+    password.check()
+    await api('POST', '/invitation/accept', { token, name, password: password.value })
     await refresh()
     void navigate('/entrar', { replace: true })
   })
@@ -41,16 +42,9 @@ function CreateAccount({ email, token }: { email: string; token: string }) {
           onChange={(event) => setName(event.target.value)}
           error={form.of('name')}
         />
-        <PasswordField
-          label="Contraseña"
-          hint={passwordHint}
-          autoComplete="new-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          error={form.of('password')}
-        />
+        <NewPasswordFields form={password} errorOf={form.of} label="Contraseña" />
         {(form.general ?? form.of('email')) && <Notice tone="danger" title={form.general ?? form.of('email')!} />}
-        <Button type="submit" variant="primary" loading={form.busy}>
+        <Button type="submit" variant="primary" loading={form.busy} problem={password.problem}>
           Crear cuenta
         </Button>
       </form>

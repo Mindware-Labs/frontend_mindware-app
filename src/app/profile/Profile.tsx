@@ -9,15 +9,14 @@ import {
   Modal,
   Notice,
   Panel,
-  PasswordField,
   Skeleton,
   TextField,
   useToast,
 } from '../../ui'
-import { passwordHint } from '../access/Forgot'
 import { EnrollForm, RecoveryCodes, type Enrollment } from '../access/TwoFactor'
 import { api } from '../api'
 import { showMoment } from '../dates'
+import { NewPasswordFields, useNewPassword } from '../NewPassword'
 import { useDialog, useLoad, useSubmit } from '../hooks'
 import { AlertsPanel } from '../notices/AlertsPanel'
 import { PageHeader } from '../PageHeader'
@@ -222,7 +221,7 @@ function Security({ left, reload }: {
   // Tras confirmar la contraseña, el resto ocurre en una ventana aparte.
   const [enrollment, setEnrollment] = useState<Enrollment>()
   const [codes, setCodes] = useState<string[]>()
-  const [newPassword, setNewPassword] = useState('')
+  const newPassword = useNewPassword('newPassword')
 
   const row = (value: ReactNode, action: ReactNode) => (
     <div className={css.setting}>
@@ -242,7 +241,7 @@ function Security({ left, reload }: {
               <Button
                 size="sm"
                 onClick={() => {
-                  setNewPassword('')
+                  newPassword.clear()
                   passwordDialog.show(true)
                 }}
               >
@@ -282,23 +281,16 @@ function Security({ left, reload }: {
         title="Cambiar contraseña"
         description="Se cerrarán tus otras sesiones."
         confirmLabel="Guardar contraseña"
+        problem={newPassword.problem}
         onConfirm={async (password) => {
-          await api('POST', '/profile/password', { password, newPassword })
+          newPassword.check()
+          await api('POST', '/profile/password', { password, newPassword: newPassword.value })
           passwordDialog.close()
           toast({ title: 'Contraseña guardada' })
           await reload()
         }}
       >
-        {(errorOf) => (
-          <PasswordField
-            label="Contraseña nueva"
-            hint={passwordHint}
-            autoComplete="new-password"
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            error={errorOf('newPassword')}
-          />
-        )}
+        {(errorOf) => <NewPasswordFields form={newPassword} errorOf={errorOf} />}
       </PasswordModal>
 
       <PasswordModal
