@@ -1,7 +1,6 @@
 import { CalendarClock, CircleAlert, Download, FileSpreadsheet, ListOrdered, RefreshCw } from 'lucide-react'
 import { Badge, ButtonLink, Details, Panel, Table } from '../../ui'
 import css from './Calendar.module.css'
-import { ConvertPanel } from './ConvertPanel'
 
 /* Dice lo mismo que comprueba el servidor en `backend/src/calendar_sheet.rs` y `routes/calendars.rs`. Si allí cambia una regla, cambia aquí. */
 
@@ -113,7 +112,6 @@ export function CalendarGuide() {
           ))}
         </ol>
       </Panel>
-      <ConvertPanel />
       <Panel icon={FileSpreadsheet} title="El archivo">
         <Details
           strong

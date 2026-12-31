@@ -1,4 +1,4 @@
-import { CalendarDays, CircleAlert, CircleCheck, Download, Equal, PencilLine, Plus, Trash2 } from 'lucide-react'
+import { CalendarDays, CircleAlert, CircleCheck, Download, Equal, PencilLine, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
@@ -27,6 +27,7 @@ import { LoadError } from '../LoadError'
 import { useAction } from '../useAction'
 import css from './Calendar.module.css'
 import { CalendarGuide, TEMPLATE } from './CalendarGuide'
+import { ConvertModal } from './ConvertModal'
 import { type Compared, type Comparison, type Loaded } from './planned'
 import { BriefModal, FormatBadge } from './PlannedModal'
 
@@ -51,6 +52,7 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
   const { running, run } = useAction()
   const [part, setPart] = useState<Part>('cargar')
   const loaded = useLoad(() => api<Loaded[]>('GET', '/calendars'))
+  const [converting, setConverting] = useState(false)
   const [ready, setReady] = useState<Ready>()
   const [problem, setProblem] = useState<string>()
   const [remove, setRemove] = useState(false)
@@ -107,6 +109,13 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
       open={open}
       onClose={onClose}
       busy={running === 'save'}
+      footnote={
+        !ready && (
+          <Button icon={Sparkles} onClick={() => setConverting(true)}>
+            Convertir con IA
+          </Button>
+        )
+      }
       title={ready ? (ready.found.calendar ? `Actualizar ${ready.found.calendar.name.toLowerCase()}` : ready.found.name) : 'Calendarios desde Excel'}
       description={
         ready ? `${ready.name}. Todavía no se ha guardado nada.` : 'Sube el Excel con lo que piensas publicar y su concepto. Nada de esto sale en Instagram.'
@@ -123,10 +132,10 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
           </>
         ) : (
           <>
-            <ButtonLink to={TEMPLATE} external icon={Download}>
+            <Button onClick={onClose}>Cerrar</Button>
+            <ButtonLink to={TEMPLATE} external variant="primary" icon={Download}>
               Descargar plantilla
             </ButtonLink>
-            <Button onClick={onClose}>Cerrar</Button>
           </>
         )
       }
@@ -178,6 +187,7 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
           </>
         </Tabs>
       )}
+      <ConvertModal open={converting} onClose={() => setConverting(false)} />
     </Modal>
   )
 }
