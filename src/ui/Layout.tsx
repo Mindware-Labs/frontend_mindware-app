@@ -29,10 +29,10 @@ export function Panel({
   )
 }
 
-/** Datos de un elemento, en pares de nombre y valor. */
-export function Details({ items }: { items: { label: string; value: ReactNode }[] }) {
+/** Datos de un elemento, en pares de nombre y valor. Con `strong`, el nombre resalta: para fichas que se leen buscando un dato. */
+export function Details({ items, strong }: { items: { label: string; value: ReactNode }[]; strong?: boolean }) {
   return (
-    <dl className={css.details}>
+    <dl className={css.details} data-strong={strong || undefined}>
       {items.map(({ label, value }) => (
         <div key={label}>
           <dt>{label}</dt>

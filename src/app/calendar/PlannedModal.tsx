@@ -19,7 +19,7 @@ export function BriefView({ item }: { item: Planned | Compared }) {
       </Panel>
       {item.details.length > 0 && (
         <Panel icon={NotebookText} title="Detalles">
-          <Details items={item.details.map(({ label, value }) => ({ label, value: <span className={css.brief}>{value}</span> }))} />
+          <Details strong items={item.details.map(({ label, value }) => ({ label, value: <span className={css.brief}>{value}</span> }))} />
         </Panel>
       )}
       {item.scenes.length > 0 && (
@@ -28,7 +28,7 @@ export function BriefView({ item }: { item: Planned | Compared }) {
             {item.scenes.map(({ moment, text, visual }, index) => (
               <li key={index}>
                 <span>
-                  {index + 1}
+                  <b>{index + 1}</b>
                   {moment && <small>{moment}</small>}
                 </span>
                 <div>

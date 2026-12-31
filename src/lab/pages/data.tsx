@@ -159,6 +159,17 @@ function Panels() {
           />
         </Panel>
       </Specimen>
+      <Specimen title="Ficha con nombres resaltados" note="Con `strong`, para encontrar un dato de un vistazo." plain>
+        <Panel icon={ListTree} title="Detalles">
+          <Details
+            strong
+            items={[
+              { label: 'Pilar', value: 'Problema' },
+              { label: 'Llamada a la acción', value: 'Escríbenos por mensaje directo.' },
+            ]}
+          />
+        </Panel>
+      </Specimen>
       <Specimen title="Cifras" note="Un vistazo al mes. Cada una puede llevar a su listado." plain>
         <Stats
           items={[

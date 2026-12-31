@@ -112,6 +112,7 @@ export function PostModal({
           <div className={css.form}>
             {full.failure && <Notice tone="danger" title="No se pudo publicar">{full.failure}</Notice>}
             <Details
+              strong
               items={[
                 { label: 'Estado', value: <StatusBadge status={full.status} /> },
                 {

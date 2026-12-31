@@ -51,6 +51,12 @@
   color: var(--ink-muted);
 }
 
+.details[data-strong] dt {
+  color: var(--accent-strong);
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+
 .details dd {
   min-width: 0;
   margin: 0;

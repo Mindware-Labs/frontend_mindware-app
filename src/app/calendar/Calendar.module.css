@@ -131,8 +131,11 @@
   overflow-wrap: anywhere;
 }
 
+/* El número va en un círculo, centrado con su texto. La columna mide lo mismo en todas las filas. */
 .scenes {
   display: grid;
+  grid-template-columns: fit-content(7rem) minmax(0, 1fr);
+  column-gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -140,8 +143,9 @@
 
 .scenes > li {
   display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  gap: var(--space-3);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
   padding-block: var(--space-3);
 }
 
@@ -150,9 +154,23 @@
 }
 
 .scenes > li > span {
-  color: var(--accent-strong);
-  font-weight: 600;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.scenes b {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-family: var(--font-heading);
+  font-weight: 700;
 }
 
 .scenes small {
