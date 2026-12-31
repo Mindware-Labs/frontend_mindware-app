@@ -8,6 +8,7 @@ import {
   Panel,
   Progress,
   postStatus,
+  IconButton,
   RowActions,
   Segmented,
   Stats,
@@ -175,6 +176,20 @@ function Panels() {
           items={[
             { label: 'Publicadas', value: 4, icon: Check, tone: 'ok' },
             { label: 'Pendientes', value: 2, icon: Pencil, tone: 'warn', detail: 'Por terminar' },
+          ]}
+        />
+      </Specimen>
+      <Specimen title="Datos clave" note="Con `compact`: lo primero que se busca en una ficha. `action` permite cambiarlo ahí mismo." plain>
+        <Stats
+          compact
+          items={[
+            { label: 'Estado', value: 'Programada', icon: Check, tone: 'accent', detail: 'Saldrá sola' },
+            {
+              label: 'Sale',
+              value: 'mié, 6 ene, 12:30 p. m.',
+              icon: Pencil,
+              action: <IconButton icon={Pencil} size="sm" label="Cambiar la fecha" />,
+            },
           ]}
         />
       </Specimen>

@@ -143,6 +143,13 @@
     color var(--fast);
 }
 
+.segmented > label > span {
+  color: var(--ink-muted);
+  font-size: 0.65625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .segmented > label:hover {
   color: var(--ink);
 }

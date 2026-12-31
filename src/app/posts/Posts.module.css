@@ -34,12 +34,95 @@
   font-size: var(--text-sm);
 }
 
-/* Editor: los campos y, al lado, cómo queda. */
-.editor {
+/* Una publicación: sus datos y lo que se habla de ella y, a la derecha, cómo se ve. */
+.sheet {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
   gap: var(--space-4);
+}
+
+.sheet > article {
+  align-self: start;
+  justify-self: center;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* El texto y, a su lado, su recorrido y la nota. Una debajo de otra si no caben. */
+.work {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
   align-items: start;
+}
+
+/* Aclaración al pie de un panel. */
+.aside {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* Por largo que sea el historial, se desplaza dentro de su panel. */
+.log > section > div {
+  max-height: max(22rem, calc(100dvh - 16rem));
+  overflow-y: auto;
+}
+
+/* Al entrar: los datos suben en cascada y la publicación llega desde la derecha. */
+@media (prefers-reduced-motion: no-preference) {
+  .keys li,
+  .sheet[data-arrive] > div:not([data-turn]) {
+    animation: rise var(--slow) var(--ease) backwards;
+  }
+
+  .keys li:nth-child(2) {
+    animation-delay: 50ms;
+  }
+
+  .keys li:nth-child(3) {
+    animation-delay: 100ms;
+  }
+
+  .keys li:nth-child(4) {
+    animation-delay: 150ms;
+  }
+
+  .sheet[data-arrive] > div:not([data-turn]) {
+    animation-delay: 120ms;
+  }
+
+  .sheet[data-arrive] > article {
+    animation: come 520ms var(--ease) 160ms backwards;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+/* No pasa de 1rem: cabe en el margen, sin sacar una barra de desplazamiento. */
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateX(1rem) scale(0.98);
+  }
+}
+
+@media (max-width: 64rem) {
+  .sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .column {
@@ -79,15 +162,6 @@
   }
 }
 
-.side {
-  position: sticky;
-  top: calc(3.5rem + var(--space-4));
-  display: grid;
-  gap: var(--space-4);
-  justify-items: stretch;
-  min-width: 0;
-}
-
 .inside {
   position: sticky;
   top: 0;
@@ -104,16 +178,7 @@
   margin-inline: auto;
 }
 
-.side > article {
-  justify-self: center;
-}
-
 @media (max-width: 64rem) {
-  .editor {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .side,
   .inside {
     position: static;
   }

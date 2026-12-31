@@ -83,12 +83,18 @@ export function Switch({
 }
 
 /** De dos a cuatro opciones cortas que cambian la vista. */
-export function Segmented<T extends string>({ label, options, value, onChange }: GroupProps<T>) {
+/** Cambio de vista. `count` dice cuánto hay en cada una. */
+export function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: Omit<GroupProps<T>, 'options'> & { options: (Option<T> & { count?: number })[] }) {
   const name = useId()
   return (
     <fieldset className={css.segmented}>
       <legend className="sr-only">{label}</legend>
-      {options.map(({ value: option, label: text, icon: Icon }) => (
+      {options.map(({ value: option, label: text, icon: Icon, count }) => (
         <label key={option}>
           <input
             type="radio"
@@ -99,6 +105,7 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
           />
           {Icon && <Icon size={14} aria-hidden />}
           {text}
+          {count !== undefined && <span>{count}</span>}
         </label>
       ))}
     </fieldset>

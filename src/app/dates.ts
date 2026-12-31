@@ -4,13 +4,15 @@ const hour = new Intl.DateTimeFormat('es-DO', { ...zone, hour: 'numeric', minute
 /** Con espacios fijos, para que «p. m.» no se parta en dos líneas. */
 const time = { format: (moment: Date) => hour.format(moment).replace(/\s/g, '\u00a0') }
 
-/** Fecha y hora en República Dominicana: «hoy, 3:40 p. m.». */
-export function showMoment(iso: string) {
+/** El día en República Dominicana: «hoy», «ayer» o la fecha. */
+export function showDate(iso: string) {
   const moment = new Date(iso)
   const near = (offset: number) => day.format(moment) === day.format(Date.now() + offset * 86_400_000)
-  const name = near(0) ? 'hoy' : near(-1) ? 'ayer' : near(1) ? 'mañana' : day.format(moment)
-  return `${name}, ${time.format(moment)}`
+  return near(0) ? 'hoy' : near(-1) ? 'ayer' : near(1) ? 'mañana' : day.format(moment)
 }
+
+/** Fecha y hora en República Dominicana: «hoy, 3:40 p. m.». */
+export const showMoment = (iso: string) => `${showDate(iso)}, ${time.format(new Date(iso))}`
 
 const utc = { timeZone: 'UTC' } as const
 const dayKey = new Intl.DateTimeFormat('en-CA', zone)

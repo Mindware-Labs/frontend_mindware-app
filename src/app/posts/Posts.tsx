@@ -121,7 +121,7 @@ export function Posts() {
           loading={!data}
           getId={({ id }) => id}
           rowLabel={({ name }) => name}
-          onOpen={({ id }) => void navigate(postUrl(id))}
+          onOpen={({ id, name }) => void navigate(postUrl(id), { state: { name } })}
           selected={selected}
           onSelect={setSelected}
           bulkActions={

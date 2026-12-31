@@ -70,20 +70,22 @@ export function EmptyState({
   )
 }
 
-/** Cifras de un vistazo. Con `to`, cada una lleva a su listado. */
+/** Cifras de un vistazo. Con `to`, cada una lleva a su listado. Con `compact` son datos cortos de una ficha, y `action` los cambia. */
 export function Stats({
   items,
+  compact,
 }: {
-  items: { label: string; value: ReactNode; icon: LucideIcon; tone?: Tone; detail?: string; to?: string }[]
+  items: { label: string; value: ReactNode; icon: LucideIcon; tone?: Tone; detail?: string; to?: string; action?: ReactNode }[]
+  compact?: boolean
 }) {
   return (
-    <ul className={css.stats}>
-      {items.map(({ label, value, icon: Icon, tone = 'neutral', detail, to }) => {
+    <ul className={css.stats} data-compact={compact || undefined}>
+      {items.map(({ label, value, icon: Icon, tone = 'neutral', detail, to, action }) => {
         const content = (
           <>
             <span>
               {label}
-              <Icon size={14} data-tone={tone} aria-hidden />
+              {action ?? <Icon size={14} data-tone={tone} aria-hidden />}
             </span>
             <strong>{value}</strong>
             {detail && <small>{detail}</small>}

@@ -7,8 +7,12 @@ import {
   Ellipsis,
   ExternalLink,
   History as HistoryIcon,
-  ListChecks,
-  ListTree,
+  LayoutGrid,
+  LockKeyhole,
+  Megaphone,
+  MessagesSquare,
+  Route,
+  TriangleAlert,
   Pencil,
   RotateCcw,
   Send,
@@ -18,21 +22,27 @@ import {
   Zap,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import {
-  Badge,
   Button,
   ButtonLink,
-  Details,
+  Badge,
   EmptyState,
+  IconButton,
   Menu,
   Notice,
   Panel,
   PostPreview,
   Skeleton,
   StatusBadge,
+  Segmented,
+  Slide,
+  Stats,
+  Steps,
+  postStatus,
   useToast,
   type MenuItem,
+  type Step,
 } from '../../ui'
 import { api } from '../api'
 import { showMoment, showSlot } from '../dates'
@@ -42,13 +52,15 @@ import { LoadError } from '../LoadError'
 import { PageHeader } from '../PageHeader'
 import { usePulse } from '../pulse'
 import { useAction } from '../useAction'
-import { Comments } from './Comments'
-import { editPostUrl, formatName, forPreview, type Outcome, pieceThumb, type Post, postUrl } from './post'
+import { Thread } from './Comments'
+import { editPostUrl, formatName, formats, forPreview, type Outcome, pieceThumb, type Post, postUrl } from './post'
 import { CheckList } from './PostForm'
 import css from './Posts.module.css'
 import { DeletePost } from './Posts'
 import { PublishModal } from './PublishModal'
 import { ScheduleModal } from './ScheduleModal'
+
+const back = { to: '/publicaciones', label: 'Publicaciones' }
 
 /** Todo lo de una publicación. Se edita aparte, en un modal. */
 export function PostPage() {
@@ -58,6 +70,8 @@ export function PostPage() {
 
 function PostScreen({ id }: { id: string }) {
   const { data, error, reload } = useLoad(() => api<Post>('GET', `/posts/${id}`))
+  // El listado manda el nombre, para que el título esté desde el primer momento.
+  const { state } = useLocation() as { state: { name?: string } | null }
   if (error?.status === 404) {
     return (
       <EmptyState icon={CircleAlert} title="Esta publicación ya no existe" action={<ButtonLink to="/publicaciones">Ver las demás</ButtonLink>}>
@@ -66,9 +80,23 @@ function PostScreen({ id }: { id: string }) {
     )
   }
   if (error) return <LoadError error={error} retry={reload} />
-  if (!data) return <Skeleton height="20rem" />
+  if (!data) {
+    return (
+      <>
+        <PageHeader back={back} title={state?.name ?? 'Publicación'} />
+        <Skeleton height="5.5rem" />
+        <div className={css.sheet}>
+          <Skeleton height="30rem" />
+          <Skeleton height="30rem" />
+        </div>
+      </>
+    )
+  }
   return <Detail loaded={data} />
 }
+
+const views = ['datos', 'comentarios', 'historial'] as const
+type View = (typeof views)[number]
 
 function Detail({ loaded }: { loaded: Post }) {
   const navigate = useNavigate()
@@ -78,6 +106,18 @@ function Detail({ loaded }: { loaded: Post }) {
   const [post, setPost] = useState(loaded)
   useEffect(() => setPost(loaded), [loaded])
   const { id } = post
+
+  // `turn` indica hacia qué lado se cambió de vista, para que lo nuevo entre por ahí.
+  const [{ view, turn }, setView] = useState<{ view: View; turn: number }>({ view: 'datos', turn: 0 })
+  const draft = useState('')
+  const history = useLoad(() => api<Entry[]>('GET', `/posts/${id}/history`))
+  const seen = useRef(post.revision)
+  const { reload: reloadHistory } = history
+  useEffect(() => {
+    if (seen.current === post.revision) return
+    seen.current = post.revision
+    void reloadHistory()
+  }, [post.revision, reloadHistory])
 
   const scheduling = useDialog<Post>()
   const publishing = useDialog<Post>()
@@ -112,6 +152,15 @@ function Detail({ loaded }: { loaded: Post }) {
         setPost((await api<{ post: Post }>('POST', `/posts/${id}/schedule`, { at: null, confirm: true })).post),
       post.status === 'programada' ? 'Programación cancelada' : 'Fecha quitada',
     )
+
+  const copyText = async () => {
+    try {
+      await navigator.clipboard.writeText(post.caption)
+      toast({ title: 'Texto copiado' })
+    } catch {
+      toast({ tone: 'danger', title: 'No se pudo copiar', detail: 'Selecciónalo y cópialo a mano.' })
+    }
+  }
 
   const { status } = post
   const approved = status === 'aprobada' || status === 'programada'
@@ -176,14 +225,27 @@ function Detail({ loaded }: { loaded: Post }) {
     ...(locked ? [] : [{ label: 'Eliminar', icon: Trash2, danger: true, onSelect: () => deleting.show(true) }]),
   ]
 
-  const blocked = post.checks.some(({ blocks }) => blocks)
+  const alerts = postAlerts(post, { inside: true, retry: () => void retry(), retrying: running === 'retry' })
+  const checks = locked ? [] : post.checks
+  const attention = alerts.length + checks.length
 
   return (
     <>
       <PageHeader
-        back={{ to: '/publicaciones', label: 'Publicaciones' }}
+        back={back}
         title={post.name}
-        badge={<StatusBadge status={status} />}
+        tabs={
+          <Segmented<View>
+            label="Vista de la publicación"
+            value={view}
+            onChange={(next) => setView({ view: next, turn: Math.sign(views.indexOf(next) - views.indexOf(view)) })}
+            options={[
+              { value: 'datos', label: 'Datos', icon: LayoutGrid },
+              { value: 'comentarios', label: 'Comentarios', icon: MessagesSquare, count: post.comments.length },
+              { value: 'historial', label: 'Historial', icon: HistoryIcon, count: history.data?.length },
+            ]}
+          />
+        }
         action={
           <div className={css.row}>
             <Menu icon={Ellipsis} label="Más acciones" items={items} />
@@ -196,33 +258,116 @@ function Detail({ loaded }: { loaded: Post }) {
           </div>
         }
       />
-      <PostNotices post={post} retry={() => void retry()} retrying={running === 'retry'} />
 
-      <div className={css.editor}>
-        <div className={css.column}>
-          {!locked && post.checks.length > 0 && (
-            <Panel icon={ListChecks} title={blocked ? 'Hay que corregirla antes de enviarla' : 'Se podría mejorar'}>
-              <CheckList checks={post.checks} />
+      <div className={css.keys}>
+        <Stats
+          compact
+          items={[
+            { label: 'Estado', value: postStatus[status].label, icon: postStatus[status].icon, tone: postStatus[status].tone, detail: meaning(post) },
+            {
+              label: post.publishedAt ? 'Salió' : 'Sale',
+              value: post.publishedAt ? showMoment(post.publishedAt) : post.scheduledAt ? showSlot(post.scheduledAt) : 'Sin fecha',
+              icon: CalendarClock,
+              detail: 'Hora de República Dominicana',
+              action: locked ? undefined : (
+                <IconButton
+                  icon={Pencil}
+                  size="sm"
+                  label={post.scheduledAt ? 'Cambiar la fecha' : 'Poner fecha'}
+                  onClick={() => scheduling.show(post)}
+                />
+              ),
+            },
+            {
+              label: 'Formato',
+              value: formatName(post.format),
+              icon: formats.find(({ value }) => value === post.format)!.icon,
+              detail: post.media.length === 1 ? '1 pieza' : `${post.media.length} piezas`,
+            },
+            {
+              label: 'Campaña',
+              value: post.campaign ?? 'Ninguna',
+              icon: Megaphone,
+              detail: post.campaignId ? 'Abrir la campaña' : 'No pertenece a ninguna',
+              to: post.campaignId ? `/campanas/${post.campaignId}` : undefined,
+            },
+          ]}
+        />
+      </div>
+
+      <div className={css.sheet} data-arrive>
+        <Slide view={view} turn={turn}>
+          {view === 'datos' && (
+            <div className={css.facts}>
+              {attention > 0 && (
+                <Panel icon={TriangleAlert} title="Por atender" action={<Badge tone="warn">{attention}</Badge>}>
+                  <div className={css.form}>
+                    {alerts}
+                    {checks.length > 0 && <CheckList checks={checks} />}
+                  </div>
+                </Panel>
+              )}
+              <div className={css.work}>
+                <Panel
+                  icon={AlignLeft}
+                  title="Texto"
+                  action={
+                    post.caption && (
+                      <Button size="xs" icon={Copy} onClick={() => void copyText()}>
+                        Copiar
+                      </Button>
+                    )
+                  }
+                >
+                  <p className={css.body}>{post.caption || 'Sin texto'}</p>
+                  {post.aiUsed && <p className={css.aside}>La IA ayudó con el texto.</p>}
+                </Panel>
+                <div className={css.column}>
+                  <Panel icon={Route} title="Recorrido">
+                    <Steps label="Recorrido de la publicación" steps={journey(post)} />
+                    {approved && (
+                      <p className={css.aside}>
+                        Si cambias el texto o las piezas, vuelve a borrador y habrá que aprobarla otra vez. Cambiar la fecha no le quita la
+                        aprobación.
+                      </p>
+                    )}
+                  </Panel>
+                  {post.note && (
+                    <Panel icon={LockKeyhole} title="Nota interna">
+                      <p className={css.body}>{post.note}</p>
+                      <p className={css.aside}>Solo la ve el equipo. No se publica.</p>
+                    </Panel>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+          {view === 'comentarios' && (
+            <Panel icon={MessagesSquare} title="Comentarios">
+              <Thread post={post} onChange={setPost} draft={draft} />
             </Panel>
           )}
-          <Panel icon={AlignLeft} title="Texto">
-            <p className={css.body}>{post.caption || 'Sin texto'}</p>
-          </Panel>
-          <Comments post={post} onChange={setPost} />
-          <History id={id} revision={post.revision} />
-        </div>
-        <aside className={css.side} aria-label="Vista previa y datos">
-          <PostPreview
-            username={pulse.username}
-            caption={post.caption}
-            format={post.format}
-            pieces={forPreview(post.media)}
-            cover={(post.cover && pieceThumb(post.cover)) ?? undefined}
-          />
-          <Panel icon={ListTree} title="Datos">
-            <Details items={facts(post)} />
-          </Panel>
-        </aside>
+          {view === 'historial' && (
+            <div className={css.log}>
+              <Panel icon={HistoryIcon} title="Historial">
+                {history.error ? (
+                  <LoadError error={history.error} retry={history.reload} />
+                ) : history.data ? (
+                  <Diary days entries={history.data} />
+                ) : (
+                  <Skeleton />
+                )}
+              </Panel>
+            </div>
+          )}
+        </Slide>
+        <PostPreview
+          username={pulse.username}
+          caption={post.caption}
+          format={post.format}
+          pieces={forPreview(post.media)}
+          cover={(post.cover && pieceThumb(post.cover)) ?? undefined}
+        />
       </div>
 
       {scheduling.value && (
@@ -262,85 +407,95 @@ function Detail({ loaded }: { loaded: Post }) {
   )
 }
 
-const facts = (post: Post) => {
-  return [
-    { label: 'Estado', value: <StatusBadge status={post.status} /> },
-    {
-      label: post.publishedAt ? 'Publicada' : 'Fecha',
-      value: post.publishedAt ? showMoment(post.publishedAt) : post.scheduledAt ? showSlot(post.scheduledAt) : 'Sin fecha',
-    },
-    { label: 'Formato', value: formatName(post.format) },
-    { label: 'Campaña', value: post.campaignId ? <Link to={`/campanas/${post.campaignId}`}>{post.campaign}</Link> : 'Ninguna' },
-    ...(post.note ? [{ label: 'Nota interna', value: post.note }] : []),
-    { label: 'Creada', value: `${post.author}, ${showMoment(post.createdAt)}` },
-    ...(post.status === 'en_revision' && post.submittedAt
-      ? [{ label: 'Enviada', value: `${post.submittedBy}, ${showMoment(post.submittedAt)}` }]
-      : []),
-    ...(post.approvedAt ? [{ label: 'Aprobada', value: `${post.approvedBy}, ${showMoment(post.approvedAt)}` }] : []),
-    ...(post.aiUsed ? [{ label: 'IA', value: 'Ayudó con el texto' }] : []),
-  ]
+/** Qué supone el estado, en una frase. */
+function meaning({ status, leaving, needsDecision, scheduledAt }: Post) {
+  if (leaving) return 'Está saliendo ahora'
+  if (needsDecision) return 'Espera tu decisión'
+  return {
+    borrador: 'Falta enviarla a revisión',
+    en_revision: 'Falta que alguien la apruebe',
+    aprobada: scheduledAt ? 'Tiene fecha puesta' : 'Le falta una fecha para salir',
+    programada: 'Saldrá sola en su fecha',
+    publicada: 'Ya está en Instagram',
+    fallida: 'No se pudo publicar',
+  }[status]
+}
+
+/** De quien la creó a su salida. Lo que se saltó, como la revisión al publicar directo, no aparece. */
+function journey(post: Post): Step[] {
+  const { status } = post
+  const by = (who: string | null, at: string) => (who ? `${who}, ${showMoment(at)}` : showMoment(at))
+  const steps: Step[] = [{ title: 'Creada', detail: by(post.author, post.createdAt), state: 'done' }]
+  if (status === 'borrador') steps.push({ title: 'Enviar a revisión', state: 'waiting' })
+  else if (post.submittedAt) steps.push({ title: 'Enviada a revisión', detail: by(post.submittedBy, post.submittedAt), state: 'done' })
+  if (status === 'borrador' || status === 'en_revision') steps.push({ title: 'Aprobación', state: 'waiting' })
+  else if (post.approvedAt) steps.push({ title: 'Aprobada', detail: by(post.approvedBy, post.approvedAt), state: 'done' })
+  if (status === 'publicada') {
+    steps.push({ title: 'Publicada', detail: post.publishedAt ? showMoment(post.publishedAt) : undefined, state: 'done' })
+  } else if (status === 'fallida') steps.push({ title: 'No se publicó', state: 'failed' })
+  else {
+    steps.push({
+      title: post.leaving ? 'Publicándose' : 'Publicación',
+      detail: post.scheduledAt ? showSlot(post.scheduledAt) : 'Sin fecha',
+      state: post.leaving ? 'active' : 'waiting',
+    })
+  }
+  return steps
+}
+
+type AlertOptions = {
+  /** Dentro de la ficha, que ya cuenta la aprobación en su recorrido. */
+  inside?: boolean
+  retry?: () => void
+  retrying?: boolean
 }
 
 /** Lo que hay que saber antes de tocarla. */
-export function PostNotices({ post, retry, retrying }: { post: Post; retry?: () => void; retrying?: boolean }) {
+export const PostNotices = ({ post }: { post: Post }) => <>{postAlerts(post)}</>
+
+function postAlerts(post: Post, { inside, retry, retrying }: AlertOptions = {}) {
   const returned = post.status === 'borrador' ? post.comments.findLast(({ returned }) => returned) : undefined
   const twin = post.twins[0]
   const late = post.scheduledAt && ['borrador', 'en_revision'].includes(post.status) && new Date(post.scheduledAt) < new Date()
-  return (
-    <>
-      {post.leaving && <Notice title="Se está publicando ahora">Espera un minuto y recarga para ver el resultado.</Notice>}
-      {!post.leaving && post.nextAttemptAt && post.attempts > 0 && post.status === 'programada' && (
-        <Notice tone="warn" title={`Falló el intento ${post.attempts} de 3`}>
-          Se intentará otra vez sola: {showSlot(post.nextAttemptAt)} {post.failure}
-        </Notice>
-      )}
-      {post.status === 'fallida' && <Notice tone="danger" title="No se pudo publicar">{post.failure}</Notice>}
-      {post.needsDecision && (
-        <Notice
-          tone="warn"
-          title="Se atrasó y espera tu decisión"
-          action={retry && <Button size="sm" loading={retrying} onClick={retry}>Publicarla ya</Button>}
-        >
-          Las publicaciones estuvieron detenidas cuando le tocaba salir. Publícala ya o cámbiale la fecha.
-        </Notice>
-      )}
-      {late && (
-        <Notice tone="warn" title="Su fecha ya pasó sin que nadie la aprobara">
-          No se publicó. Ponle otra fecha para que pueda salir.
-        </Notice>
-      )}
-      {returned && (
-        <Notice tone="warn" title={`${returned.author} la devolvió`}>
-          {returned.body}
-        </Notice>
-      )}
-      {(post.status === 'aprobada' || post.status === 'programada') && !post.needsDecision && !post.leaving && (
-        <Notice tone="ok" title={post.scheduledAt ? 'Aprobada: saldrá sola' : 'Aprobada: le falta una fecha'}>
-          Si cambias el texto o las piezas, vuelve a borrador y habrá que aprobarla otra vez. Cambiar la fecha no le quita la
-          aprobación.
-        </Notice>
-      )}
-      {twin && post.status !== 'publicada' && (
-        <Notice tone="warn" title={twin.same ? 'Usa las mismas piezas que otra' : 'Comparte una pieza con otra'} action={<StatusBadge status={twin.status} />}>
-          <Link to={postUrl(twin.id)}>{twin.name}</Link>
-          {twin.at ? `, ${showSlot(twin.at)}` : '.'}
-        </Notice>
-      )}
-    </>
-  )
-}
-
-function History({ id, revision }: { id: string; revision: number }) {
-  const { data, error, reload } = useLoad(() => api<Entry[]>('GET', `/posts/${id}/history`))
-  const seen = useRef(revision)
-  useEffect(() => {
-    if (seen.current === revision) return
-    seen.current = revision
-    void reload()
-  }, [revision, reload])
-  return (
-    <Panel icon={HistoryIcon} title="Historial" action={data && <Badge>{data.length}</Badge>}>
-      {error ? <LoadError error={error} retry={reload} /> : data ? <Diary entries={data} /> : <Skeleton />}
-    </Panel>
-  )
+  return [
+    post.leaving && <Notice key="saliendo" title="Se está publicando ahora">Espera un minuto y recarga para ver el resultado.</Notice>,
+    !post.leaving && post.nextAttemptAt && post.attempts > 0 && post.status === 'programada' && (
+      <Notice key="intento" tone="warn" title={`Falló el intento ${post.attempts} de 3`}>
+        Se intentará otra vez sola: {showSlot(post.nextAttemptAt)} {post.failure}
+      </Notice>
+    ),
+    post.status === 'fallida' && <Notice key="fallo" tone="danger" title="No se pudo publicar">{post.failure}</Notice>,
+    post.needsDecision && (
+      <Notice
+        key="decision"
+        tone="warn"
+        title="Se atrasó y espera tu decisión"
+        action={retry && <Button size="sm" loading={retrying} onClick={retry}>Publicarla ya</Button>}
+      >
+        Las publicaciones estuvieron detenidas cuando le tocaba salir. Publícala ya o cámbiale la fecha.
+      </Notice>
+    ),
+    late && (
+      <Notice key="tarde" tone="warn" title="Su fecha ya pasó sin que nadie la aprobara">
+        No se publicó. Ponle otra fecha para que pueda salir.
+      </Notice>
+    ),
+    returned && (
+      <Notice key="devuelta" tone="warn" title={`${returned.author} la devolvió`}>
+        {returned.body}
+      </Notice>
+    ),
+    !inside && (post.status === 'aprobada' || post.status === 'programada') && !post.needsDecision && !post.leaving && (
+      <Notice key="aprobada" tone="ok" title={post.scheduledAt ? 'Aprobada: saldrá sola' : 'Aprobada: le falta una fecha'}>
+        Si cambias el texto o las piezas, vuelve a borrador y habrá que aprobarla otra vez. Cambiar la fecha no le quita la
+        aprobación.
+      </Notice>
+    ),
+    twin && post.status !== 'publicada' && (
+      <Notice key="gemela" tone="warn" title={twin.same ? 'Usa las mismas piezas que otra' : 'Comparte una pieza con otra'} action={<StatusBadge status={twin.status} />}>
+        <Link to={postUrl(twin.id)}>{twin.name}</Link>
+        {twin.at ? `, ${showSlot(twin.at)}` : '.'}
+      </Notice>
+    ),
+  ].filter(Boolean)
 }
