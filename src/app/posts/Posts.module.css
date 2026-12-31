@@ -48,6 +48,37 @@
   min-width: 0;
 }
 
+/* Crear por pasos: la vista previa se despliega a la derecha y los campos conservan su ancho. */
+.guided {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.steps > ol {
+  flex: 1 1 14rem;
+}
+
+@media (min-width: 60rem) {
+  .guided[data-open] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
+  }
+}
+
+/* 42.875rem es el ancho de una modal `ml2` sin sus márgenes. */
+@media (min-width: 74rem) {
+  .guided[data-open] {
+    grid-template-columns: 42.875rem minmax(0, 1fr);
+  }
+}
+
 .side {
   position: sticky;
   top: calc(3.5rem + var(--space-4));
@@ -65,6 +96,14 @@
   min-width: 0;
 }
 
+.guided > .inside {
+  justify-items: stretch;
+}
+
+.guided > .inside article {
+  margin-inline: auto;
+}
+
 .side > article {
   justify-self: center;
 }
@@ -78,6 +117,35 @@
   .inside {
     position: static;
   }
+}
+
+/* La pieza en grande, como en Instagram, y al lado lo que se puede hacer con ella. */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.stage[data-reel] {
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+}
+
+@media (max-width: 40rem) {
+  .stage,
+  .stage[data-reel] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage > article {
+    justify-self: center;
+  }
+}
+
+.file {
+  display: block;
+  overflow-wrap: anywhere;
+  font-weight: 600;
 }
 
 .cover {

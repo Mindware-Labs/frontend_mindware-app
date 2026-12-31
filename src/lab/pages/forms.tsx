@@ -164,6 +164,7 @@ function Fields() {
 function Choices() {
   const [view, setView] = useState<'mes' | 'lista'>('mes')
   const [when, setWhen] = useState<'programar' | 'ahora'>('programar')
+  const [kind, setKind] = useState<'imagen' | 'reel'>('imagen')
   const [notify, setNotify] = useState(true)
   const [checks, setChecks] = useState([true, false, false])
   const count = checks.filter(Boolean).length
@@ -177,6 +178,18 @@ function Choices() {
           options={[
             { value: 'programar', label: 'En una fecha', detail: 'Sale sola a la hora que elijas.', icon: Clock },
             { value: 'ahora', label: 'Ahora', detail: 'Se publica en cuanto confirmes.', icon: Send },
+          ]}
+        />
+      </Specimen>
+      <Specimen title="Opciones en fila" note="Con `tiles`, para elegir un tipo. El color es el de cada formato.">
+        <ChoiceCards
+          tiles
+          label="¿Qué vas a publicar?"
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: 'imagen', label: 'Imagen', detail: 'Una sola imagen.', icon: Image, kind: 'imagen' },
+            { value: 'reel', label: 'Reel', detail: 'Un video vertical.', icon: Film, kind: 'reel' },
           ]}
         />
       </Specimen>

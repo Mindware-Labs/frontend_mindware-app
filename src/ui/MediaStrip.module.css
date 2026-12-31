@@ -63,3 +63,41 @@
   display: flex;
   margin-top: auto;
 }
+
+/* Solo miniaturas, para elegir cuál se edita. */
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.thumbs > li {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.thumbs > .over {
+  background: none;
+}
+
+.thumbs button {
+  display: block;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  background: none;
+  cursor: inherit;
+}
+
+.thumbs > li:not([draggable='true']) button {
+  cursor: pointer;
+}
+
+.thumbs button:hover,
+.thumbs > .over button {
+  border-color: var(--accent-line);
+}
+
+.thumbs [aria-current] {
+  border-color: var(--accent);
+}

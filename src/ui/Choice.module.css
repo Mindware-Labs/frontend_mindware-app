@@ -212,3 +212,35 @@
 .cards svg {
   color: var(--ink-muted);
 }
+
+.tiles {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-3);
+}
+
+.tiles > label {
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  gap: var(--space-4) var(--space-3);
+  padding: var(--space-4);
+}
+
+.tiles > label > span {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.tiles input {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.tiles svg {
+  grid-column: 1;
+  grid-row: 1;
+  box-sizing: content-box;
+  padding: 0.625rem;
+  border-radius: var(--radius-lg);
+  background: var(--kind-soft, var(--accent-soft));
+  color: var(--kind, var(--accent-strong));
+}

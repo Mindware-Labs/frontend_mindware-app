@@ -1,16 +1,20 @@
-import { AlignLeft, CircleAlert, FolderTree, History, Images, Lightbulb, Sparkles } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { AlignLeft, ArrowLeft, ArrowRight, CircleAlert, FolderTree, History, ImageUp, Images, LayoutGrid, Lightbulb, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   Button,
+  ChoiceCards,
   DropZone,
+  FileButton,
   IconButton,
+  KindBadge,
   MediaStrip,
   Modal,
   Notice,
   Panel,
-  Segmented,
+  PostPreview,
   SelectField,
   Skeleton,
+  Slide,
   TextArea,
   TextField,
   type PickedFile,
@@ -20,7 +24,7 @@ import { api, ApiError } from '../api'
 import { showMoment } from '../dates'
 import { useDialog, useLoad, useSubmit } from '../hooks'
 import { usePulse } from '../pulse'
-import { formats, pieceThumb, useCampaigns, type Check, type Format, type Piece } from './post'
+import { formats, forPreview, pieceThumb, useCampaigns, type Check, type Format, type Piece } from './post'
 import css from './Posts.module.css'
 import { MEDIA_TYPES, uploadMedia } from './upload'
 import type { Draft } from './useDraft'
@@ -28,25 +32,59 @@ import type { Draft } from './useDraft'
 const MAX_CAPTION = 2200
 const NONE = 'ninguna'
 
+/** Qué es cada tipo y qué piezas lleva. */
+const types: Record<Format, { detail: string; accept: string; empty: string; hint: string }> = {
+  imagen: {
+    detail: 'Una sola imagen.',
+    accept: 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp',
+    empty: 'Suelta aquí la imagen',
+    hint: 'JPG, PNG o WebP. Se convierte a JPG y se ajusta al tamaño de Instagram. Si son varias, elige carrusel en «Tipo».',
+  },
+  carrusel: {
+    detail: 'De 2 a 20 imágenes o videos que se pasan con el dedo.',
+    accept: MEDIA_TYPES,
+    empty: 'Suelta aquí las imágenes o los videos',
+    hint: 'JPG, PNG, WebP, MP4 o MOV. Las imágenes se convierten a JPG y se ajustan al tamaño de Instagram.',
+  },
+  reel: {
+    detail: 'Un video vertical, con una portada opcional.',
+    accept: 'video/mp4,video/quicktime,.mp4,.mov',
+    empty: 'Suelta aquí el video',
+    hint: 'MP4 o MOV.',
+  },
+}
+const isVideo = ({ type, name }: File) => type.startsWith('video/') || /\.(mp4|mov|m4v)$/i.test(name)
+
 type Upload = { id: string; name: string; progress: number; error?: string }
 
-/** Campos de una publicación. Quien la usa decide cuándo se guarda. */
+/** Pasos para crear una publicación. */
+export const postSteps = ['Tipo', 'Piezas', 'Texto', 'Organización'] as const
+/** En qué paso se arregla cada aviso. */
+export const stepOf = ({ field }: Check) => (field === 'media' ? 1 : field === 'caption' ? 2 : 3)
+
+/** Campos de una publicación, un paso cada vez. Sigue montado al cambiar de paso: lo que se está subiendo no se corta. */
 export function PostForm({
+  step,
+  turn,
   draft,
   change,
   checks,
   postId,
   onUploading,
 }: {
+  step: number
+  /** Hacia dónde se fue: 1 adelante, -1 atrás. */
+  turn: number
   draft: Draft
-  change: (part: Partial<Draft>) => void
+  /** Con `save` en falso, no crea el borrador si aún no existe. */
+  change: (part: Partial<Draft>, save?: boolean) => void
   checks: Check[]
   /** Sin ella todavía no hay versiones anteriores. */
   postId?: string
   /** Avisa de si queda algo subiéndose. */
   onUploading?: (uploading: boolean) => void
 }) {
-  const { writer } = usePulse()
+  const { writer, username } = usePulse()
   const campaigns = useCampaigns().filter(({ id, state }) => state !== 'cerrada' || id === draft.campaignId)
   const [uploads, setUploads] = useState<Upload[]>([])
   const writing = useDialog<true>()
@@ -56,9 +94,12 @@ export function PostForm({
   current.current = draft
 
   const uploading = uploads.some(({ error }) => !error)
-  useEffect(() => onUploading?.(uploading), [uploading, onUploading])
+  // Antes de pintar: la modal crece con suavidad al aparecer la pieza.
+  useLayoutEffect(() => onUploading?.(uploading), [uploading, onUploading])
 
   const reel = draft.format === 'reel'
+  const single = draft.format !== 'carrusel'
+  const type = types[draft.format]
   const mediaChecks = checks.filter((check) => check.field === 'media')
 
   const upload = async (files: PickedFile[], use: (piece: Piece) => void) => {
@@ -80,165 +121,263 @@ export function PostForm({
     )
   }
 
-  const addPiece = (piece: Piece) => {
-    const { media, format } = current.current
-    if (media.some(({ id }) => id === piece.id)) return
-    const next = [...media, piece]
-    // El formato se deduce de lo subido, salvo que ya encaje.
-    const guess: Format =
-      next.length > 1 ? 'carrusel' : piece.kind === 'video' ? 'reel' : format === 'carrusel' ? 'carrusel' : 'imagen'
-    current.current = { ...current.current, media: next, format: guess }
-    change({ media: next, format: guess })
+  /** Con `old`, la nueva ocupa el sitio de esa pieza. */
+  const addPieces = (files: PickedFile[], old?: string) => {
+    const wrong = (file: File) => (draft.format === 'imagen' && isVideo(file)) || (reel && !isVideo(file))
+    // Al soltar un archivo, el navegador no comprueba su tipo.
+    setUploads((all) => [
+      ...all.filter(({ error }) => !error),
+      ...files
+        .filter(({ file }) => wrong(file))
+        .map(({ file }) => ({
+          id: crypto.randomUUID(),
+          name: file.name,
+          progress: 0,
+          error: reel ? 'Un reel lleva un video, no una imagen.' : 'Este tipo no admite video.',
+        })),
+    ])
+    return upload(
+      files.filter(({ file }) => !wrong(file)),
+      (piece) => {
+        const { media } = current.current
+        if (media.some(({ id }) => id === piece.id)) return
+        const place = media.findIndex(({ id }) => id === old)
+        const next = place < 0 ? [...media, piece] : media.with(place, piece)
+        current.current = { ...current.current, media: next }
+        change({ media: next })
+        setAt(next.indexOf(piece))
+      },
+    )
   }
 
-  const items: StripItem[] = [
-    ...draft.media.map((piece) => ({
-      id: piece.id,
-      name: piece.name,
-      src: pieceThumb(piece),
-      video: piece.kind === 'video',
-    })),
-    ...uploads,
-  ]
+  // La pieza que se ve en grande. Sus acciones y su texto alternativo van al lado.
+  const [at, setAt] = useState(0)
+  const index = Math.min(at, Math.max(draft.media.length - 1, 0))
+  const piece = draft.media[index]
+  const pending = uploads.filter(({ error }) => !error)
+  const done = pending.reduce((sum, { progress }) => sum + progress, 0) / (pending.length || 1)
+  const busy = !single || !pending.length ? undefined : done < 1 ? `Subiendo ${Math.round(done * 100)} %` : 'Preparando'
+  // En imagen y reel, el avance se ve sobre la pieza; aquí quedan solo los errores.
+  const listed: StripItem[] = single ? uploads.filter(({ error }) => error) : uploads
+  const what = piece?.kind === 'video' ? 'video' : 'imagen'
+
+  const move = (from: number, to: number) => {
+    change({ media: draft.media.toSpliced(from, 1).toSpliced(to, 0, draft.media[from]!) })
+    setAt(to)
+  }
 
   return (
     <>
-      <Panel
-        icon={Images}
-        title="Piezas"
-        action={
-          <Segmented<Format>
-            label="Formato"
-            value={draft.format}
-            onChange={(format) => change({ format, cover: format === 'reel' ? draft.cover : null })}
-            options={formats}
-          />
-        }
-      >
-        <div className={css.form}>
-          {items.length > 0 && (
-            <MediaStrip
-              label="Piezas de la publicación"
-              items={items}
-              onMove={(from, to) => {
-                if (from >= draft.media.length || to >= draft.media.length) return
-                const media = draft.media.toSpliced(from, 1).toSpliced(to, 0, draft.media[from]!)
-                change({ media })
-              }}
-              onRemove={(id) => {
-                setUploads((all) => all.filter((item) => item.id !== id))
-                if (draft.media.some((piece) => piece.id === id)) change({ media: draft.media.filter((piece) => piece.id !== id) })
-              }}
+      <Slide view={step} turn={turn}>
+        {step === 0 && (
+          <Panel icon={LayoutGrid} title="Tipo">
+            <ChoiceCards<Format>
+              tiles
+              label="¿Qué vas a publicar?"
+              value={draft.format}
+              onChange={(format) => change({ format, cover: format === 'reel' ? draft.cover : null }, false)}
+              options={formats.map((format) => ({ ...format, detail: types[format.value].detail, kind: format.value }))}
             />
-          )}
-          <DropZone
-            compact={items.length > 0}
-            title={items.length ? 'Añade más piezas' : reel ? 'Suelta aquí el video' : 'Suelta aquí las imágenes o el video'}
-            hint={
-              items.length
-                ? undefined
-                : 'JPG, PNG, WebP, MP4 o MOV. Las imágenes se convierten a JPG y se ajustan al tamaño de Instagram.'
+          </Panel>
+        )}
+        {step === 1 && (
+          <Panel
+            icon={Images}
+            title="Piezas"
+            action={
+              <KindBadge kind={draft.format} {...formats.find(({ value }) => value === draft.format)!} />
             }
-            accept={MEDIA_TYPES}
-            onFiles={(files) => void upload(files, addPiece)}
-          />
-          <CheckList checks={mediaChecks} />
-          {reel && (
-            <div className={css.cover}>
-              {draft.cover && (
+          >
+            <div className={css.form}>
+              {(piece || busy) && (
+                <div className={css.stage} data-reel={reel || undefined}>
+                  <PostPreview
+                    only
+                    username={username}
+                    caption=""
+                    format={draft.format}
+                    pieces={forPreview(draft.media)}
+                    cover={(draft.cover && pieceThumb(draft.cover)) ?? undefined}
+                    at={index}
+                    onAt={setAt}
+                    busy={busy}
+                  />
+                  {piece && (
+                    <div className={css.form}>
+                      <div>
+                        <strong className={css.file}>{piece.name}</strong>
+                        {draft.media.length > 1 && (
+                          <p className={css.muted}>
+                            Pieza {index + 1} de {draft.media.length}
+                          </p>
+                        )}
+                      </div>
+                      <div className={css.row}>
+                        <FileButton
+                          icon={RefreshCw}
+                          accept={type.accept}
+                          loading={pending.length > 0}
+                          onPick={(file) => void addPieces([{ file, path: file.name }], piece.id)}
+                        >
+                          {`Cambiar ${what}`}
+                        </FileButton>
+                        <Button
+                          icon={Trash2}
+                          disabled={pending.length > 0}
+                          onClick={() => change({ media: draft.media.filter(({ id }) => id !== piece.id) })}
+                        >
+                          Eliminar
+                        </Button>
+                        {draft.media.length > 1 && (
+                          <>
+                            <IconButton icon={ArrowLeft} label="Mover antes" disabled={index === 0} onClick={() => move(index, index - 1)} />
+                            <IconButton
+                              icon={ArrowRight}
+                              label="Mover después"
+                              disabled={index === draft.media.length - 1}
+                              onClick={() => move(index, index + 1)}
+                            />
+                          </>
+                        )}
+                      </div>
+                      {reel && (
+                        <div className={css.cover}>
+                          <div>
+                            <strong>Portada</strong>
+                            <p className={css.muted}>
+                              {draft.cover ? draft.cover.name : 'Opcional. Sin ella, Instagram usa un cuadro del video.'}
+                            </p>
+                          </div>
+                          <div className={css.row}>
+                            <FileButton
+                              icon={ImageUp}
+                              accept="image/jpeg,image/png,image/webp"
+                              loading={pending.length > 0}
+                              onPick={(file) => void upload([{ file, path: file.name }], (cover) => change({ cover }))}
+                            >
+                              {draft.cover ? 'Cambiar portada' : 'Elegir portada'}
+                            </FileButton>
+                            {draft.cover && (
+                              <Button icon={Trash2} onClick={() => change({ cover: null })}>
+                                Quitar
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      {piece.kind === 'imagen' && (
+                        <TextArea
+                          key={piece.id}
+                          label="Texto alternativo"
+                          hint="Describe la imagen para quien no puede verla."
+                          optional
+                          maxLength={1000}
+                          value={piece.alt}
+                          onChange={(event) =>
+                            change({
+                              media: draft.media.map((other) => (other.id === piece.id ? { ...other, alt: event.target.value } : other)),
+                            })
+                          }
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              {draft.media.length > 1 && (
                 <MediaStrip
-                  label="Portada"
-                  items={[{ id: draft.cover.id, name: draft.cover.name, src: pieceThumb(draft.cover) }]}
-                  onRemove={() => change({ cover: null })}
+                  label="Orden de las piezas"
+                  items={draft.media.map((item) => ({
+                    id: item.id,
+                    name: item.name,
+                    src: pieceThumb(item),
+                    video: item.kind === 'video',
+                  }))}
+                  current={index}
+                  onSelect={setAt}
+                  onMove={move}
                 />
               )}
-              <DropZone
-                compact
-                multiple={false}
-                title={draft.cover ? 'Cambia la portada' : 'Portada del reel, opcional'}
-                hint={draft.cover ? undefined : 'Sin ella, Instagram usa un cuadro del video.'}
-                accept="image/jpeg,image/png,image/webp"
-                onFiles={(files) => void upload(files, (cover) => change({ cover }))}
+              {listed.length > 0 && (
+                <MediaStrip
+                  label="Archivos por subir"
+                  items={listed}
+                  onRemove={(id) => setUploads((all) => all.filter((item) => item.id !== id))}
+                />
+              )}
+              {(single ? !piece && !busy : true) && (
+                <DropZone
+                  compact={draft.media.length > 0}
+                  multiple={!single}
+                  title={draft.media.length ? 'Añade más piezas' : type.empty}
+                  hint={draft.media.length ? undefined : type.hint}
+                  accept={type.accept}
+                  onFiles={(files) => void addPieces(files)}
+                />
+              )}
+              <CheckList checks={mediaChecks} />
+            </div>
+          </Panel>
+        )}
+        {step === 2 && (
+          <Panel
+            icon={AlignLeft}
+            title="Texto"
+            action={
+              <div className={css.row}>
+                {postId && (
+                  <IconButton icon={History} label="Versiones anteriores" size="sm" onClick={() => versions.show(true)} />
+                )}
+                {writer && (
+                  <Button size="sm" icon={Sparkles} onClick={() => writing.show(true)}>
+                    Ayuda de IA
+                  </Button>
+                )}
+              </div>
+            }
+          >
+            <div className={css.form}>
+              <TextArea
+                label="Texto de la publicación"
+                limit={MAX_CAPTION}
+                value={draft.caption}
+                onChange={(event) => change({ caption: event.target.value })}
+              />
+              {/* El contador ya avisa del largo. */}
+              <CheckList checks={checks.filter((check) => check.field === 'caption' && !check.message.startsWith('Al texto le sobran'))} />
+            </div>
+          </Panel>
+        )}
+        {step === 3 && (
+          <Panel icon={FolderTree} title="Organización">
+            <div className={css.form}>
+              <div className={css.pair}>
+                <TextField
+                  label="Título interno"
+                  hint="Para encontrarla aquí. No se publica."
+                  optional
+                  maxLength={120}
+                  value={draft.title}
+                  onChange={(event) => change({ title: event.target.value })}
+                />
+                <SelectField
+                  label="Campaña"
+                  value={draft.campaignId ?? NONE}
+                  onChange={(id) => change({ campaignId: id === NONE ? null : id })}
+                  options={[{ value: NONE, label: 'Sin campaña' }, ...campaigns.map(({ id, name }) => ({ value: id, label: name }))]}
+                />
+              </div>
+              <TextArea
+                label="Nota interna"
+                hint="Solo la ve el equipo."
+                optional
+                value={draft.note}
+                onChange={(event) => change({ note: event.target.value })}
               />
             </div>
-          )}
-          {draft.media.map((piece, index) =>
-            piece.kind === 'video' ? null : (
-              <TextField
-                key={piece.id}
-                label={draft.media.length > 1 ? `Texto alternativo de la pieza ${index + 1}` : 'Texto alternativo'}
-                hint={index === 0 ? 'Describe la imagen para quien no puede verla.' : undefined}
-                optional
-                maxLength={1000}
-                value={piece.alt}
-                onChange={(event) =>
-                  change({
-                    media: draft.media.map((other) => (other.id === piece.id ? { ...other, alt: event.target.value } : other)),
-                  })
-                }
-              />
-            ),
-          )}
-        </div>
-      </Panel>
-
-      <Panel
-        icon={AlignLeft}
-        title="Texto"
-        action={
-          <div className={css.row}>
-            {postId && (
-              <IconButton icon={History} label="Versiones anteriores" size="sm" onClick={() => versions.show(true)} />
-            )}
-            {writer && (
-              <Button size="sm" icon={Sparkles} onClick={() => writing.show(true)}>
-                Ayuda de IA
-              </Button>
-            )}
-          </div>
-        }
-      >
-        <div className={css.form}>
-          <TextArea
-            label="Texto de la publicación"
-            rows={9}
-            limit={MAX_CAPTION}
-            value={draft.caption}
-            onChange={(event) => change({ caption: event.target.value })}
-          />
-          {/* El contador ya avisa del largo. */}
-          <CheckList checks={checks.filter((check) => check.field === 'caption' && !check.message.startsWith('Al texto le sobran'))} />
-        </div>
-      </Panel>
-
-      <Panel icon={FolderTree} title="Organización">
-        <div className={css.form}>
-          <div className={css.pair}>
-            <TextField
-              label="Título interno"
-              hint="Para encontrarla aquí. No se publica."
-              optional
-              maxLength={120}
-              value={draft.title}
-              onChange={(event) => change({ title: event.target.value })}
-            />
-            <SelectField
-              label="Campaña"
-              value={draft.campaignId ?? NONE}
-              onChange={(id) => change({ campaignId: id === NONE ? null : id })}
-              options={[{ value: NONE, label: 'Sin campaña' }, ...campaigns.map(({ id, name }) => ({ value: id, label: name }))]}
-            />
-          </div>
-          <TextArea
-            label="Nota interna"
-            hint="Solo la ve el equipo."
-            optional
-            rows={2}
-            value={draft.note}
-            onChange={(event) => change({ note: event.target.value })}
-          />
-        </div>
-      </Panel>
+          </Panel>
+        )}
+      </Slide>
 
       <WriterModal
         key={`w${writing.key}`}
@@ -325,7 +464,6 @@ function WriterModal({
         <TextArea
           label="¿De qué trata?"
           hint={draft.caption.trim() ? 'Partirá del texto que ya escribiste.' : 'Una o dos frases con los datos que debe incluir.'}
-          rows={3}
           value={idea}
           onChange={(event) => setIdea(event.target.value)}
           error={form.of('idea') ?? form.general}
@@ -339,7 +477,6 @@ function WriterModal({
           <TextArea
             label="Propuesta"
             hint="Revisa los datos antes de usarla. Puedes cambiarla aquí."
-            rows={9}
             limit={MAX_CAPTION}
             value={proposal}
             onChange={(event) => setProposal(event.target.value)}

@@ -89,7 +89,6 @@ export function RowModal({
         <CheckList checks={row.issues} />
         <TextArea
           label="Texto de la publicación"
-          rows={6}
           limit={2200}
           value={values.caption}
           onChange={(event) => set({ caption: event.target.value })}
@@ -140,7 +139,7 @@ export function RowModal({
           value={values.alt}
           onChange={(event) => set({ alt: event.target.value })}
         />
-        <TextArea label="Nota interna" optional rows={2} value={values.note} onChange={(event) => set({ note: event.target.value })} />
+        <TextArea label="Nota interna" optional value={values.note} onChange={(event) => set({ note: event.target.value })} />
         {form.general && <Notice tone="danger" title={form.general} />}
       </form>
     </Modal>

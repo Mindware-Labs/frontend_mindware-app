@@ -1,0 +1,21 @@
+.slide {
+  min-width: 0;
+}
+
+/* No pasa de 1rem: cabe en el margen de una modal, sin sacar una barra de desplazamiento. */
+.slide[data-turn] {
+  --from: 1rem;
+
+  animation: turn var(--slow) var(--ease);
+}
+
+.slide[data-turn='-1'] {
+  --from: -1rem;
+}
+
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}

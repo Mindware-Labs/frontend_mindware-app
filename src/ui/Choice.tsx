@@ -2,8 +2,9 @@ import { Check, Minus, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import css from './Choice.module.css'
 import { cx } from './cx'
+import { kindClass, type Kind } from './Kind'
 
-type Option<T extends string> = { value: T; label: string; icon?: LucideIcon; detail?: string }
+type Option<T extends string> = { value: T; label: string; icon?: LucideIcon; detail?: string; kind?: Kind }
 
 type GroupProps<T extends string> = {
   label: string
@@ -104,20 +105,20 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
   )
 }
 
-/** Opciones que necesitan una explicación para elegir bien. */
-export function ChoiceCards<T extends string>({ label, options, value, onChange }: GroupProps<T>) {
+/** Opciones que necesitan una explicación para elegir bien. Con `tiles` van una al lado de otra, con el icono grande y el color de su `kind`. */
+export function ChoiceCards<T extends string>({ label, options, value, onChange, tiles }: GroupProps<T> & { tiles?: boolean }) {
   const name = useId()
   return (
-    <fieldset className={css.cards}>
+    <fieldset className={cx(css.cards, tiles && css.tiles)}>
       <legend>{label}</legend>
-      {options.map(({ value: option, label: text, detail, icon: Icon }) => (
-        <label key={option}>
+      {options.map(({ value: option, label: text, detail, icon: Icon, kind }) => (
+        <label key={option} className={kind && kindClass(kind)}>
           <input type="radio" name={name} checked={option === value} onChange={() => onChange(option)} />
           <span>
             <strong>{text}</strong>
             {detail && <small>{detail}</small>}
           </span>
-          {Icon && <Icon size={18} aria-hidden />}
+          {Icon && <Icon size={tiles ? 22 : 18} aria-hidden />}
         </label>
       ))}
     </fieldset>

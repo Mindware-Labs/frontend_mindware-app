@@ -111,9 +111,20 @@
   }
 }
 
+/* Con una línea mide lo mismo que los demás campos. Crece entero, sin barra de desplazamiento propia. */
 textarea.control {
-  padding-block: 0.5rem;
-  resize: vertical;
+  display: block;
+  field-sizing: content;
+  padding-block: 0.35rem;
+  resize: none;
+}
+
+/* Un navegador que no sabe hacerlo crecer lo deja con sitio y se estira a mano. */
+@supports not (field-sizing: content) {
+  textarea.control {
+    min-height: 6rem;
+    resize: vertical;
+  }
 }
 
 .note {

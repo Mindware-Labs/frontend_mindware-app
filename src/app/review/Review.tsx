@@ -285,7 +285,6 @@ function ReturnModal({
       <form id={form} className={posts.form} noValidate onSubmit={sending.submit}>
         <TextArea
           label="Qué hay que cambiar"
-          rows={4}
           value={body}
           onChange={(event) => setBody(event.target.value)}
           error={sending.of('body') ?? sending.general}

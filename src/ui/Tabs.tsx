@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { Slide } from './Slide'
 import css from './Tabs.module.css'
 
 export function Tabs<T extends string>({
@@ -81,9 +82,9 @@ export function Tabs<T extends string>({
         ))}
       </div>
       <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${value}`} className={css.panel}>
-        <div key={value} className={css.view} data-turn={shown.turn || undefined}>
+        <Slide view={value} turn={shown.turn}>
           {children}
-        </div>
+        </Slide>
       </div>
     </div>
   )

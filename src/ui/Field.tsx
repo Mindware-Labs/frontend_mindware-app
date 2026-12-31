@@ -142,6 +142,7 @@ export function CodeField({
 }
 
 /** Texto largo. Con `limit`, cuenta los caracteres y avisa si se pasa. */
+/** Texto largo. Empieza en una línea, como los demás campos, y crece con lo que se escribe. */
 export function TextArea({
   label,
   hint,
@@ -150,7 +151,7 @@ export function TextArea({
   limit,
   value,
   ...rest
-}: FieldProps & Omit<ComponentProps<'textarea'>, 'value'> & { value: string; limit?: number }) {
+}: FieldProps & Omit<ComponentProps<'textarea'>, 'value' | 'rows'> & { value: string; limit?: number }) {
   const over = limit !== undefined && value.length > limit
   const counter = limit !== undefined && (
     <span className={cx(css.counter, over && css.error)}>
@@ -160,7 +161,7 @@ export function TextArea({
   const excess = over ? `Quita ${value.length - limit} caracteres para poder guardar.` : undefined
   return (
     <Shell {...{ label, hint, optional, counter }} error={error ?? excess}>
-      {(control) => <textarea rows={4} {...rest} {...control} value={value} className={css.control} />}
+      {(control) => <textarea rows={1} {...rest} {...control} value={value} className={css.control} />}
     </Shell>
   )
 }

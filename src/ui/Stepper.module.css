@@ -1,0 +1,102 @@
+.stepper {
+  display: flex;
+  min-width: 0;
+}
+
+.stepper > li {
+  display: flex;
+  align-items: center;
+}
+
+.stepper > li + li {
+  flex: 1;
+}
+
+/* Trazo entre pasos: base gris y, encima, el tramo recorrido. */
+.stepper > li + li::before {
+  content: '';
+  flex: 1;
+  min-width: 0.75rem;
+  height: 2px;
+  margin-inline: var(--space-2);
+  border-radius: 1px;
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat var(--line);
+  background-size: 0 100%;
+  transition: background-size var(--slow) var(--ease);
+}
+
+.stepper > [data-reached]::before {
+  background-size: 100% 100%;
+}
+
+.stepper button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-sm);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-muted);
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--fast);
+}
+
+.stepper button:hover,
+.stepper [aria-current] {
+  color: var(--ink);
+}
+
+.stepper [aria-current] {
+  font-weight: 600;
+}
+
+.node {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  font-family: var(--font-heading);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  transition:
+    background-color var(--base),
+    border-color var(--base),
+    color var(--base);
+}
+
+[data-state='done'] > .node {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+[data-state='problem'] > .node {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+[aria-current] > .node {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-solid);
+}
+
+/* En el teléfono solo se nombra el paso en el que se está. */
+@media (max-width: 40rem) {
+  .stepper button:not([aria-current]) > .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

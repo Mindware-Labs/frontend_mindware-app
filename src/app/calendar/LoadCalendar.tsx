@@ -14,6 +14,7 @@ import {
   Notice,
   Panel,
   Skeleton,
+  Slide,
   Table,
   Tabs,
   Tags,
@@ -165,7 +166,7 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
         )
       }
     >
-      <div key={step} className={css.view} data-turn={turn || undefined}>
+      <Slide view={step} turn={turn}>
         {ready ? (
           <Review found={ready.found} remove={remove} onRemove={setRemove} />
         ) : converting ? (
@@ -215,7 +216,7 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
             </>
           </Tabs>
         )}
-      </div>
+      </Slide>
     </Modal>
   )
 }

@@ -41,7 +41,6 @@ export function Comments({ post, onChange }: { post: Post; onChange: (post: Post
         <form className={css.form} onSubmit={form.submit} noValidate>
           <TextArea
             label="Comentario nuevo"
-            rows={2}
             value={body}
             onChange={(event) => setBody(event.target.value)}
             error={form.of('body') ?? form.general}

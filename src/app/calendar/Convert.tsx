@@ -1,6 +1,6 @@
 import { Bot, PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Button, Notice, Panel } from '../../ui'
+import { Button, Notice, Panel, Slide } from '../../ui'
 import { cx } from '../../ui/cx'
 import css from './Calendar.module.css'
 import { calendarPrompt } from './calendarPrompt'
@@ -89,13 +89,13 @@ export function ConvertView({ copied, failed, shown, setShown }: ReturnType<type
         </ol>
       </div>
       {shown && (
-        <div className={css.view} data-turn={1}>
+        <Slide view="prompt" turn={1}>
           <Panel icon={Bot} title="Prompt">
             <div className={css.prompt} role="region" aria-label="Texto del prompt" tabIndex={0}>
               {calendarPrompt}
             </div>
           </Panel>
-        </div>
+        </Slide>
       )}
     </div>
   )

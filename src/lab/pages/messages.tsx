@@ -11,6 +11,8 @@ import {
   Panel,
   SelectField,
   Skeleton,
+  Slide,
+  Stepper,
   Steps,
   TimeField,
   today,
@@ -19,6 +21,29 @@ import {
 } from '../../ui'
 import type { LabPage } from '../page'
 import { Row, Specimen, Stack } from '../Specimen'
+
+const parts = ['Piezas', 'Texto', 'Organización']
+
+function Guided() {
+  const [{ step, turn }, setView] = useState({ step: 0, turn: 0 })
+  return (
+    <Specimen title="Formulario por pasos" note="Se puede ir a cualquiera. El contenido de cada paso es de ejemplo." plain>
+      <Stack>
+        <Stepper
+          label="Pasos de ejemplo"
+          steps={parts.map((title, index) => ({ title, state: index === 0 ? 'done' : index === 1 ? 'problem' : undefined }))}
+          current={step}
+          onChange={(to) => setView({ step: to, turn: Math.sign(to - step) })}
+        />
+        <Slide view={step} turn={turn}>
+          <Panel icon={Images} title={parts[step]!}>
+            Los campos de este paso.
+          </Panel>
+        </Slide>
+      </Stack>
+    </Specimen>
+  )
+}
 
 function Modals() {
   const toast = useToast()
@@ -280,6 +305,19 @@ export const messages: LabPage[] = [
     ],
     avoid: ['Pasos inventados para entretener.', 'Porcentajes que no se pueden medir.'],
     code: `<Steps\n  label="Progreso"\n  steps={[\n    { title: 'Revisar la pieza',\n      state: 'done',\n      meta: '0.2 s' },\n    { title: 'Publicar',\n      state: 'active' },\n  ]}\n/>`,
+  },
+  {
+    id: 'pasos',
+    name: 'Formulario por pasos',
+    intro: 'Divide un formulario largo sin obligar a llenarlo en orden.',
+    Demo: Guided,
+    rules: [
+      'Tres o cuatro pasos con nombre corto.',
+      'Un paso con algo que corregir se marca después de visitarlo.',
+      'La acción final solo sale en el último paso.',
+    ],
+    avoid: ['Pasos para un formulario que cabe entero.'],
+    code: `<Stepper\n  label="Pasos de la publicación"\n  steps={[{ title: 'Piezas', state: 'done' }, { title: 'Texto' }]}\n  current={paso}\n  onChange={ir}\n/>`,
   },
   {
     id: 'vacio',

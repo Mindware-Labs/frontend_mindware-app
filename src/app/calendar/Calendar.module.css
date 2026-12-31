@@ -211,28 +211,6 @@
   flex: 1 1 14rem;
 }
 
-/* Al pasar a otra vista de la ventana o volver, lo nuevo entra por su lado. No pasa de 1rem: cabe en el margen. */
-.view {
-  min-width: 0;
-}
-
-.view[data-turn] {
-  --from: 1rem;
-
-  animation: turn var(--slow) var(--ease);
-}
-
-.view[data-turn='-1'] {
-  --from: -1rem;
-}
-
-@keyframes turn {
-  from {
-    opacity: 0;
-    transform: translateX(var(--from));
-  }
-}
-
 /* El prompt se despliega a la derecha. Solo él se desplaza: los pasos y el pie no se mueven. */
 .convert {
   /* Alto común de los pasos y del panel del prompt. */

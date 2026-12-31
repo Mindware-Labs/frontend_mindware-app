@@ -21,11 +21,16 @@ export function MediaStrip({
   items,
   onMove,
   onRemove,
+  current,
+  onSelect,
 }: {
   label: string
   items: StripItem[]
   onMove?: (from: number, to: number) => void
   onRemove?: (id: string) => void
+  /** Con `onSelect` quedan solo las miniaturas: se elige una y sus acciones van fuera. */
+  current?: number
+  onSelect?: (index: number) => void
 }) {
   const [dragged, setDragged] = useState<number>()
   const [over, setOver] = useState<number>()
@@ -35,7 +40,7 @@ export function MediaStrip({
   }
   const canMove = onMove !== undefined && items.length > 1
   return (
-    <ol className={css.strip} aria-label={label}>
+    <ol className={cx(css.strip, onSelect && css.thumbs)} aria-label={label}>
       {items.map(({ id, name, src, video, progress, error }, index) => (
         <li
           key={id}
@@ -58,44 +63,57 @@ export function MediaStrip({
           }}
           onDragEnd={stop}
         >
-          <Thumb src={src} video={video} size="lg" />
-          <div className={css.text}>
-            <strong>
-              {items.length > 1 && `${index + 1}. `}
-              {name}
-            </strong>
-            {progress !== undefined && !error && (
-              <span role="status">
-                <Spinner /> {progress < 1 ? `Subiendo ${Math.round(progress * 100)} %` : 'Preparando'}
-              </span>
-            )}
-            {error && (
-              <span className={css.error} role="alert">
-                <CircleAlert size={14} aria-hidden /> {error}
-              </span>
-            )}
-          </div>
-          <div className={css.actions}>
-            {canMove && progress === undefined && (
-              <>
-                <IconButton
-                  size="sm"
-                  icon={ArrowLeft}
-                  label={`Mover ${name} antes`}
-                  disabled={index === 0}
-                  onClick={() => onMove(index, index - 1)}
-                />
-                <IconButton
-                  size="sm"
-                  icon={ArrowRight}
-                  label={`Mover ${name} después`}
-                  disabled={index === items.length - 1}
-                  onClick={() => onMove(index, index + 1)}
-                />
-              </>
-            )}
-            {onRemove && <IconButton size="sm" icon={X} label={`Quitar ${name}`} onClick={() => onRemove(id)} />}
-          </div>
+          {onSelect ? (
+            <button
+              type="button"
+              aria-label={`Pieza ${index + 1}: ${name}`}
+              aria-current={index === current || undefined}
+              onClick={() => onSelect(index)}
+            >
+              <Thumb src={src} video={video} size="lg" />
+            </button>
+          ) : (
+            <>
+              <Thumb src={src} video={video} size="lg" />
+              <div className={css.text}>
+                <strong>
+                  {items.length > 1 && `${index + 1}. `}
+                  {name}
+                </strong>
+                {progress !== undefined && !error && (
+                  <span role="status">
+                    <Spinner /> {progress < 1 ? `Subiendo ${Math.round(progress * 100)} %` : 'Preparando'}
+                  </span>
+                )}
+                {error && (
+                  <span className={css.error} role="alert">
+                    <CircleAlert size={14} aria-hidden /> {error}
+                  </span>
+                )}
+              </div>
+              <div className={css.actions}>
+                {canMove && progress === undefined && (
+                  <>
+                    <IconButton
+                      size="sm"
+                      icon={ArrowLeft}
+                      label={`Mover ${name} antes`}
+                      disabled={index === 0}
+                      onClick={() => onMove(index, index - 1)}
+                    />
+                    <IconButton
+                      size="sm"
+                      icon={ArrowRight}
+                      label={`Mover ${name} después`}
+                      disabled={index === items.length - 1}
+                      onClick={() => onMove(index, index + 1)}
+                    />
+                  </>
+                )}
+                {onRemove && <IconButton size="sm" icon={X} label={`Quitar ${name}`} onClick={() => onRemove(id)} />}
+              </div>
+            </>
+          )}
         </li>
       ))}
     </ol>

@@ -1,6 +1,6 @@
-import { Check, CircleAlert, LoaderCircle, Send } from 'lucide-react'
-import { useState } from 'react'
-import { Button, ConfirmModal, Modal, Notice, PostPreview, useToast } from '../../ui'
+import { ArrowLeft, ArrowRight, Check, CircleAlert, LoaderCircle, PanelRightClose, PanelRightOpen, Send } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Button, ConfirmModal, Modal, Notice, PostPreview, Slide, Stepper, useToast, type FormStep } from '../../ui'
 import { api, ApiError } from '../api'
 import type { Planned } from '../calendar/planned'
 import { momentAt, showSlot } from '../dates'
@@ -9,7 +9,7 @@ import { LoadError } from '../LoadError'
 import { usePulse } from '../pulse'
 import { useAction } from '../useAction'
 import { forPreview, pieceThumb, type Format, type Outcome, type Post } from './post'
-import { PostForm } from './PostForm'
+import { CheckList, PostForm, postSteps, stepOf } from './PostForm'
 import css from './Posts.module.css'
 import { draftOf, useDraft, type Draft, type Saving } from './useDraft'
 
@@ -102,6 +102,26 @@ function Editor({
   const [asking, setAsking] = useState<'upload' | 'unsaved'>()
   const { draft, change, flush, drop, state, problem } = useDraft(start ? draftOf(start) : initial.draft, post, setPost, initial.at, planned?.id)
 
+  const [{ step, turn }, setView] = useState({ step: start ? 1 : 0, turn: 0 })
+  // Un paso sin visitar no se marca con error: en una nueva, todavía no ha tocado llenarlo.
+  const [visited, setVisited] = useState(() => new Set(start ? postSteps.keys() : [0]))
+  const [preview, setPreview] = useState(false)
+  const arrived = useRef(0)
+  const go = (to: number) => {
+    if (to === step) return
+    arrived.current = Date.now()
+    setVisited((all) => new Set(all).add(to))
+    setView({ step: to, turn: Math.sign(to - step) })
+  }
+  const last = step === postSteps.length - 1
+  const blocking = (post?.checks ?? []).filter(({ blocks }) => blocks)
+  const filled = [true, draft.media.length > 0, draft.caption.trim() !== '', !!(draft.title.trim() || draft.campaignId || draft.note.trim())]
+  const steps = postSteps.map((title, index): FormStep => ({
+    title,
+    state:
+      visited.has(index) && blocking.some((check) => stepOf(check) === index) ? 'problem' : filled[index] ? 'done' : undefined,
+  }))
+
   const touched = state !== 'saved' || post !== start
   const isDraft = !post || post.status === 'borrador'
   const when = post ? post.scheduledAt : initial.at
@@ -125,7 +145,12 @@ function Editor({
       const [outcome] = await api<Outcome[]>('POST', '/posts/submit', { ids: [saved.id] })
       if (!outcome!.ok) {
         toast({ tone: 'danger', title: outcome!.message! })
-        return setPost(await api<Post>('GET', `/posts/${saved.id}`))
+        const fresh = await api<Post>('GET', `/posts/${saved.id}`)
+        setPost(fresh)
+        // Lleva a lo primero que hay que corregir.
+        const wrong = fresh.checks.filter(({ blocks }) => blocks).map(stepOf)
+        if (wrong.length) go(Math.min(...wrong))
+        return
       }
       toast({ title: 'Enviada a revisión', detail: 'Avisamos al resto del equipo.' })
       onClose()
@@ -136,7 +161,8 @@ function Editor({
     <>
       <Modal
         eyebrow="Publicaciones"
-        size="xl"
+        size={preview ? 'xl' : 'ml2'}
+        stage={`${step} ${preview} ${step === 1 && (draft.media.length > 0 || (uploading && draft.format !== 'carrusel'))}`}
         open={open}
         onClose={leave}
         busy={running !== undefined}
@@ -153,13 +179,24 @@ function Editor({
             >
               Guardar y cerrar
             </Button>
-            {isDraft && (
+            {step > 0 && (
+              <Button icon={ArrowLeft} onClick={() => go(step - 1)}>
+                Atrás
+              </Button>
+            )}
+            {!last && (
+              <Button variant={isDraft ? 'primary' : 'secondary'} icon={ArrowRight} onClick={() => go(step + 1)}>
+                Siguiente
+              </Button>
+            )}
+            {last && isDraft && (
               <Button
                 variant="primary"
                 icon={Send}
                 loading={running === 'submit'}
                 disabled={running !== undefined || uploading || (!post && !touched)}
-                onClick={() => void send()}
+                // Un doble clic en «Siguiente» no debe enviarla.
+                onClick={() => Date.now() - arrived.current > 500 && void send()}
               >
                 Enviar a revisión
               </Button>
@@ -198,19 +235,40 @@ function Editor({
             Si cambias el texto o las piezas, vuelve a borrador y habrá que aprobarla otra vez.
           </Notice>
         )}
-        <div className={css.editor}>
+        <div className={css.guided} data-open={preview || undefined}>
           <div className={css.column}>
-            <PostForm draft={draft} change={change} checks={post?.checks ?? []} postId={post?.id} onUploading={setUploading} />
+            <div className={css.steps}>
+              <Stepper label="Pasos de la publicación" steps={steps} current={step} onChange={go} />
+              <Button
+                size="sm"
+                icon={preview ? PanelRightClose : PanelRightOpen}
+                aria-expanded={preview}
+                onClick={() => setPreview(!preview)}
+              >
+                {preview ? 'Ocultar vista previa' : 'Vista previa'}
+              </Button>
+            </div>
+            {last && isDraft && blocking.length > 0 && (
+              <div>
+                <p>Antes de enviarla a revisión falta:</p>
+                <CheckList checks={blocking} />
+              </div>
+            )}
+            <PostForm step={step} turn={turn} draft={draft} change={change} checks={post?.checks ?? []} postId={post?.id} onUploading={setUploading} />
           </div>
-          <aside className={css.inside} aria-label="Vista previa">
-            <PostPreview
-              username={pulse.username}
-              caption={draft.caption}
-              format={draft.format}
-              pieces={forPreview(draft.media)}
-              cover={(draft.cover && pieceThumb(draft.cover)) ?? undefined}
-            />
-          </aside>
+          {preview && (
+            <aside className={css.inside} aria-label="Vista previa">
+              <Slide view="preview" turn={1}>
+                <PostPreview
+                  username={pulse.username}
+                  caption={draft.caption}
+                  format={draft.format}
+                  pieces={forPreview(draft.media)}
+                  cover={(draft.cover && pieceThumb(draft.cover)) ?? undefined}
+                />
+              </Slide>
+            </aside>
+          )}
         </div>
       </Modal>
       <ConfirmModal

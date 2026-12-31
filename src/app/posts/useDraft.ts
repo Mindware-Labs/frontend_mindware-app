@@ -93,11 +93,13 @@ export function useDraft(
   }, [scheduledAt, plannedId])
 
   const change = useCallback(
-    (part: Partial<Draft>) => {
+    (part: Partial<Draft>, save = true) => {
       // Una subida puede terminar después de cerrar.
       if (closed.current) return
       const work = now.current
       work.draft = { ...work.draft, ...part }
+      // Elegir el tipo no basta para crear un borrador: se guardará con lo primero que se añada.
+      if (!save && !work.post && !work.dirty && !work.saving) return setDraft(work.draft)
       work.dirty = true
       setDraft(work.draft)
       setState('pending')

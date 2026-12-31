@@ -86,21 +86,3 @@
 .panel {
   padding-top: var(--space-3);
 }
-
-/* El contenido entra por el lado de la pestaña elegida. No pasa de 1rem: cabe en el margen de una modal. */
-.view[data-turn] {
-  --from: 1rem;
-
-  animation: turn var(--slow) var(--ease);
-}
-
-.view[data-turn='-1'] {
-  --from: -1rem;
-}
-
-@keyframes turn {
-  from {
-    opacity: 0;
-    transform: translateX(var(--from));
-  }
-}

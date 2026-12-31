@@ -1,5 +1,6 @@
 import { Bookmark, ChevronLeft, ChevronRight, Heart, Image, MessageCircle, Send } from 'lucide-react'
 import { useState } from 'react'
+import { Spinner } from './Button'
 import { cx } from './cx'
 import css from './PostPreview.module.css'
 
@@ -15,6 +16,10 @@ export function PostPreview({
   format,
   pieces,
   cover,
+  at: chosen,
+  onAt,
+  only = false,
+  busy,
 }: {
   username: string
   caption: string
@@ -22,8 +27,17 @@ export function PostPreview({
   pieces: PreviewPiece[]
   /** Portada de un reel. */
   cover?: string
+  /** Pieza que se ve, si la lleva la pantalla. */
+  at?: number
+  onAt?: (index: number) => void
+  /** Solo la cuenta y las piezas, para editarlas: sin iconos ni texto. */
+  only?: boolean
+  /** Lo que está pasando con la pieza, como «Subiendo 40 %». Se ve encima. */
+  busy?: string
 }) {
-  const [at, setAt] = useState(0)
+  const [own, setOwn] = useState(0)
+  const at = chosen ?? own
+  const setAt = onAt ?? setOwn
   const [open, setOpen] = useState(false)
   const index = Math.min(at, Math.max(pieces.length - 1, 0))
   const piece = pieces[index]
@@ -36,7 +50,7 @@ export function PostPreview({
   const folded = !open && short.length < text.length
 
   return (
-    <article className={cx(css.preview, format === 'reel' && css.reel)} aria-label="Vista previa en Instagram">
+    <article className={cx(css.preview, format === 'reel' && css.reel)} aria-label={only ? 'Piezas, como se verán en Instagram' : 'Vista previa en Instagram'}>
       <header>
         <img src="/mindware.png" alt="" width={28} height={28} />
         <strong>{username}</strong>
@@ -69,27 +83,36 @@ export function PostPreview({
             )}
           </>
         )}
-      </div>
-      <div className={css.icons} aria-hidden>
-        <Heart size={21} />
-        <MessageCircle size={21} />
-        <Send size={21} />
-        <Bookmark size={21} />
-      </div>
-      <p className={css.caption}>
-        {text ? (
-          <>
-            <strong>{username}</strong> {folded ? `${short}… ` : text}
-            {folded && (
-              <button type="button" onClick={() => setOpen(true)}>
-                más
-              </button>
-            )}
-          </>
-        ) : (
-          <span>Sin texto</span>
+        {busy && (
+          <span className={css.busy} role="status">
+            <Spinner /> {busy}
+          </span>
         )}
-      </p>
+      </div>
+      {!only && (
+        <>
+          <div className={css.icons} aria-hidden>
+            <Heart size={21} />
+            <MessageCircle size={21} />
+            <Send size={21} />
+            <Bookmark size={21} />
+          </div>
+          <p className={css.caption}>
+            {text ? (
+              <>
+                <strong>{username}</strong> {folded ? `${short}… ` : text}
+                {folded && (
+                  <button type="button" onClick={() => setOpen(true)}>
+                    más
+                  </button>
+                )}
+              </>
+            ) : (
+              <span>Sin texto</span>
+            )}
+          </p>
+        </>
+      )}
     </article>
   )
 }

@@ -111,7 +111,7 @@ function Fields({ id, source, open, onClose }: Window & { id?: string; source?: 
           <Panel icon={Megaphone} title="Lo principal">
             <div className={css.form}>
               <TextField label="Nombre" maxLength={80} {...text('name')} />
-              <TextArea label="Objetivo" hint="Qué quieres lograr con ella." rows={2} {...text('goal')} />
+              <TextArea label="Objetivo" hint="Qué quieres lograr con ella." {...text('goal')} />
               <div className={css.pair}>
                 <DateField label="Empieza" value={values.startsOn} onChange={(startsOn) => set({ startsOn })} error={form.of('startsOn')} />
                 <DateField
@@ -137,8 +137,8 @@ function Fields({ id, source, open, onClose }: Window & { id?: string; source?: 
                 <TextField label="Meta de publicaciones" optional type="number" min={1} max={1000} {...text('target')} />
               </div>
               <TextField label="Enlace" optional type="url" placeholder="https://" {...text('link')} />
-              <TextArea label="Mensaje principal" optional rows={2} {...text('message')} />
-              <TextArea label="Notas" optional rows={3} {...text('notes')} />
+              <TextArea label="Mensaje principal" optional {...text('message')} />
+              <TextArea label="Notas" optional {...text('notes')} />
             </div>
           </Panel>
         </form>

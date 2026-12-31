@@ -23,6 +23,7 @@ const picture = '/mindware.png'
 
 function Pieces() {
   const toast = useToast()
+  const [chosen, setChosen] = useState(0)
   const [items, setItems] = useState<StripItem[]>([
     { id: 'a', name: 'portada.png', src: picture },
     { id: 'b', name: 'detalle.png', src: picture },
@@ -54,6 +55,9 @@ function Pieces() {
           onMove={move}
           onRemove={(id) => setItems((all) => all.filter((item) => item.id !== id))}
         />
+      </Specimen>
+      <Specimen title="Solo miniaturas" note="Con `onSelect`: se elige una y sus acciones van junto a la pieza en grande.">
+        <MediaStrip label="Miniaturas de ejemplo" items={items.slice(0, 2)} current={chosen} onSelect={setChosen} onMove={move} />
       </Specimen>
       <Specimen title="Miniatura">
         <Row>
