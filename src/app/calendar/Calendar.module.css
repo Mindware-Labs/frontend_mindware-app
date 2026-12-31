@@ -211,18 +211,80 @@
   flex: 1 1 14rem;
 }
 
-/* El prompt entero, sin otra barra de desplazamiento dentro de la ventana. */
+/* Al pasar a otra vista de la ventana o volver, lo nuevo entra por su lado. No pasa de 1rem: cabe en el margen. */
+.view {
+  min-width: 0;
+}
+
+.view[data-turn] {
+  --from: 1rem;
+
+  animation: turn var(--slow) var(--ease);
+}
+
+.view[data-turn='-1'] {
+  --from: -1rem;
+}
+
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+/* El prompt se despliega a la derecha. Solo él se desplaza: los pasos y el pie no se mueven. */
+.convert {
+  /* Alto común de los pasos y del panel del prompt. */
+  --tall: min(27rem, 100dvh - 20rem);
+
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+
 .prompt {
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--canvas);
   color: var(--ink-soft);
   font-size: var(--text-sm);
   line-height: 1.6;
   white-space: pre-line;
   overflow-wrap: anywhere;
-  user-select: text;
+}
+
+.tall ul {
+  margin-top: var(--space-1);
+  padding-left: 1.125rem;
+  color: var(--ink-soft);
+  list-style: disc;
+}
+
+.tall ul > li::marker {
+  color: var(--accent);
+}
+
+@media (min-width: 60rem) {
+  /* Los tres pasos se reparten ese alto, esté o no abierto el prompt: al abrirlo no se mueven. */
+  .tall {
+    grid-auto-rows: 1fr;
+    min-height: var(--tall);
+  }
+
+  .convert[data-open] {
+    grid-template-columns: minmax(0, 1fr) 29rem;
+  }
+
+  .prompt {
+    /* Menos la cabecera, los márgenes y el borde del panel. */
+    height: calc(var(--tall) - 4.875rem);
+    overflow-y: auto;
+  }
+}
+
+/* Los pasos conservan su ancho mientras la ventana crece: es el de una modal `ml` sin sus márgenes. */
+@media (min-width: 74rem) {
+  .convert[data-open] {
+    grid-template-columns: 36.875rem minmax(28rem, 1fr);
+  }
 }
 
 /* Una hoja del Excel, con sus columnas. */

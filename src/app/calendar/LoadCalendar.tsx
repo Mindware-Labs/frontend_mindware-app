@@ -1,4 +1,4 @@
-import { CalendarDays, CircleAlert, CircleCheck, Download, Equal, PencilLine, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Check, CircleAlert, CircleCheck, Copy, Download, Equal, PencilLine, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
@@ -27,7 +27,7 @@ import { LoadError } from '../LoadError'
 import { useAction } from '../useAction'
 import css from './Calendar.module.css'
 import { CalendarGuide, TEMPLATE } from './CalendarGuide'
-import { ConvertModal } from './ConvertModal'
+import { ConvertView, useConvert } from './Convert'
 import { type Compared, type Comparison, type Loaded } from './planned'
 import { BriefModal, FormatBadge } from './PlannedModal'
 
@@ -53,6 +53,9 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
   const [part, setPart] = useState<Part>('cargar')
   const loaded = useLoad(() => api<Loaded[]>('GET', '/calendars'))
   const [converting, setConverting] = useState(false)
+  const convert = useConvert()
+  // Hacia dónde se fue la última vez, para que lo nuevo entre por ese lado.
+  const [turn, setTurn] = useState(0)
   const [ready, setReady] = useState<Ready>()
   const [problem, setProblem] = useState<string>()
   const [remove, setRemove] = useState(false)
@@ -70,6 +73,7 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
         const file = new Blob([bytes])
         const found = await api<Comparison>('POST', '/calendars/preview', file)
         setRemove(false)
+        setTurn(1)
         setReady({ name: picked.file.name, file, found })
       } catch (failure) {
         if (!(failure instanceof ApiError)) throw failure
@@ -101,29 +105,45 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
     })
 
   const good = ready?.found.rows.filter(({ state }) => state !== 'error').length ?? 0
+  const goConvert = (go: boolean) => {
+    setTurn(go ? 1 : -1)
+    setConverting(go)
+    convert.setShown(false)
+  }
+  const step = ready ? 'revisar' : converting ? 'convertir' : 'partes'
   return (
     <Modal
       eyebrow="Calendario"
-      size={ready ? 'xl' : sizes[part]}
-      stage={ready ? 'revisar' : part}
+      size={ready || (converting && convert.shown) ? 'xl' : converting ? 'ml' : sizes[part]}
+      stage={`${step} ${step === 'partes' ? part : convert.shown}`}
       open={open}
       onClose={onClose}
       busy={running === 'save'}
       footnote={
         !ready && (
-          <Button icon={Sparkles} onClick={() => setConverting(true)}>
-            Convertir con IA
+          <Button icon={converting ? ArrowLeft : Sparkles} onClick={() => goConvert(!converting)}>
+            {converting ? 'Volver' : 'Convertir con IA'}
           </Button>
         )
       }
-      title={ready ? (ready.found.calendar ? `Actualizar ${ready.found.calendar.name.toLowerCase()}` : ready.found.name) : 'Calendarios desde Excel'}
+      title={ready ? (ready.found.calendar ? `Actualizar ${ready.found.calendar.name.toLowerCase()}` : ready.found.name) : converting ? 'Convertir con IA' : 'Calendarios desde Excel'}
       description={
-        ready ? `${ready.name}. Todavía no se ha guardado nada.` : 'Sube el Excel con lo que piensas publicar y su concepto. Nada de esto sale en Instagram.'
+        ready
+          ? `${ready.name}. Todavía no se ha guardado nada.`
+          : converting
+            ? 'Pasa a la plantilla un calendario que ya tienes en otro formato.'
+            : 'Sube el Excel con lo que piensas publicar y su concepto. Nada de esto sale en Instagram.'
       }
       footer={
         ready ? (
           <>
-            <Button disabled={running !== undefined} onClick={() => setReady(undefined)}>
+            <Button
+              disabled={running !== undefined}
+              onClick={() => {
+                setTurn(-1)
+                setReady(undefined)
+              }}
+            >
               Elegir otro archivo
             </Button>
             <Button variant="primary" icon={CircleCheck} loading={running === 'save'} onClick={() => void save(ready)}>
@@ -133,61 +153,69 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
         ) : (
           <>
             <Button onClick={onClose}>Cerrar</Button>
-            <ButtonLink to={TEMPLATE} external variant="primary" icon={Download}>
+            <ButtonLink to={TEMPLATE} external variant={converting ? 'secondary' : 'primary'} icon={Download}>
               Descargar plantilla
             </ButtonLink>
+            {converting && (
+              <Button variant="primary" icon={convert.copied ? Check : Copy} onClick={() => void convert.copy()}>
+                {convert.copied ? 'Prompt copiado' : 'Copiar prompt'}
+              </Button>
+            )}
           </>
         )
       }
     >
-      {ready ? (
-        <Review found={ready.found} remove={remove} onRemove={setRemove} />
-      ) : (
-        <Tabs<Part>
-          full
-          label="Calendarios desde Excel"
-          value={part}
-          onChange={setPart}
-          tabs={[
-            { value: 'cargar', label: 'Cargar' },
-            { value: 'cargados', label: 'Cargados', count: loaded.data?.length },
-            { value: 'formato', label: 'Formato' },
-          ]}
-        >
-          <>
-            {part === 'cargar' && (
-              <div className={css.form}>
-                {problem && (
-                  <Notice tone="danger" title={problem}>
-                    No se cargó nada. Corrígelo y vuelve a subirlo.
+      <div key={step} className={css.view} data-turn={turn || undefined}>
+        {ready ? (
+          <Review found={ready.found} remove={remove} onRemove={setRemove} />
+        ) : converting ? (
+          <ConvertView {...convert} />
+        ) : (
+          <Tabs<Part>
+            full
+            label="Calendarios desde Excel"
+            value={part}
+            onChange={setPart}
+            tabs={[
+              { value: 'cargar', label: 'Cargar' },
+              { value: 'cargados', label: 'Cargados', count: loaded.data?.length },
+              { value: 'formato', label: 'Formato' },
+            ]}
+          >
+            <>
+              {part === 'cargar' && (
+                <div className={css.form}>
+                  {problem && (
+                    <Notice tone="danger" title={problem}>
+                      No se cargó nada. Corrígelo y vuelve a subirlo.
+                    </Notice>
+                  )}
+                  <DropZone
+                    title={running === 'read' ? 'Leyendo el Excel' : 'Suelta aquí el Excel del calendario'}
+                    hint="Si ese mes ya está cargado, verás qué cambia y se actualiza."
+                    accept=".xlsx"
+                    multiple={false}
+                    disabled={running !== undefined}
+                    onFiles={(files) => void read(files)}
+                  />
+                  <Notice
+                    title="El Excel lleva un formato"
+                    action={
+                      <Button size="sm" onClick={() => setPart('formato')}>
+                        Ver el formato
+                      </Button>
+                    }
+                  >
+                    Usa la plantilla y mira qué va en cada columna antes de subirlo.
                   </Notice>
-                )}
-                <DropZone
-                  title={running === 'read' ? 'Leyendo el Excel' : 'Suelta aquí el Excel del calendario'}
-                  hint="Si ese mes ya está cargado, verás qué cambia y se actualiza."
-                  accept=".xlsx"
-                  multiple={false}
-                  disabled={running !== undefined}
-                  onFiles={(files) => void read(files)}
-                />
-                <Notice
-                  title="El Excel lleva un formato"
-                  action={
-                    <Button size="sm" onClick={() => setPart('formato')}>
-                      Ver el formato
-                    </Button>
-                  }
-                >
-                  Usa la plantilla y mira qué va en cada columna antes de subirlo.
-                </Notice>
-              </div>
-            )}
-            {part === 'cargados' && <LoadedCalendars {...loaded} />}
-            {part === 'formato' && <CalendarGuide />}
-          </>
-        </Tabs>
-      )}
-      <ConvertModal open={converting} onClose={() => setConverting(false)} />
+                </div>
+              )}
+              {part === 'cargados' && <LoadedCalendars {...loaded} />}
+              {part === 'formato' && <CalendarGuide />}
+            </>
+          </Tabs>
+        )}
+      </div>
     </Modal>
   )
 }
