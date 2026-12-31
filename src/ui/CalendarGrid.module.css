@@ -11,6 +11,43 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(7.25rem, 1fr));
   min-width: 52rem;
+  /* Al entrar desplazados, los días no hacen salir la barra de desplazamiento. */
+  overflow-x: clip;
+}
+
+.days {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+/* Los días entran por el lado hacia el que se avanza; los nombres de la semana se quedan. */
+.days[data-turn] {
+  --from: 2rem;
+
+  animation: turn var(--slow) var(--ease);
+}
+
+.days[data-turn='-1'] {
+  --from: -2rem;
+}
+
+/* Lo de cada día llega un poco después que el mes: aparece sin saltar. */
+.days[data-turn] .item {
+  animation: appear var(--base) var(--ease-out);
+}
+
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .name {
@@ -37,7 +74,7 @@
   transition: background-color var(--fast);
 }
 
-[data-tall] > .day {
+[data-tall] .day {
   min-height: 22rem;
 }
 

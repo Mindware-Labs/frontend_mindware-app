@@ -208,6 +208,7 @@ export const content: LabPage[] = [
       'El formato tiñe la tarjeta con `kind`: imagen azul, carrusel morado, reel rosa e historia turquesa.',
       'El nombre de un feriado va junto al número del día.',
       'Todo lo que se arrastra también se puede mover desde su detalle.',
+      'Al pasar de mes o de semana, los días entran por el lado hacia el que se avanza.',
     ],
     avoid: ['Mostrar el texto completo de la publicación en la celda.'],
     code: `<CalendarGrid\n  caption="Enero de 2027"\n  days={dias}\n  today={hoy}\n  onMove={mover}\n  renderDay={(dia) => <CalendarItem … />}\n/>`,

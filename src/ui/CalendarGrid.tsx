@@ -38,11 +38,16 @@ export function CalendarGrid({
 }) {
   const [over, setOver] = useState<string>()
   const scroll = useRef<HTMLDivElement>(null)
+  // `turn` indica hacia dónde se avanzó, para que los días entren por ese lado. Entre mes y semana no hay lado.
+  const first = days[0] ?? ''
+  const [shown, setShown] = useState({ first, tall, turn: 0 })
+  if (shown.first !== first || shown.tall !== tall)
+    setShown({ first, tall, turn: shown.tall === tall ? Math.sign(first.localeCompare(shown.first)) : 0 })
   // Si no cabe entero, se empieza por hoy.
   useEffect(() => {
     const cell = scroll.current?.querySelector<HTMLElement>('[aria-current]')
     if (cell) scroll.current!.scrollLeft = cell.offsetLeft
-  }, [days[0]])
+  }, [first])
   return (
     <div ref={scroll} className={css.scroll} role="region" aria-label={caption} tabIndex={0}>
       <div className={css.grid} data-tall={tall || undefined}>
@@ -51,46 +56,48 @@ export function CalendarGrid({
             {name.slice(0, 3)}
           </div>
         ))}
-        {days.map((day) => {
-          const past = day < today
-          return (
-            <section
-              key={day}
-              aria-label={label.format(new Date(`${day}T00:00:00Z`))}
-              aria-current={day === today ? 'date' : undefined}
-              className={cx(
-                css.day,
-                month !== undefined && !day.startsWith(month) && css.outside,
-                day === today && css.today,
-                over === day && css.over,
-              )}
-              onDragOver={(event) => {
-                if (!onMove || past || !event.dataTransfer.types.includes(DRAG)) return
-                event.preventDefault()
-                setOver(day)
-              }}
-              onDragLeave={(event) => !event.currentTarget.contains(event.relatedTarget as Node) && setOver(undefined)}
-              onDrop={(event) => {
-                const id = event.dataTransfer.getData(DRAG)
-                setOver(undefined)
-                if (!id) return
-                event.preventDefault()
-                onMove?.(id, day)
-              }}
-            >
-              <header>
-                <span>{Number(day.slice(8))}</span>
-                {labels?.[day] && <small title={labels[day]}>{labels[day]}</small>}
-                {onAdd && !past && (
-                  <button type="button" aria-label={`Crear publicación el ${label.format(new Date(`${day}T00:00:00Z`))}`} onClick={() => onAdd(day)}>
-                    <Plus size={14} aria-hidden />
-                  </button>
+        <div key={first} className={css.days} data-turn={shown.turn || undefined}>
+          {days.map((day) => {
+            const past = day < today
+            return (
+              <section
+                key={day}
+                aria-label={label.format(new Date(`${day}T00:00:00Z`))}
+                aria-current={day === today ? 'date' : undefined}
+                className={cx(
+                  css.day,
+                  month !== undefined && !day.startsWith(month) && css.outside,
+                  day === today && css.today,
+                  over === day && css.over,
                 )}
-              </header>
-              {renderDay(day)}
-            </section>
-          )
-        })}
+                onDragOver={(event) => {
+                  if (!onMove || past || !event.dataTransfer.types.includes(DRAG)) return
+                  event.preventDefault()
+                  setOver(day)
+                }}
+                onDragLeave={(event) => !event.currentTarget.contains(event.relatedTarget as Node) && setOver(undefined)}
+                onDrop={(event) => {
+                  const id = event.dataTransfer.getData(DRAG)
+                  setOver(undefined)
+                  if (!id) return
+                  event.preventDefault()
+                  onMove?.(id, day)
+                }}
+              >
+                <header>
+                  <span>{Number(day.slice(8))}</span>
+                  {labels?.[day] && <small title={labels[day]}>{labels[day]}</small>}
+                  {onAdd && !past && (
+                    <button type="button" aria-label={`Crear publicación el ${label.format(new Date(`${day}T00:00:00Z`))}`} onClick={() => onAdd(day)}>
+                      <Plus size={14} aria-hidden />
+                    </button>
+                  )}
+                </header>
+                {renderDay(day)}
+              </section>
+            )
+          })}
+        </div>
       </div>
     </div>
   )
