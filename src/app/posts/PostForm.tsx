@@ -228,18 +228,28 @@ export function PostForm({
                         >
                           Eliminar
                         </Button>
-                        {draft.media.length > 1 && (
-                          <>
-                            <IconButton icon={ArrowLeft} label="Mover antes" disabled={index === 0} onClick={() => move(index, index - 1)} />
+                      </div>
+                      {draft.media.length > 1 && (
+                        <div className={css.order}>
+                          <span>Mover en el carrusel</span>
+                          <div>
                             <IconButton
+                              size="sm"
+                              icon={ArrowLeft}
+                              label="Mover antes"
+                              disabled={index === 0}
+                              onClick={() => move(index, index - 1)}
+                            />
+                            <IconButton
+                              size="sm"
                               icon={ArrowRight}
                               label="Mover después"
                               disabled={index === draft.media.length - 1}
                               onClick={() => move(index, index + 1)}
                             />
-                          </>
-                        )}
-                      </div>
+                          </div>
+                        </div>
+                      )}
                       {reel && (
                         <div className={css.cover}>
                           <div>

@@ -142,6 +142,37 @@
   }
 }
 
+/* Las dos flechas, en una sola pieza, como las del calendario. */
+.order {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.order > span {
+  color: var(--ink-soft);
+}
+
+.order > div {
+  display: flex;
+  flex: none;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.order button {
+  height: calc(var(--control-sm) - 2px);
+  border: 0;
+  border-radius: calc(var(--radius-lg) - 1px);
+}
+
+.order button + button {
+  box-shadow: -1px 0 var(--line);
+}
+
 .file {
   display: block;
   overflow-wrap: anywhere;
