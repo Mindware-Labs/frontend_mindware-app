@@ -1,5 +1,5 @@
 import { Plus, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Tone } from './Badge'
 import css from './CalendarGrid.module.css'
 import { cx } from './cx'
@@ -43,6 +43,12 @@ export function CalendarGrid({
   const [shown, setShown] = useState({ first, tall, turn: 0 })
   if (shown.first !== first || shown.tall !== tall)
     setShown({ first, tall, turn: shown.tall === tall ? Math.sign(first.localeCompare(shown.first)) : 0 })
+  // Pasada la entrada, lo que cambie por un filtro o al arrastrar se ve al momento.
+  useEffect(() => {
+    if (!shown.turn) return
+    const timer = setTimeout(() => setShown((now) => ({ ...now, turn: 0 })), 1500)
+    return () => clearTimeout(timer)
+  }, [shown.first, shown.turn])
   // Si no cabe entero, se empieza por hoy.
   useEffect(() => {
     const cell = scroll.current?.querySelector<HTMLElement>('[aria-current]')
@@ -57,11 +63,15 @@ export function CalendarGrid({
           </div>
         ))}
         <div key={first} className={css.days} data-turn={shown.turn || undefined}>
-          {days.map((day) => {
+          {days.map((day, index) => {
             const past = day < today
+            const column = index % 7
+            // La cascada sigue el orden en que los días van llegando a su sitio.
+            const wave = Math.floor(index / 7) + (shown.turn < 0 ? 6 - column : column)
             return (
               <section
                 key={day}
+                style={{ '--wave': wave } as CSSProperties}
                 aria-label={label.format(new Date(`${day}T00:00:00Z`))}
                 aria-current={day === today ? 'date' : undefined}
                 className={cx(

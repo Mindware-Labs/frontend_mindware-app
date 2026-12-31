@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronLeft, ChevronRight, CircleDot, Columns3, FileUp, Image, Lightbulb, List, Megaphone, Plus } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 import {
   Badge,
@@ -65,6 +65,11 @@ function rangeOf(view: View, day: string) {
 const move = (view: View, day: string, step: 1 | -1) =>
   view === 'semana' ? addDays(day, step * 7) : `${addDays(`${day.slice(0, 7)}-01`, step === 1 ? 32 : -1).slice(0, 7)}-01`
 
+const pathOf = (view: View, day: string) => {
+  const { from, to } = rangeOf(view, day)
+  return `/calendar?from=${from}&to=${to}`
+}
+
 export function Calendar() {
   const navigate = useNavigate()
   const toast = useToast()
@@ -74,8 +79,23 @@ export function Calendar() {
   const now = today()
   const day = /^\d{4}-\d\d-\d\d$/.test(values.dia) ? values.dia : now
   const { from, to } = rangeOf(view, day)
-  const path = `/calendar?from=${from}&to=${to}`
-  const { data, error, reload } = useLoadBy(path, () => api<CalendarData>('GET', path))
+  const path = pathOf(view, day)
+  // Lo ya pedido se enseña al momento, y se vuelve a pedir por si cambió.
+  const known = useRef(new Map<string, CalendarData>())
+  const fetchInto = async (which: string) => {
+    const result = await api<CalendarData>('GET', which)
+    known.current.set(which, result)
+    return result
+  }
+  const { data: loaded, error, reload } = useLoadBy(path, () => fetchInto(path))
+  const data = known.current.get(path) ?? loaded
+
+  // El periodo anterior y el siguiente se piden antes, para que entren con lo que tienen agendado.
+  useEffect(() => {
+    if (!loaded) return
+    // Si falla no pasa nada: se pide otra vez al llegar.
+    for (const step of [-1, 1] as const) fetchInto(pathOf(view, move(view, day, step))).catch(() => undefined)
+  }, [loaded])
 
   const opened = useDialog<PostSummary>()
   const reading = useDialog<Planned>()
@@ -288,7 +308,7 @@ export function Calendar() {
           }
         />
       )}
-      {data && !filtering && !posts.length && !planned.length && view !== 'lista' && (
+      {known.current.has(path) && !filtering && !posts.length && !planned.length && view !== 'lista' && (
         <Notice title="No hay nada en estas fechas" action={<ButtonLink size="sm" to="/calendario/cargar">Cargar calendario</ButtonLink>}>
           Sube el Excel con lo que piensas publicar, o crea una publicación.
         </Notice>

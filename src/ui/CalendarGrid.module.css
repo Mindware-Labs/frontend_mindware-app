@@ -32,9 +32,17 @@
   --from: -2rem;
 }
 
-/* Lo de cada día llega un poco después que el mes: aparece sin saltar. */
-.days[data-turn] .item {
-  animation: appear var(--base) var(--ease-out);
+/* Lo agendado se posa en su día, en cascada, mientras el mes termina de entrar. */
+.days[data-turn] .item,
+.days[data-turn] .day > header > small {
+  animation: land var(--slow) var(--ease) calc(60ms + var(--wave) * 22ms) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .days[data-turn] .item,
+  .days[data-turn] .day > header > small {
+    animation: none;
+  }
 }
 
 @keyframes turn {
@@ -44,9 +52,10 @@
   }
 }
 
-@keyframes appear {
+@keyframes land {
   from {
     opacity: 0;
+    transform: translateY(0.5rem) scale(0.97);
   }
 }
 
