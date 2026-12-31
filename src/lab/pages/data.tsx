@@ -198,6 +198,7 @@ function Panels() {
       </Specimen>
       <Specimen title="Pestañas" note="Muévete también con las flechas del teclado.">
         <Tabs<Tab>
+          full
           label="Secciones de la publicación"
           value={tab}
           onChange={setTab}

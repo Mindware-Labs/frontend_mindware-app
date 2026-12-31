@@ -1,5 +1,5 @@
 import { TriangleAlert, X } from 'lucide-react'
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Button, IconButton } from './Button'
 import { cx } from './cx'
 import css from './Modal.module.css'
@@ -11,7 +11,9 @@ type ModalProps = {
   /** Línea corta sobre el título: sitúa la acción dentro del módulo. */
   eyebrow?: string
   description?: string
-  size?: 'sm' | 'md' | 'ml' | 'lg' | 'xl'
+  size?: 'sm' | 'md' | 'ml' | 'ml2' | 'lg' | 'xl'
+  /** Parte que se está viendo. Al cambiar, la ventana pasa con suavidad a su nuevo tamaño. */
+  stage?: string
   children?: ReactNode
   /** Botones: cancelar primero, acción principal al final. */
   footer?: ReactNode
@@ -21,6 +23,47 @@ type ModalProps = {
   busy?: boolean
 }
 
+/** Al cambiar de parte, lleva la ventana de la medida que tenía a la que pide lo nuevo. */
+function useResize(dialog: RefObject<HTMLDialogElement | null>, body: RefObject<HTMLDivElement | null>, stage?: string) {
+  const last = useRef({ width: 0, height: 0 })
+  const moving = useRef<Animation>(undefined)
+  const before = useRef(stage)
+
+  // Va antes que el observador: aquí `last` aún guarda la medida anterior, también a medio camino.
+  useLayoutEffect(() => {
+    const node = dialog.current
+    if (before.current === stage || !node) return
+    before.current = stage
+    const from = last.current
+    moving.current?.cancel()
+    delete node.dataset.moving
+    if (body.current) body.current.scrollTop = 0
+    const to = { width: node.offsetWidth, height: node.offsetHeight }
+    if (!from.width || !to.width || (from.width === to.width && from.height === to.height)) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Si al final cabe todo, no asoma una barra de desplazamiento por el camino.
+    const area = body.current
+    if (area && area.scrollHeight <= area.clientHeight) node.dataset.moving = ''
+    const frame = ({ width, height }: typeof to) => ({ width: `${width}px`, maxWidth: `${width}px`, height: `${height}px` })
+    const animation = node.animate([frame(from), frame(to)], {
+      duration: 400,
+      easing: getComputedStyle(node).getPropertyValue('--ease').trim() || 'ease-out',
+    })
+    animation.onfinish = () => delete node.dataset.moving
+    moving.current = animation
+  }, [stage])
+
+  useEffect(() => {
+    const node = dialog.current
+    if (!node) return
+    const watch = new ResizeObserver(() => {
+      last.current = { width: node.offsetWidth, height: node.offsetHeight }
+    })
+    watch.observe(node)
+    return () => watch.disconnect()
+  }, [])
+}
+
 export function Modal({
   open,
   onClose,
@@ -28,6 +71,7 @@ export function Modal({
   eyebrow,
   description,
   size = 'md',
+  stage,
   children,
   footer,
   footnote,
@@ -36,6 +80,8 @@ export function Modal({
 }: ModalProps & { describedBy?: string }) {
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  useResize(dialog, body, stage)
 
   useEffect(() => {
     const node = dialog.current
@@ -79,7 +125,7 @@ export function Modal({
           </div>
           <IconButton icon={X} label="Cerrar" size="sm" disabled={busy} onClick={dismiss} />
         </header>
-        {children && <div className={css.body}>{children}</div>}
+        {children && <div ref={body} className={css.body}>{children}</div>}
         {footer && (
           <footer className={css.footer}>
             {footnote && <p>{footnote}</p>}

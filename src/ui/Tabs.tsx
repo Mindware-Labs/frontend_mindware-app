@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import css from './Tabs.module.css'
 
 export function Tabs<T extends string>({
@@ -6,17 +6,24 @@ export function Tabs<T extends string>({
   tabs,
   value,
   onChange,
+  full,
   children,
 }: {
   label: string
   tabs: { value: T; label: string; count?: number }[]
   value: T
   onChange: (value: T) => void
+  /** Las pestañas se reparten todo el ancho, a partes iguales. */
+  full?: boolean
   /** Contenido de la pestaña elegida. */
   children: ReactNode
 }) {
   const id = useId()
   const list = useRef<HTMLDivElement>(null)
+  // `turn` indica hacia dónde se cambió, para que el contenido entre por ese lado.
+  const index = tabs.findIndex((tab) => tab.value === value)
+  const [shown, setShown] = useState({ index, turn: 0 })
+  if (shown.index !== index) setShown({ index, turn: Math.sign(index - shown.index) })
 
   // La línea se desliza hasta la pestaña elegida.
   useLayoutEffect(() => {
@@ -47,7 +54,15 @@ export function Tabs<T extends string>({
 
   return (
     <div>
-      <div ref={list} role="tablist" aria-label={label} className={css.list} onKeyDown={onKeyDown}>
+      <div
+        ref={list}
+        role="tablist"
+        aria-label={label}
+        className={css.list}
+        data-full={full || undefined}
+        style={{ '--count': tabs.length, '--index': index } as CSSProperties}
+        onKeyDown={onKeyDown}
+      >
         {tabs.map((tab) => (
           <button
             key={tab.value}
@@ -66,7 +81,9 @@ export function Tabs<T extends string>({
         ))}
       </div>
       <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${value}`} className={css.panel}>
-        {children}
+        <div key={value} className={css.view} data-turn={shown.turn || undefined}>
+          {children}
+        </div>
       </div>
     </div>
   )

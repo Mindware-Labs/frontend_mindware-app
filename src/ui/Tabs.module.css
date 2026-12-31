@@ -27,6 +27,24 @@
     width 320ms var(--ease);
 }
 
+/* A partes iguales: la pastilla se coloca sola aunque el ancho esté cambiando. */
+.list[data-full] {
+  display: flex;
+}
+
+.list[data-full]::before {
+  left: 2px;
+  width: calc((100% - 4px) / var(--count));
+  transform: translateX(calc(var(--index) * 100%));
+}
+
+.list[data-full] > .tab {
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+  padding-inline: var(--space-1);
+}
+
 .tab {
   position: relative;
   display: flex;
@@ -67,4 +85,22 @@
 
 .panel {
   padding-top: var(--space-3);
+}
+
+/* El contenido entra por el lado de la pestaña elegida. No pasa de 1rem: cabe en el margen de una modal. */
+.view[data-turn] {
+  --from: 1rem;
+
+  animation: turn var(--slow) var(--ease);
+}
+
+.view[data-turn='-1'] {
+  --from: -1rem;
+}
+
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
 }

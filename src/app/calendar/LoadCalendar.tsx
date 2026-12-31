@@ -15,6 +15,7 @@ import {
   Panel,
   Skeleton,
   Table,
+  Tabs,
   Tags,
   useToast,
   type PickedFile,
@@ -25,6 +26,7 @@ import { refreshScreens, useDialog, useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
 import { useAction } from '../useAction'
 import css from './Calendar.module.css'
+import { CalendarGuide, TEMPLATE } from './CalendarGuide'
 import { type Compared, type Comparison, type Loaded } from './planned'
 import { BriefModal, FormatBadge } from './PlannedModal'
 
@@ -37,13 +39,18 @@ const states = {
 
 const amount = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
+type Part = 'cargar' | 'cargados' | 'formato'
+/** Cada parte pide su ancho. */
+const sizes = { cargar: 'ml', cargados: 'ml2', formato: 'lg' } as const
 type Ready = { name: string; file: Blob; found: Comparison }
 
-/** Cargar un calendario desde Excel: se elige el archivo, se revisa qué cambia y se guarda. */
+/** Calendarios desde Excel: cargar uno, ver los cargados y saber cómo tiene que ser el archivo. */
 export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate()
   const toast = useToast()
   const { running, run } = useAction()
+  const [part, setPart] = useState<Part>('cargar')
+  const loaded = useLoad(() => api<Loaded[]>('GET', '/calendars'))
   const [ready, setReady] = useState<Ready>()
   const [problem, setProblem] = useState<string>()
   const [remove, setRemove] = useState(false)
@@ -95,11 +102,12 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <Modal
       eyebrow="Calendario"
-      size={ready ? 'xl' : 'ml'}
+      size={ready ? 'xl' : sizes[part]}
+      stage={ready ? 'revisar' : part}
       open={open}
       onClose={onClose}
       busy={running === 'save'}
-      title={ready ? (ready.found.calendar ? `Actualizar ${ready.found.calendar.name.toLowerCase()}` : ready.found.name) : 'Cargar calendario'}
+      title={ready ? (ready.found.calendar ? `Actualizar ${ready.found.calendar.name.toLowerCase()}` : ready.found.name) : 'Calendarios desde Excel'}
       description={
         ready ? `${ready.name}. Todavía no se ha guardado nada.` : 'Sube el Excel con lo que piensas publicar y su concepto. Nada de esto sale en Instagram.'
       }
@@ -115,7 +123,7 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
           </>
         ) : (
           <>
-            <ButtonLink to="/plantilla-cargar-calendario.xlsx" external icon={Download}>
+            <ButtonLink to={TEMPLATE} external icon={Download}>
               Descargar plantilla
             </ButtonLink>
             <Button onClick={onClose}>Cerrar</Button>
@@ -126,22 +134,49 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
       {ready ? (
         <Review found={ready.found} remove={remove} onRemove={setRemove} />
       ) : (
-        <div className={css.form}>
-          {problem && (
-            <Notice tone="danger" title={problem}>
-              No se cargó nada. Corrígelo y vuelve a subirlo.
-            </Notice>
-          )}
-          <DropZone
-            title={running === 'read' ? 'Leyendo el Excel' : 'Suelta aquí el Excel del calendario'}
-            hint="Si ese mes ya está cargado, verás qué cambia y se actualiza."
-            accept=".xlsx"
-            multiple={false}
-            disabled={running !== undefined}
-            onFiles={(files) => void read(files)}
-          />
-          <LoadedCalendars />
-        </div>
+        <Tabs<Part>
+          full
+          label="Calendarios desde Excel"
+          value={part}
+          onChange={setPart}
+          tabs={[
+            { value: 'cargar', label: 'Cargar' },
+            { value: 'cargados', label: 'Cargados', count: loaded.data?.length },
+            { value: 'formato', label: 'Formato' },
+          ]}
+        >
+          <>
+            {part === 'cargar' && (
+              <div className={css.form}>
+                {problem && (
+                  <Notice tone="danger" title={problem}>
+                    No se cargó nada. Corrígelo y vuelve a subirlo.
+                  </Notice>
+                )}
+                <DropZone
+                  title={running === 'read' ? 'Leyendo el Excel' : 'Suelta aquí el Excel del calendario'}
+                  hint="Si ese mes ya está cargado, verás qué cambia y se actualiza."
+                  accept=".xlsx"
+                  multiple={false}
+                  disabled={running !== undefined}
+                  onFiles={(files) => void read(files)}
+                />
+                <Notice
+                  title="El Excel lleva un formato"
+                  action={
+                    <Button size="sm" onClick={() => setPart('formato')}>
+                      Ver el formato
+                    </Button>
+                  }
+                >
+                  Usa la plantilla y mira qué va en cada columna antes de subirlo.
+                </Notice>
+              </div>
+            )}
+            {part === 'cargados' && <LoadedCalendars {...loaded} />}
+            {part === 'formato' && <CalendarGuide />}
+          </>
+        </Tabs>
       )}
     </Modal>
   )
@@ -226,15 +261,14 @@ function Review({ found, remove, onRemove }: { found: Comparison; remove: boolea
   )
 }
 
-function LoadedCalendars() {
-  const { data, error, reload } = useLoad(() => api<Loaded[]>('GET', '/calendars'))
+function LoadedCalendars({ data, error, reload }: { data?: Loaded[]; error: ApiError | null; reload: () => Promise<void> }) {
   const removing = useDialog<Loaded>()
   const { running, run } = useAction()
   return (
     <Panel icon={CalendarDays} title="Calendarios cargados">
       <LoadError error={error} retry={reload} />
       {!data && !error && <Skeleton height="3rem" />}
-      {data && !data.length && <p className={css.muted}>Ninguno todavía. Descarga la plantilla, llénala y súbela aquí.</p>}
+      {data && !data.length && <p className={css.muted}>Ninguno todavía. Descarga la plantilla, llénala y súbela en «Cargar».</p>}
       {!!data?.length && (
         <ul className={css.lines}>
           {data.map((calendar) => (

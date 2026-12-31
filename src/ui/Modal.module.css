@@ -65,6 +65,10 @@
   max-width: 40rem;
 }
 
+.modal.ml2 {
+  max-width: 46rem;
+}
+
 .modal.lg {
   max-width: 52rem;
 }
@@ -76,6 +80,8 @@
 .content {
   display: flex;
   flex-direction: column;
+  /* Mientras la ventana cambia de tamaño, el pie va pegado a su borde. */
+  height: 100%;
   /* Lo que mide la ventana, menos su borde. */
   max-height: calc(100dvh - 2rem - 2px);
 }
@@ -119,10 +125,16 @@
 .body {
   position: relative;
   display: grid;
+  flex: 1 1 auto;
+  align-content: start;
   min-height: 0;
   gap: var(--space-4);
   padding: 1.25rem var(--space-5);
   overflow-y: auto;
+}
+
+.modal[data-moving] .body {
+  overflow: hidden;
 }
 
 .footer {
