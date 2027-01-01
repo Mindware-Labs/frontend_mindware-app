@@ -34,6 +34,8 @@ const toSend = ({ media, cover, ...rest }: Draft) => ({
   coverId: cover?.id ?? null,
 })
 
+type Dated = { warnings: string[]; post?: Post }
+
 const WAIT = 900
 
 /** Guarda solo, un poco después de dejar de escribir. Los guardados van de uno en uno. */
@@ -49,8 +51,17 @@ export function useDraft(
   const [draft, setDraft] = useState(start)
   const [state, setState] = useState<Saving>('saved')
   const [problem, setProblem] = useState<string>()
+  const [warnings, setWarnings] = useState<string[]>([])
   // Lo último escrito y lo último que confirmó el backend, para no depender del dibujado.
-  const now = useRef({ draft: start, dirty: false, saving: false, post, queue: Promise.resolve<Post | undefined>(post) })
+  const now = useRef({
+    draft: start,
+    dirty: false,
+    saving: false,
+    post,
+    /** Fecha elegida que falta guardar; `at` nulo la quita. */
+    date: undefined as { at: string | null } | undefined,
+    queue: Promise.resolve<Post | undefined>(post),
+  })
   now.current.post = newest(now.current.post, post)
   const closed = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -62,24 +73,43 @@ export function useDraft(
     clearTimeout(timer.current)
     const run = async () => {
       const work = now.current
-      if (!work.dirty) return work.post
+      if (!work.dirty && !work.date) return work.post
+      const writing = work.dirty || !work.post
+      const { date } = work
+      let written = false
       work.dirty = false
+      work.date = undefined
       work.saving = true
       setState('saving')
       try {
-        const body = toSend(work.draft)
-        const result = work.post
-          ? await api<Post>('PATCH', `/posts/${work.post.id}`, { ...body, revision: work.post.revision })
-          : await api<Post>('POST', '/posts', { ...body, scheduledAt, plannedId })
-        work.post = result
-        work.draft = { ...work.draft, aiUsed: false }
-        saved.current(result)
+        if (writing) {
+          const body = toSend(work.draft)
+          const result = work.post
+            ? await api<Post>('PATCH', `/posts/${work.post.id}`, { ...body, revision: work.post.revision })
+            : await api<Post>('POST', '/posts', { ...body, scheduledAt: date ? null : scheduledAt, plannedId })
+          work.post = result
+          work.draft = { ...work.draft, aiUsed: false }
+          saved.current(result)
+        }
+        written = true
+        if (date) {
+          const url = `/posts/${work.post!.id}/schedule`
+          // Aquí los avisos solo informan: se guarda igual y se ven junto a la fecha.
+          let result = await api<Dated>('POST', url, { at: date.at })
+          const found = result.warnings
+          if (!result.post) result = await api<Dated>('POST', url, { at: date.at, confirm: true })
+          work.post = result.post!
+          saved.current(work.post)
+          if (!work.date) setWarnings(found)
+        }
         setProblem(undefined)
-        setState(work.dirty ? 'pending' : 'saved')
-        return result
+        setState(work.dirty || work.date ? 'pending' : 'saved')
+        return work.post
       } catch (error) {
         if (!(error instanceof ApiError)) throw error
-        work.dirty = true
+        if (!written) work.dirty = true
+        // Si mientras tanto se eligió otra, manda esa.
+        work.date ??= date
         setProblem(error.message)
         setState(error.status === 409 ? 'conflict' : 'failed')
         throw error
@@ -109,25 +139,39 @@ export function useDraft(
     [flush],
   )
 
+  /** Guarda la fecha con lo demás. En una nueva, también crea el borrador. */
+  const setDate = useCallback(
+    (at: string | null) => {
+      if (closed.current) return
+      now.current.date = { at }
+      setWarnings([])
+      setState('pending')
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => void flush().catch(() => {}), WAIT)
+    },
+    [flush],
+  )
+
   /** Olvida lo que no se ha guardado. */
   const drop = useCallback(() => {
     clearTimeout(timer.current)
     now.current.dirty = false
+    now.current.date = undefined
   }, [])
 
   // Al salir de la pantalla se guarda lo que falte; al cerrar la pestaña, se avisa.
   useEffect(() => {
     closed.current = false
-    const warn = (event: BeforeUnloadEvent) => now.current.dirty && event.preventDefault()
+    const warn = (event: BeforeUnloadEvent) => (now.current.dirty || now.current.date) && event.preventDefault()
     addEventListener('beforeunload', warn)
     return () => {
       removeEventListener('beforeunload', warn)
       closed.current = true
-      if (now.current.dirty || now.current.saving) void flush().then(refreshScreens, () => {})
+      if (now.current.dirty || now.current.date || now.current.saving) void flush().then(refreshScreens, () => {})
     }
   }, [flush])
 
-  return { draft, change, flush, drop, state, problem }
+  return { draft, change, setDate, warnings, flush, drop, state, problem }
 }
 
 const newest = (a: Post | undefined, b: Post | undefined) => (a && b && a.id === b.id && a.revision > b.revision ? a : (b ?? a))

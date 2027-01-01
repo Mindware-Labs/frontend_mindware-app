@@ -1,8 +1,12 @@
+/* Dos bloques que terminan a la misma altura: lo que hay que hacer pide más ancho. */
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--space-4);
-  align-items: start;
+}
+
+.columns[data-single] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @media (max-width: 64rem) {
@@ -11,24 +15,32 @@
   }
 }
 
-.month::first-letter {
-  text-transform: uppercase;
+.columns > section {
+  display: flex;
+  flex-direction: column;
 }
 
-.month {
+.columns > section > div {
+  display: grid;
+  flex: 1;
+  align-content: start;
+}
+
+.date {
   display: inline-block;
 }
 
-.column {
-  display: grid;
-  gap: var(--space-4);
+.date::first-letter {
+  text-transform: uppercase;
 }
+
+/* --- Filas con su botón --- */
 
 .items > li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   padding-block: var(--space-3);
 }
 
@@ -50,109 +62,265 @@
 }
 
 .items p {
-  color: var(--ink-soft);
+  color: var(--ink-muted);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
+.items p[data-tone='danger'] {
+  color: var(--danger);
+}
+
+.items p[data-tone='warn'] {
+  color: var(--warn);
+}
+
 .items .title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
+  color: var(--ink);
   font-size: var(--text-md);
+  font-weight: 500;
 }
 
 .title a {
   color: var(--ink);
-  font-weight: 500;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
+}
+
+/* Del mismo ancho que una miniatura, para que los textos queden alineados. */
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.mark[data-tone='warn'] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.mark[data-tone='danger'] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* Sin pendientes, el mensaje queda en medio del bloque. */
+.columns > section > div:has(> .calm) {
+  align-content: center;
+}
+
+.calm {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-1);
+  min-height: 10rem;
+  text-align: center;
+}
+
+.calm > span {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-lg);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.calm > h4 {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.calm > p {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* --- El mes --- */
+
+.progress {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.progress > section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.progress > section + section {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.progress h4 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.progress h4 > a {
+  color: var(--ink);
+}
+
+.progress h4 > span {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+/* --- La semana --- */
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
 .week > li {
   display: grid;
-  grid-template-columns: minmax(6rem, 1fr) 4fr;
+  align-content: start;
   gap: var(--space-3);
-  padding-block: var(--space-2);
+  min-width: 0;
+  padding-inline: var(--space-3);
+}
+
+.week > li:first-child {
+  padding-left: 0;
+}
+
+.week > li:last-child {
+  padding-right: 0;
 }
 
 .week > li + li {
-  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
 }
 
 .week h4 {
-  font-weight: 500;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
 }
 
 .week h4::first-letter {
   text-transform: uppercase;
 }
 
+.week > [data-today] h4 {
+  color: var(--accent);
+}
+
+.week h4 > span {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
 .week ul {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .week ul > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
 }
 
-.week ul > li > span:first-child {
-  flex: none;
+.week ul > li > svg {
+  justify-self: center;
+  margin-top: 0.125rem;
   color: var(--ink-muted);
-  font-size: var(--text-sm);
+}
+
+.week ul > li > div {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.week ul > li > div > span:first-child {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
 
-.week ul > li > a {
-  flex: 1 1 10rem;
-  overflow-wrap: anywhere;
-}
-
-.week a:not(.gap) {
+.week ul a {
+  display: -webkit-box;
+  overflow: hidden;
   color: var(--ink);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.gap svg {
-  vertical-align: -0.125em;
-}
-
-.week .nothing {
+.week ul > .nothing {
+  grid-template-columns: minmax(0, 1fr);
   color: var(--ink-muted);
+  font-size: var(--text-sm);
 }
 
-.campaigns {
-  display: grid;
-  gap: var(--space-4);
-}
+/* Sin sitio para siete columnas, un día debajo de otro. */
+@media (max-width: 85rem) {
+  .week {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.campaigns > li {
-  display: grid;
-  gap: var(--space-2);
-}
+  .week > li,
+  .week > li:first-child,
+  .week > li:last-child {
+    grid-template-columns: 8rem minmax(0, 1fr);
+    padding: var(--space-3) 0;
+  }
 
-.quiet {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink-muted);
-}
+  .week > li:first-child {
+    padding-top: 0;
+  }
 
-.quiet svg {
-  flex: none;
+  .week > li:last-child {
+    padding-bottom: 0;
+  }
+
+  .week > li + li {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .week h4 {
+    align-content: start;
+  }
 }
 
 @media (max-width: 30rem) {
-  .week > li {
+  .week > li,
+  .week > li:first-child,
+  .week > li:last-child {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
+    gap: var(--space-2);
   }
+}
+
+.quiet {
+  color: var(--ink-muted);
 }

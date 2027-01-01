@@ -1,12 +1,9 @@
 import {
   Archive,
-  ChartNoAxesColumn,
   CircleAlert,
   Copy,
-  Ellipsis,
   FileText,
   FolderInput,
-  ListTree,
   Pause,
   Pencil,
   Play,
@@ -17,27 +14,20 @@ import {
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import {
-  Badge,
   Button,
   ButtonLink,
   ChoiceCards,
-  Columns,
   ConfirmModal,
-  Details,
   EmptyState,
   Menu,
   type MenuItem,
   Modal,
-  Notice,
-  Panel,
-  Progress,
   RowActions,
   Skeleton,
   StatusBadge,
   Table,
 } from '../../ui'
 import { api } from '../api'
-import { showFullDay } from '../dates'
 import { useDialog, useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
 import { PageHeader } from '../PageHeader'
@@ -45,7 +35,8 @@ import { formatName, newPostUrl, postUrl, type PostSummary } from '../posts/post
 import { PostName, showWhen } from '../posts/PostName'
 import { PostPicker } from '../posts/PostPicker'
 import { useAction } from '../useAction'
-import { progressOf, states, type Campaign } from './campaign'
+import type { Campaign } from './campaign'
+import { CampaignSummary } from './CampaignSummary'
 import css from './Campaigns.module.css'
 
 type Loaded = { campaign: Campaign; posts: PostSummary[] }
@@ -76,15 +67,16 @@ function Showing({ id }: { id: string }) {
 
   const { campaign, posts } = data
   const open = campaign.state !== 'cerrada'
-  const state = states[campaign.state]
   const act = (name: string, task: () => Promise<unknown>, done: string, close: () => void) =>
     void run(name, () => task().then(reload), done).then((ok) => ok && close())
 
+  const duplicate = () => void navigate(`/campanas/nueva?desde=${id}`)
+  // Cerrada ya no se cambia: lo poco que queda va en botones.
   const items: MenuItem[] = [
-    ...(open ? [{ label: 'Editar', icon: Pencil, onSelect: () => void navigate(`/campanas/${id}/editar`) }] : []),
-    { label: 'Duplicar', icon: Copy, onSelect: () => void navigate(`/campanas/nueva?desde=${id}`) },
-    ...(open && !campaign.pausedAt ? [{ label: 'Pausar', icon: Pause, onSelect: () => pausing.show(true) }] : []),
-    ...(open ? [{ label: 'Cerrar la campaña', icon: Archive, onSelect: () => closing.show(true) }] : []),
+    { label: 'Editar los datos', icon: Pencil, onSelect: () => void navigate(`/campanas/${id}/editar`) },
+    { label: 'Duplicar', icon: Copy, onSelect: duplicate },
+    ...(campaign.pausedAt ? [] : [{ label: 'Pausar', icon: Pause, onSelect: () => pausing.show(true) }]),
+    { label: 'Cerrar la campaña', icon: Archive, onSelect: () => closing.show(true) },
     ...(campaign.total === 0 ? [{ label: 'Eliminar', icon: Trash2, danger: true, onSelect: () => deleting.show(true) }] : []),
   ]
 
@@ -93,59 +85,43 @@ function Showing({ id }: { id: string }) {
       <PageHeader
         back={{ to: '/campanas', label: 'Campañas' }}
         title={campaign.name}
-        badge={
-          <Badge tone={state.tone} icon={state.icon}>
-            {state.label}
-          </Badge>
-        }
         action={
           <div className={css.row}>
-            <Menu icon={Ellipsis} label="Más acciones" items={items} />
-            {open && (
+            {open ? (
               <>
-                <Button icon={FolderInput} onClick={() => adding.show(true)}>
-                  Añadir existentes
-                </Button>
                 <ButtonLink to={newPostUrl({ campana: id })} variant="primary" icon={Plus}>
                   Crear publicación
                 </ButtonLink>
+                {campaign.pausedAt && (
+                  <Button
+                    icon={Play}
+                    loading={running === 'resume'}
+                    onClick={() => void run('resume', () => api('POST', `/campaigns/${id}/resume`).then(reload), 'Campaña reanudada')}
+                  >
+                    Reanudar
+                  </Button>
+                )}
+                <Button icon={FolderInput} onClick={() => adding.show(true)}>
+                  Añadir existentes
+                </Button>
+                <Menu text icon={Pencil} label="Editar" items={items} />
+              </>
+            ) : (
+              <>
+                {campaign.total === 0 && (
+                  <Button icon={Trash2} onClick={() => deleting.show(true)}>
+                    Eliminar
+                  </Button>
+                )}
+                <Button icon={Copy} onClick={duplicate}>
+                  Duplicar
+                </Button>
               </>
             )}
           </div>
         }
       />
-      {campaign.pausedAt && (
-        <Notice
-          tone="warn"
-          title="En pausa"
-          action={
-            <Button
-              size="sm"
-              icon={Play}
-              loading={running === 'resume'}
-              onClick={() => void run('resume', () => api('POST', `/campaigns/${id}/resume`).then(reload), 'Campaña reanudada')}
-            >
-              Reanudar
-            </Button>
-          }
-        >
-          {campaign.pauseHoldsPosts ? 'Lo programado no saldrá hasta reanudarla.' : 'Lo programado sale igual.'}
-        </Notice>
-      )}
-      <Columns>
-        <Panel icon={ChartNoAxesColumn} title="Avance">
-          <div className={css.form}>
-            <Progress label={campaign.name} parts={progressOf(campaign)} total={campaign.target ?? undefined} />
-            <p className={css.muted}>
-              {campaign.target
-                ? campaign.total >= campaign.target
-                  ? `Ya tiene las ${campaign.target} de su meta.`
-                  : `Tiene ${campaign.total} de una meta de ${campaign.target}.`
-                : `${campaign.total} ${campaign.total === 1 ? 'publicación' : 'publicaciones'} en total.`}
-            </p>
-          </div>
-        </Panel>
-      </Columns>
+      <CampaignSummary campaign={campaign} posts={posts} />
       <Table
         caption={`Publicaciones de ${campaign.name}`}
         noun={['publicación', 'publicaciones']}
@@ -183,21 +159,6 @@ function Showing({ id }: { id: string }) {
           </EmptyState>
         }
       />
-      <Panel icon={ListTree} title="Datos">
-        <Details
-          items={[
-            { label: 'Objetivo', value: campaign.goal },
-            { label: 'Fechas', value: `Del ${showFullDay(campaign.startsOn)} al ${showFullDay(campaign.endsOn)}` },
-            { label: 'Responsable', value: campaign.owner ?? 'Nadie' },
-            ...(campaign.link
-              ? [{ label: 'Enlace', value: <a href={campaign.link} target="_blank" rel="noreferrer">{campaign.link}</a> }]
-              : []),
-            ...(campaign.message ? [{ label: 'Mensaje principal', value: campaign.message }] : []),
-            ...(campaign.notes ? [{ label: 'Notas', value: <span className={css.lined}>{campaign.notes}</span> }] : []),
-          ]}
-        />
-      </Panel>
-
       <AddPosts key={`a${adding.key}`} id={id} open={adding.open} onClose={adding.close} onDone={reload} />
       <PauseModal
         key={`p${pausing.key}`}

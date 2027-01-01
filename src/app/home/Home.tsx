@@ -1,69 +1,54 @@
-import {
-  CalendarClock,
-  CalendarDays,
-  CalendarPlus,
-  CircleAlert,
-  CircleCheck,
-  FilePenLine,
-  FileText,
-  History,
-  Hourglass,
-  Megaphone,
-  Plus,
-  RotateCcw,
-  ShieldCheck,
-} from 'lucide-react'
+import { Camera, ChartNoAxesColumn, FilePenLine, FolderUp, History, Plus, Send, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
-import { Button, ButtonLink, Notice, Panel, Progress, Skeleton, Stats, StatusBadge, Thumb, useToast } from '../../ui'
-import { api } from '../api'
-import type { PlannedFormat } from '../calendar/planned'
-import { progressOf, type Campaign } from '../campaigns/campaign'
-import { addDays, dayOf, showAgo, showClock, showLongDay, showMonth, showSlot, showTime } from '../dates'
-import { Diary, type Entry } from '../Diary'
-import { useDialog, useLoad } from '../hooks'
+import { ButtonLink, Panel, Progress, Skeleton, Stats, Thumb, today } from '../../ui'
+import { api, ApiError } from '../api'
+import type { Holiday, Planned } from '../calendar/planned'
+import { progressOf } from '../campaigns/campaign'
+import { addDays, showAgo, showLongDay, showMonth, showSlot } from '../dates'
+import { Diary } from '../Diary'
+import { useLoad } from '../hooks'
+import type { CalendarChoice } from '../imports/types'
 import { LoadError } from '../LoadError'
 import { PageHeader } from '../PageHeader'
-import { formatName, newPostUrl, postUrl, thumbUrl, type Format, type PostSummary } from '../posts/post'
-import { ScheduleModal } from '../posts/ScheduleModal'
-import { usePulse } from '../pulse'
+import { formatName, newPostUrl, postUrl, thumbUrl } from '../posts/post'
 import { usePerson } from '../session'
-import { useAction } from '../useAction'
 import css from './Home.module.css'
+import { Todo } from './Todo'
+import type { HomeData } from './types'
+import { Week } from './Week'
 
-type HomeData = {
-  failed: PostSummary[]
-  late: PostSummary[]
-  unapproved: PostSummary[]
-  review: number
-  connection: { connected: boolean; problem: string | null; problemAction: string | null; accessLost: boolean; stoppedAt: string | null }
-  today: string
-  week: PostSummary[]
-  /** Lo planeado en el calendario que sigue sin publicación con fecha. */
-  gaps: { id: string; day: string; at: string | null; format: PlannedFormat; title: string; postId: string | null }[]
-  next: PostSummary | null
-  month: { published: number; scheduled: number; pending: number; missing: number }
-  campaigns: Campaign[]
-  mine: {
-    id: string
-    name: string
-    format: Format
-    thumb: string | null
-    scheduledAt: string | null
-    updatedAt: string
-    comment: string | null
-    returnedBy: string | null
-  }[]
-  activity: Entry[]
+/** Lo que completa el Inicio. Si falla, se ve sin ello. */
+const extra = <T,>(path: string) =>
+  api<T>('GET', path).catch((problem) => {
+    if (problem instanceof ApiError) return undefined
+    throw problem
+  })
+
+async function loadHome(): Promise<HomeData> {
+  const from = today()
+  const [home, agenda, calendars] = await Promise.all([
+    api<Omit<HomeData, 'stories' | 'holidays' | 'calendars'>>('GET', '/home'),
+    extra<{ planned: Planned[]; holidays: Holiday[] }>(`/calendar?from=${from}&to=${addDays(from, 6)}`),
+    extra<CalendarChoice[]>('/imports/calendars'),
+  ])
+  return {
+    ...home,
+    stories: agenda?.planned.filter(({ format }) => format === 'historia') ?? [],
+    holidays: agenda?.holidays ?? [],
+    calendars,
+  }
 }
 
+/** Lo primero del día: cómo está todo, qué hay que hacer, qué sale esta semana y cómo va el mes. */
 export function Home() {
   const me = usePerson()
-  const { data, error, reload } = useLoad(() => api<HomeData>('GET', '/home'))
+  const { data, error, reload } = useLoad(loadHome)
+  const drafts = data?.mine.filter(({ comment }) => !comment).slice(0, 6) ?? []
   return (
     <>
       <PageHeader
         title={`Hola, ${me.name.split(' ')[0]}`}
-        summary={data && <span className={css.month}>{showMonth(data.today)}</span>}
+        summary={data && <span className={css.date}>{showLongDay(data.today)}</span>}
         action={
           <ButtonLink to={newPostUrl()} variant="primary" icon={Plus}>
             Crear publicación
@@ -74,41 +59,39 @@ export function Home() {
       {!data && !error && <Skeleton height="20rem" />}
       {data && (
         <>
-          <Stats
-            items={[
-              { label: 'Publicadas', value: data.month.published, icon: CircleCheck, tone: 'ok', to: '/publicaciones?estado=publicada' },
-              { label: 'Programadas', value: data.month.scheduled, icon: CalendarClock, tone: 'accent', to: '/publicaciones?estado=programada' },
-              { label: 'Pendientes', value: data.month.pending, icon: FilePenLine, tone: 'warn', to: '/calendario?vista=lista' },
-              { label: 'Planeadas, sin publicación', value: data.month.missing, icon: CalendarPlus, to: '/calendario?estado=planeada' },
-            ]}
-          />
-          <Attention data={data} reload={reload} />
+          <Now data={data} />
           <div className={css.columns} data-cascade>
-            <div className={css.column}>
-              <Week data={data} />
-              <Mine items={data.mine} />
-            </div>
-            <div className={css.column}>
-              <Panel icon={Megaphone} title="Campañas activas" action={<Link to="/campanas">Ver todas</Link>}>
-                {data.campaigns.length ? (
-                  <ul className={css.campaigns}>
-                    {data.campaigns.map((campaign) => (
-                      <li key={campaign.id}>
-                        <Link to={`/campanas/${campaign.id}`}>{campaign.name}</Link>
-                        <Progress label={campaign.name} parts={progressOf(campaign)} total={campaign.target ?? undefined} />
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className={css.quiet}>
-                    <Megaphone size={16} aria-hidden /> Ninguna en este momento.
-                  </p>
-                )}
+            <Todo data={data} reload={reload} />
+            <Month data={data} />
+          </div>
+          <Week data={data} />
+          <div className={css.columns} data-single={!drafts.length || undefined} data-cascade>
+            <Panel icon={History} title="Actividad reciente" action={<Link to="/auditoria">Ver auditoría</Link>}>
+              {data.activity.length ? (
+                <Diary entries={data.activity.slice(0, 6)} />
+              ) : (
+                <p className={css.quiet}>Todavía no hay actividad.</p>
+              )}
+            </Panel>
+            {drafts.length > 0 && (
+              <Panel icon={FilePenLine} title="Tus borradores" action={<Link to="/publicaciones?estado=borrador">Ver todos</Link>}>
+                <ul className={css.items}>
+                  {drafts.map((item) => (
+                    <li key={item.id}>
+                      <Thumb src={thumbUrl(item.thumb)} video={item.format === 'reel'} />
+                      <div>
+                        <p className={css.title}>
+                          <Link to={postUrl(item.id)}>{item.name}</Link>
+                        </p>
+                        <p>
+                          {formatName(item.format)}, {item.scheduledAt ? `para el ${showSlot(item.scheduledAt)}` : `sin fecha, ${showAgo(item.updatedAt)}`}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               </Panel>
-              <Panel icon={History} title="Actividad reciente" action={<Link to="/auditoria">Ver auditoría</Link>}>
-                {data.activity.length ? <Diary entries={data.activity} /> : <p className={css.quiet}>Todavía no hay actividad.</p>}
-              </Panel>
-            </div>
+            )}
           </div>
         </>
       )}
@@ -116,192 +99,101 @@ export function Home() {
   )
 }
 
-/** Lo que no puede esperar, y cómo resolverlo desde aquí. */
-function Attention({ data, reload }: { data: HomeData; reload: () => Promise<void> }) {
-  const toast = useToast()
-  const pulse = usePulse()
-  const { running, run } = useAction()
-  const scheduling = useDialog<PostSummary>()
-  const { connection, failed, late, unapproved, review, next } = data
-  const retry = (post: PostSummary) =>
-    void run(post.id, () => api('POST', `/posts/${post.id}/retry`).then(reload), 'Saldrá en unos segundos')
-  const trouble = connection.stoppedAt || !connection.connected || connection.problem
-  const calm = !trouble && !failed.length && !late.length && !unapproved.length && !review
+/** Las cuatro preguntas de siempre: ¿está saliendo?, ¿qué sale ahora?, ¿qué espera por mí?, ¿qué falta? */
+function Now({ data }: { data: HomeData }) {
+  const { connection, next, review, gaps } = data
+  const [state, tone, detail] = connection.stoppedAt
+    ? (['Detenido', 'danger', 'Nada sale hasta reanudarlo'] as const)
+    : !connection.connected
+      ? (['Sin conectar', 'danger', 'Nada se publica todavía'] as const)
+      : connection.problem
+        ? (['Con problemas', connection.accessLost ? 'danger' : 'warn', 'Mira qué pasa'] as const)
+        : (['Conectado', 'ok', 'Lo programado sale solo'] as const)
   return (
-    <>
-      {connection.stoppedAt && (
-        <Notice tone="danger" title="Todas las publicaciones están detenidas" action={<ButtonLink size="sm" to="/instagram">Ver la conexión</ButtonLink>}>
-          Nada saldrá en Instagram hasta que alguien las reanude.
-        </Notice>
-      )}
-      {!connection.connected ? (
-        <Notice tone="warn" title="Instagram todavía no está conectado" action={<ButtonLink size="sm" to="/instagram">Conectar</ButtonLink>}>
-          Puedes crear, aprobar y programar, pero nada se publicará.
-        </Notice>
-      ) : (
-        connection.problem && (
-          <Notice
-            tone={connection.accessLost ? 'danger' : 'warn'}
-            title={connection.problem}
-            action={<ButtonLink size="sm" to="/instagram">Ver la conexión</ButtonLink>}
-          >
-            {connection.problemAction}
-          </Notice>
-        )
-      )}
-      {(failed.length > 0 || late.length > 0 || unapproved.length > 0) && (
-        <Panel icon={CircleAlert} title="Necesita atención">
-          <ul className={css.items}>
-            {[...failed, ...late].map((post) => (
-              <Item key={post.id} post={post} detail={post.failure ?? 'Se atrasó mientras las publicaciones estaban detenidas.'}>
-                <Button size="sm" icon={CalendarClock} onClick={() => scheduling.show(post)}>
-                  Cambiar fecha
-                </Button>
-                <Button size="sm" icon={RotateCcw} loading={running === post.id} onClick={() => retry(post)}>
-                  {post.status === 'fallida' ? 'Reintentar' : 'Publicarla ya'}
-                </Button>
-              </Item>
-            ))}
-            {unapproved.map((post) => {
-              const passed = new Date(post.scheduledAt!) < new Date()
-              return (
-                <Item
-                  key={post.id}
-                  post={post}
-                  detail={passed ? 'Su hora pasó sin que nadie la aprobara. Ponle otra.' : 'Sale en menos de 24 horas y nadie la ha aprobado.'}
-                >
-                  <Button size="sm" icon={CalendarClock} onClick={() => scheduling.show(post)}>
-                    Cambiar fecha
-                  </Button>
-                  {!passed && post.status === 'en_revision' && (
-                    <ButtonLink size="sm" icon={ShieldCheck} to={`/aprobaciones/${post.id}`}>
-                      Revisar
-                    </ButtonLink>
-                  )}
-                </Item>
-              )
-            })}
-          </ul>
-        </Panel>
-      )}
-      {review > 0 && (
-        <Notice
-          title={review === 1 ? '1 publicación espera revisión' : `${review} publicaciones esperan revisión`}
-          action={<ButtonLink size="sm" icon={Hourglass} to="/aprobaciones">Revisar</ButtonLink>}
-        />
-      )}
-      {calm && (
-        <Notice tone="ok" title="Todo al día">
-          {next ? (
-            <>
-              La próxima es <Link to={postUrl(next.id)}>{next.name}</Link>, {showSlot(next.scheduledAt!)}
-            </>
-          ) : (
-            'No hay nada programado todavía.'
-          )}
-        </Notice>
-      )}
-      {scheduling.value && (
-        <ScheduleModal
-          key={scheduling.key}
-          post={scheduling.value}
-          open={scheduling.open}
-          onClose={scheduling.close}
-          onDone={() => {
-            scheduling.close()
-            toast({ title: 'Fecha guardada' })
-            void Promise.all([reload(), pulse.refresh()])
-          }}
-        />
-      )}
-    </>
+    <Stats
+      compact
+      items={[
+        { label: 'Instagram', value: state, icon: Camera, tone, detail, to: '/instagram' },
+        {
+          label: 'Próxima en salir',
+          value: next ? showSlot(next.scheduledAt!) : 'Ninguna programada',
+          icon: Send,
+          tone: next ? 'accent' : 'neutral',
+          detail: next?.name ?? 'Aprueba una para programarla',
+          to: next ? postUrl(next.id) : '/publicaciones',
+        },
+        {
+          label: 'Por aprobar',
+          value: review || 'Ninguna',
+          icon: ShieldCheck,
+          tone: review ? 'warn' : 'neutral',
+          detail: review ? 'Esperan una decisión' : 'Nada en revisión',
+          to: '/aprobaciones',
+        },
+        {
+          label: 'Por preparar esta semana',
+          value: gaps.length || 'Ninguna',
+          icon: FolderUp,
+          tone: gaps.length ? 'warn' : 'neutral',
+          detail: gaps.length ? 'Planeadas, sin publicación con fecha' : 'Lo planeado ya tiene su publicación',
+          to: '/calendario?estado=planeada',
+        },
+      ]}
+    />
   )
 }
 
-const Item = ({ post, detail, children }: { post: PostSummary; detail: string; children: React.ReactNode }) => (
-  <li>
-    <Thumb src={thumbUrl(post.thumb)} video={post.format === 'reel'} pieces={post.pieces} />
-    <div>
-      <p className={css.title}>
-        <Link to={postUrl(post.id)}>{post.name}</Link> <StatusBadge status={post.status} />
-      </p>
-      <p>
-        {post.scheduledAt && `${showSlot(post.scheduledAt)} `}
-        {detail}
-      </p>
-    </div>
-    <div className={css.actions}>{children}</div>
-  </li>
-)
-
-function Week({ data }: { data: HomeData }) {
-  const days = Array.from({ length: 7 }, (_, index) => addDays(data.today, index))
+/** Cómo va el mes: lo publicado, los calendarios y las campañas. */
+function Month({ data }: { data: HomeData }) {
+  const { published, scheduled, pending, missing } = data.month
+  const total = published + scheduled + pending + missing
+  const calendar = data.calendars?.find(({ startsOn, endsOn }) => startsOn <= data.today && data.today <= endsOn)
   return (
-    <Panel icon={CalendarDays} title="Próximos 7 días" action={<Link to="/calendario?vista=semana">Ver la semana</Link>}>
-      <ol className={css.week}>
-        {days.map((day, index) => {
-          const posts = data.week.filter((post) => dayOf(post.publishedAt ?? post.scheduledAt!) === day)
-          const gaps = data.gaps.filter((item) => item.day === day)
-          return (
-            <li key={day}>
-              <h4>{index === 0 ? 'Hoy' : index === 1 ? 'Mañana' : showLongDay(day)}</h4>
-              <ul>
-                {posts.map((post) => (
-                  <li key={post.id}>
-                    <span>{showTime(post.publishedAt ?? post.scheduledAt!)}</span>
-                    <Link to={postUrl(post.id)}>{post.name}</Link>
-                    <StatusBadge status={post.status} />
-                  </li>
-                ))}
-                {gaps.map((item) => (
-                  <li key={item.id}>
-                    <span>{item.at ? showClock(item.at) : 'Sin hora'}</span>
-                    <Link
-                      to={
-                        item.postId
-                          ? postUrl(item.postId)
-                          : newPostUrl({ dia: item.day, hora: item.at?.slice(0, 5), formato: item.format, plan: item.id })
-                      }
-                      className={css.gap}
-                    >
-                      <CalendarPlus size={14} aria-hidden /> Falta publicación: {item.title}
-                    </Link>
-                  </li>
-                ))}
-                {!posts.length && !gaps.length && <li className={css.nothing}>Nada previsto</li>}
-              </ul>
-            </li>
-          )
-        })}
-      </ol>
-    </Panel>
-  )
-}
-
-function Mine({ items }: { items: HomeData['mine'] }) {
-  return (
-    <Panel icon={FilePenLine} title="Tus borradores" action={items.length > 0 && <Link to="/publicaciones?estado=borrador">Ver todos</Link>}>
-      {items.length ? (
-        <ul className={css.items}>
-          {items.map((item) => (
-            <li key={item.id}>
-              <Thumb src={thumbUrl(item.thumb)} video={item.format === 'reel'} />
-              <div>
-                <p className={css.title}>
-                  <Link to={postUrl(item.id)}>{item.name}</Link>
-                </p>
-                <p>
-                  {item.comment ? `${item.returnedBy} la devolvió: ${item.comment}` : `${formatName(item.format)}, ${showAgo(item.updatedAt)}`}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className={css.quiet}>
-          <FileText size={16} aria-hidden /> No tienes borradores ni devoluciones pendientes.
-        </p>
-      )}
+    <Panel icon={ChartNoAxesColumn} title={`Cómo va ${showMonth(data.today).toLowerCase()}`} action={<Link to="/calendario">Ver el mes</Link>}>
+      <div className={css.progress}>
+        <section>
+          <h4>
+            Publicaciones <span>{total ? `${published} de ${total} publicadas` : 'Ninguna prevista'}</span>
+          </h4>
+          <Progress
+            label="Publicaciones del mes"
+            parts={[
+              { label: 'Publicadas', value: published, tone: 'ok' },
+              { label: 'Programadas', value: scheduled, tone: 'accent' },
+              { label: 'Sin aprobar', value: pending, tone: 'warn' },
+              { label: 'Por crear', value: missing, tone: 'neutral' },
+            ]}
+          />
+        </section>
+        {calendar && calendar.total > 0 && (
+          <section>
+            <h4>
+              <Link to="/carga">Fotos y videos del calendario</Link>{' '}
+              <span>
+                {calendar.filled} de {calendar.total} subidas
+              </span>
+            </h4>
+            <Progress
+              label={`Fotos y videos de ${calendar.name}`}
+              legend={false}
+              parts={[{ label: 'Con foto o video', value: calendar.filled, tone: 'accent' }]}
+              total={calendar.total}
+            />
+          </section>
+        )}
+        {data.campaigns.slice(0, 3).map((campaign) => (
+          <section key={campaign.id}>
+            <h4>
+              <Link to={`/campanas/${campaign.id}`}>{campaign.name}</Link>{' '}
+              <span>
+                {campaign.published} de {campaign.target ?? campaign.total} publicadas
+              </span>
+            </h4>
+            <Progress label={campaign.name} legend={false} parts={progressOf(campaign)} total={campaign.target ?? undefined} />
+          </section>
+        ))}
+        {data.campaigns.length > 3 && <Link to="/campanas?estado=activa">Ver las {data.campaigns.length} campañas activas</Link>}
+      </div>
     </Panel>
   )
 }

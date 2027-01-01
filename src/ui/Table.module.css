@@ -2,6 +2,16 @@
   min-width: 0;
 }
 
+.fill {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.fill > .frame {
+  flex: 1;
+}
+
 /* Los filtros van sobre el fondo, fuera de la tarjeta. */
 .tools,
 .selection {

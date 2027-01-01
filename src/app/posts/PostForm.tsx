@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import {
   Button,
   ChoiceCards,
+  DateField,
   DropZone,
   FileButton,
   IconButton,
@@ -17,6 +18,8 @@ import {
   Slide,
   TextArea,
   TextField,
+  TimeField,
+  today,
   type PickedFile,
   type StripItem,
 } from '../../ui'
@@ -71,6 +74,7 @@ export function PostForm({
   checks,
   postId,
   onUploading,
+  date,
 }: {
   step: number
   /** Hacia dónde se fue: 1 adelante, -1 atrás. */
@@ -83,6 +87,8 @@ export function PostForm({
   postId?: string
   /** Avisa de si queda algo subiéndose. */
   onUploading?: (uploading: boolean) => void
+  /** Cuándo sale. Sin ella, no se cambia aquí. */
+  date?: { day: string; time: string; warnings: string[]; pick: (day: string, time: string) => void }
 }) {
   const { writer, username } = usePulse()
   const campaigns = useCampaigns().filter(({ id, state }) => state !== 'cerrada' || id === draft.campaignId)
@@ -361,6 +367,38 @@ export function PostForm({
         {step === 3 && (
           <Panel icon={FolderTree} title="Organización">
             <div className={css.form}>
+              {date && (
+                <div className={css.pair}>
+                  <DateField
+                    label="Día"
+                    optional
+                    hint="Si no lo sabes, se pone al aprobarla."
+                    min={today()}
+                    value={date.day}
+                    // Sin día, la hora sola no dice nada.
+                    onChange={(day) => date.pick(day, day && date.time)}
+                    error={!date.day && date.time ? 'Elige también el día.' : undefined}
+                  />
+                  <TimeField
+                    label="Hora"
+                    optional
+                    hint="Hora de República Dominicana."
+                    value={date.time}
+                    onChange={(time) => date.pick(date.day, time)}
+                    error={date.day && !date.time ? 'Elige también la hora.' : undefined}
+                  />
+                </div>
+              )}
+              {date && date.warnings.length > 0 && (
+                <ul className={css.checks}>
+                  {date.warnings.map((text) => (
+                    <li key={text}>
+                      <Lightbulb size={15} aria-hidden />
+                      <span>{text}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <div className={css.pair}>
                 <TextField
                   label="Título interno"

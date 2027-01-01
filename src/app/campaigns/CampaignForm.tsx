@@ -110,8 +110,8 @@ function Fields({ id, source, open, onClose }: Window & { id?: string; source?: 
           {form.general && <Notice tone="danger" title={form.general} />}
           <Panel icon={Megaphone} title="Lo principal">
             <div className={css.form}>
-              <TextField label="Nombre" maxLength={80} {...text('name')} />
-              <TextArea label="Objetivo" hint="Qué quieres lograr con ella." {...text('goal')} />
+              <TextField label="Nombre" placeholder="Ej.: Deja el Excel atrás" maxLength={80} {...text('name')} />
+              <TextArea label="Objetivo" placeholder="Qué quieres lograr. Ej.: que 10 negocios pidan una evaluación gratis" {...text('goal')} />
               <div className={css.pair}>
                 <DateField label="Empieza" value={values.startsOn} onChange={(startsOn) => set({ startsOn })} error={form.of('startsOn')} />
                 <DateField
@@ -134,11 +134,11 @@ function Fields({ id, source, open, onClose }: Window & { id?: string; source?: 
                   onChange={(owner) => set({ ownerId: owner === NOBODY ? null : owner })}
                   error={form.of('ownerId')}
                 />
-                <TextField label="Meta de publicaciones" optional type="number" min={1} max={1000} {...text('target')} />
+                <TextField label="Meta de publicaciones" optional placeholder="Ej.: 12" type="number" min={1} max={1000} {...text('target')} />
               </div>
-              <TextField label="Enlace" optional type="url" placeholder="https://" {...text('link')} />
-              <TextArea label="Mensaje principal" optional {...text('message')} />
-              <TextArea label="Notas" optional {...text('notes')} />
+              <TextField label="Enlace" optional type="url" placeholder="Ej.: https://tusitio.com/evaluacion" {...text('link')} />
+              <TextArea label="Mensaje principal" optional placeholder="La idea que se debe recordar. Ej.: tu Excel ya es un sistema, solo le falta orden" {...text('message')} />
+              <TextArea label="Notas" optional placeholder="Avisos para el equipo. Ej.: no publicar en feriados" {...text('notes')} />
             </div>
           </Panel>
         </form>

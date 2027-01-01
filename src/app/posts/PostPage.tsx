@@ -249,7 +249,7 @@ function Detail({ loaded }: { loaded: Post }) {
     ...(locked ? [] : [{ label: 'Eliminar', icon: Trash2, danger: true, onSelect: () => deleting.show(true) }]),
   ]
 
-  const alerts = postAlerts(post, { inside: true, retry: () => void retry(), retrying: running === 'retry' })
+  const alerts = postAlerts(post, { retry: () => void retry(), retrying: running === 'retry' })
   const checks = locked ? [] : post.checks
   const attention = alerts.length + checks.length
 
@@ -456,7 +456,7 @@ function meaning({ status, leaving, needsDecision, scheduledAt }: Post) {
 }
 
 /** De quien la creó a su salida. Lo que se saltó, como la revisión al publicar directo, no aparece. */
-function journey(post: Post): Step[] {
+export function journey(post: Post): Step[] {
   const { status } = post
   const by = (who: string | null, at: string) => (who ? `${who}, ${showMoment(at)}` : showMoment(at))
   const steps: Step[] = [{ title: 'Creada', detail: by(post.author, post.createdAt), state: 'done' }]
@@ -478,16 +478,12 @@ function journey(post: Post): Step[] {
 }
 
 type AlertOptions = {
-  /** Dentro de la ficha, que ya cuenta la aprobación en su recorrido. */
-  inside?: boolean
   retry?: () => void
   retrying?: boolean
 }
 
 /** Lo que hay que saber antes de tocarla. */
-export const PostNotices = ({ post }: { post: Post }) => <>{postAlerts(post)}</>
-
-function postAlerts(post: Post, { inside, retry, retrying }: AlertOptions = {}) {
+export function postAlerts(post: Post, { retry, retrying }: AlertOptions = {}) {
   const returned = post.status === 'borrador' ? post.comments.findLast(({ returned }) => returned) : undefined
   const twin = post.twins[0]
   const late = post.scheduledAt && ['borrador', 'en_revision'].includes(post.status) && new Date(post.scheduledAt) < new Date()
@@ -517,12 +513,6 @@ function postAlerts(post: Post, { inside, retry, retrying }: AlertOptions = {}) 
     returned && (
       <Notice key="devuelta" tone="warn" title={`${returned.author} la devolvió`}>
         {returned.body}
-      </Notice>
-    ),
-    !inside && (post.status === 'aprobada' || post.status === 'programada') && !post.needsDecision && !post.leaving && (
-      <Notice key="aprobada" tone="ok" title={post.scheduledAt ? 'Aprobada: saldrá sola' : 'Aprobada: le falta una fecha'}>
-        Si cambias el texto o las piezas, vuelve a borrador y habrá que aprobarla otra vez. Cambiar la fecha no le quita la
-        aprobación.
       </Notice>
     ),
     twin && post.status !== 'publicada' && (

@@ -41,3 +41,34 @@
 .pair > * {
   min-width: 0;
 }
+
+/* Para qué es y cómo va, lado a lado y con la misma altura. */
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-4);
+}
+
+.why {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* El último llena lo que quede, para que las dos columnas terminen juntas. */
+.why > section:last-of-type {
+  flex: 1;
+}
+
+/* Las notas largas se cortan y se leen enteras con «Ver completo». */
+.why > section + section > div > div {
+  max-height: 7.5rem;
+}
+
+.goal {
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

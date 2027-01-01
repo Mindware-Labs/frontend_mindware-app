@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { Button, ConfirmModal, Modal, Notice, PostPreview, Slide, Stepper, useToast, type FormStep } from '../../ui'
 import { api, ApiError } from '../api'
 import type { Planned } from '../calendar/planned'
-import { momentAt, showSlot } from '../dates'
+import { dayOf, momentAt, showSlot, timeOf } from '../dates'
 import { useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
 import { usePulse } from '../pulse'
@@ -100,7 +100,7 @@ function Editor({
   const [post, setPost] = useState(start)
   const [uploading, setUploading] = useState(false)
   const [asking, setAsking] = useState<'upload' | 'unsaved'>()
-  const { draft, change, flush, drop, state, problem } = useDraft(start ? draftOf(start) : initial.draft, post, setPost, initial.at, planned?.id)
+  const { draft, change, setDate, warnings, flush, drop, state, problem } = useDraft(start ? draftOf(start) : initial.draft, post, setPost, initial.at, planned?.id)
 
   const [{ step, turn }, setView] = useState({ step: start ? 1 : 0, turn: 0 })
   // Un paso sin visitar no se marca con error: en una nueva, todavía no ha tocado llenarlo.
@@ -113,9 +113,25 @@ function Editor({
     setVisited((all) => new Set(all).add(to))
     setView({ step: to, turn: Math.sign(to - step) })
   }
+  const isDraft = !post || post.status === 'borrador'
+  // Aprobada, la fecha se cambia en su ficha: quitarla cancelaría la programación.
+  const datable = isDraft || post?.status === 'en_revision'
+  const [first] = useState(start ? start.scheduledAt : initial.at)
+  const [day, setDay] = useState(first ? dayOf(first) : '')
+  const [time, setTime] = useState(first ? timeOf(first) : '')
+  const half = datable && !day !== !time
+  const when = !datable ? post!.scheduledAt : day && time ? momentAt(day, time) : null
+  const pick = (nextDay: string, nextTime: string) => {
+    setDay(nextDay)
+    setTime(nextTime)
+    const next = nextDay && nextTime ? momentAt(nextDay, nextTime) : null
+    // A medias no hay nada que guardar, salvo quitar la que tenía.
+    if (next || when) setDate(next)
+  }
+
   const last = step === postSteps.length - 1
   const blocking = (post?.checks ?? []).filter(({ blocks }) => blocks)
-  const filled = [true, draft.media.length > 0, draft.caption.trim() !== '', !!(draft.title.trim() || draft.campaignId || draft.note.trim())]
+  const filled = [true, draft.media.length > 0, draft.caption.trim() !== '', !!(draft.title.trim() || when || draft.campaignId || draft.note.trim())]
   const steps = postSteps.map((title, index): FormStep => ({
     title,
     state:
@@ -123,8 +139,6 @@ function Editor({
   }))
 
   const touched = state !== 'saved' || post !== start
-  const isDraft = !post || post.status === 'borrador'
-  const when = post ? post.scheduledAt : initial.at
 
   const finish = async () => {
     try {
@@ -167,7 +181,7 @@ function Editor({
         onClose={leave}
         busy={running !== undefined}
         title={start ? `Editar ${start.name}` : 'Publicación nueva'}
-        description={when ? `Fecha: ${showSlot(when)}` : 'Sin fecha. Puedes ponérsela después.'}
+        description={when ? `Fecha: ${showSlot(when)}` : 'Sin fecha. Es opcional aquí; para aprobarla sí hará falta.'}
         footnote={<SavingState state={state} started={!!post} />}
         footer={
           <>
@@ -194,7 +208,7 @@ function Editor({
                 variant="primary"
                 icon={Send}
                 loading={running === 'submit'}
-                disabled={running !== undefined || uploading || (!post && !touched)}
+                disabled={running !== undefined || uploading || half || (!post && !touched)}
                 // Un doble clic en «Siguiente» no debe enviarla.
                 onClick={() => Date.now() - arrived.current > 500 && void send()}
               >
@@ -254,7 +268,7 @@ function Editor({
                 <CheckList checks={blocking} />
               </div>
             )}
-            <PostForm step={step} turn={turn} draft={draft} change={change} checks={post?.checks ?? []} postId={post?.id} onUploading={setUploading} />
+            <PostForm step={step} turn={turn} draft={draft} change={change} checks={post?.checks ?? []} postId={post?.id} onUploading={setUploading} date={datable ? { day, time, warnings, pick } : undefined} />
           </div>
           {preview && (
             <aside className={css.inside} aria-label="Vista previa">

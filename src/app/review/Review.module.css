@@ -26,21 +26,31 @@
   font-size: var(--text-sm);
 }
 
-/* En una revisión, la publicación va primero. */
-.review {
+/* Lo que espera y, si hay sitio, cómo se ve la siguiente. Las dos columnas terminan a la misma altura. */
+.queue {
   display: grid;
-  grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-  align-items: start;
 }
 
-@media (max-width: 60rem) {
-  .review {
-    grid-template-columns: minmax(0, 1fr);
+.lane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.next {
+  display: none;
+}
+
+@media (min-width: 90rem) {
+  .queue[data-with] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
   }
-}
 
-.preview {
-  display: grid;
-  justify-items: center;
+  .next {
+    display: grid;
+    justify-items: center;
+  }
 }

@@ -37,6 +37,7 @@ export function Table<T>({
   action,
   noun,
   pageKey = '',
+  fill = false,
 }: {
   caption: string
   columns: Column<T>[]
@@ -64,6 +65,8 @@ export function Table<T>({
   noun?: Noun
   /** Al cambiar, vuelve a la primera página. Lo normal es pasar los filtros. */
   pageKey?: string
+  /** La tarjeta llega hasta donde termine lo que tiene al lado. Dentro de una columna flexible. */
+  fill?: boolean
 }) {
   const phone = usePhone()
   const region = useRef<HTMLDivElement>(null)
@@ -145,7 +148,7 @@ export function Table<T>({
   const sortable = columns.filter((column) => column.sort)
 
   return (
-    <div className={css.list}>
+    <div className={cx(css.list, fill && css.fill)}>
       {selectable && (
         <span className="sr-only" aria-live="polite">
           {chosen > 0 && `${chosen} ${chosen === 1 ? 'seleccionada' : 'seleccionadas'}`}
