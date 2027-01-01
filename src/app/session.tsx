@@ -7,8 +7,7 @@ export type Person = { id: string; name: string; email: string; photo: string | 
 export type SessionStatus =
   /** `ended`: estaba dentro y la sesión terminó sola. */
   | { step: 'password'; ended?: true; person?: undefined }
-  /** `first`: todavía no hay ninguna cuenta y se puede crear la primera. */
-  | { step: 'first' | 'setup' | 'code'; person?: undefined }
+  | { step: 'setup' | 'code'; person?: undefined }
   | { step: 'ready'; person: Person }
 
 type Session = {

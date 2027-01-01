@@ -7,7 +7,6 @@ import { useSubmit } from '../hooks'
 import { useSession, type SessionStatus } from '../session'
 import css from './Access.module.css'
 import { AccessPage } from './AccessPage'
-import { FirstAccount } from './FirstAccount'
 import { PassLink } from './passage'
 import { EnrollForm, RecoveryCodes, type Enrollment } from './TwoFactor'
 
@@ -53,8 +52,6 @@ export function Enter() {
   switch (status?.step) {
     case 'ready':
       return <Navigate to={from} replace />
-    case 'first':
-      return <FirstAccount onDone={setStatus} />
     case 'code':
       return (
         <CodeStep
