@@ -9,12 +9,14 @@ import { useSession } from '../session'
 import css from './Access.module.css'
 import { AccessPage } from './AccessPage'
 import { looksLikeEmail } from './Enter'
-import { CheckedLink } from './links'
+import { CheckedLink, useToken } from './links'
 import { BackToEnter, pass } from './passage'
 
 export function Forgot() {
   const state = useLocation().state as { from?: string; email?: string } | null
-  const [email, setEmail] = useState(state?.email ?? '')
+  // Una invitación trae el correo tras la almohadilla, que no llega a los registros del servidor.
+  const invited = useToken()
+  const [email, setEmail] = useState(state?.email ?? invited)
   const [visited, setVisited] = useState(false)
   const [sent, setSent] = useState(false)
   const form = useSubmit(async () => {
@@ -25,15 +27,15 @@ export function Forgot() {
     return (
       <AccessPage
         title="Revisa tu correo"
-        intro={`Si ${email.trim()} tiene una cuenta, le llegará un enlace para crear otra contraseña. Dura 30 minutos.`}
+        intro={`Si ${email.trim()} tiene una cuenta, le llegará un enlace para crear su contraseña. Dura 30 minutos.`}
         note={<BackToEnter state={{ ...state, email }} />}
       />
     )
   }
   return (
     <AccessPage
-      title="Recuperar contraseña"
-      intro="Te enviaremos un enlace para crear otra."
+      title={invited ? 'Crea tu contraseña' : 'Recuperar contraseña'}
+      intro={invited ? 'Te enviaremos un enlace para crearla y entrar.' : 'Te enviaremos un enlace para crear otra.'}
       note={<BackToEnter state={{ ...state, email }} />}
     >
       <form className={css.form} noValidate onSubmit={form.submit}>
@@ -59,8 +61,11 @@ export function Forgot() {
   )
 }
 
+/** `first`: la primera de alguien invitado. */
+type Account = { email: string; first: boolean }
+
 export const Reset = () => (
-  <CheckedLink<{ email: string }>
+  <CheckedLink<Account>
     path="/password/check"
     help={
       <>
@@ -68,11 +73,11 @@ export const Reset = () => (
       </>
     }
   >
-    {({ email }, token) => <NewPassword email={email} token={token} />}
+    {(account, token) => <NewPassword {...account} token={token} />}
   </CheckedLink>
 )
 
-function NewPassword({ email, token }: { email: string; token: string }) {
+function NewPassword({ email, first, token }: Account & { token: string }) {
   const { refresh } = useSession()
   const password = useNewPassword()
   const [done, setDone] = useState(false)
@@ -82,9 +87,9 @@ function NewPassword({ email, token }: { email: string; token: string }) {
     await refresh()
     pass('forward', () => setDone(true))
   })
-  if (done) return <Done email={email} />
+  if (done) return <Done email={email} first={first} />
   return (
-    <AccessPage title="Contraseña nueva" intro={`Para la cuenta ${email}`} note={<BackToEnter />}>
+    <AccessPage title={first ? 'Crea tu contraseña' : 'Contraseña nueva'} intro={`Para la cuenta ${email}`} note={<BackToEnter />}>
       <form className={css.form} noValidate onSubmit={form.submit}>
         {/* Para que el gestor de contraseñas sepa de qué cuenta es. */}
         <TextField label="Correo" type="email" autoComplete="username" value={email} readOnly />
@@ -99,7 +104,7 @@ function NewPassword({ email, token }: { email: string; token: string }) {
 }
 
 /** Confirma y lleva sola a la entrada, con el correo ya escrito. */
-function Done({ email }: { email: string }) {
+function Done({ email, first }: Account) {
   const navigate = useNavigate()
   const [seconds, setSeconds] = useState(5)
   const enter = () => pass('back', () => void navigate('/entrar', { replace: true, state: { email } }))
@@ -111,7 +116,10 @@ function Done({ email }: { email: string }) {
     return () => clearTimeout(timer)
   }, [seconds])
   return (
-    <AccessPage title="Contraseña actualizada" intro="Cerramos tus sesiones abiertas. Entra con la nueva.">
+    <AccessPage
+      title={first ? 'Tu cuenta está lista' : 'Contraseña actualizada'}
+      intro={first ? 'Entra con tu correo y la contraseña que acabas de crear.' : 'Cerramos tus sesiones abiertas. Entra con la nueva.'}
+    >
       <SuccessSeal icon={KeyRound} />
       <p className={css.count} aria-hidden>
         Te llevamos al inicio de sesión en <strong>{seconds}</strong> {seconds === 1 ? 'segundo' : 'segundos'}

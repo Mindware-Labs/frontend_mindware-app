@@ -37,6 +37,7 @@ export function Table<T>({
   action,
   noun,
   pageKey = '',
+  remote,
   fill = false,
 }: {
   caption: string
@@ -65,6 +66,8 @@ export function Table<T>({
   noun?: Noun
   /** Al cambiar, vuelve a la primera página. Lo normal es pasar los filtros. */
   pageKey?: string
+  /** El servidor reparte las páginas: `rows` trae solo la que se ve. Necesita `noun`. Así no se ordena por columnas. */
+  remote?: { page: number; size: number; total: number; onPage: (page: number) => void; onSize: (size: number) => void }
   /** La tarjeta llega hasta donde termine lo que tiene al lado. Dentro de una columna flexible. */
   fill?: boolean
 }) {
@@ -87,7 +90,7 @@ export function Table<T>({
   const pages = Math.max(1, Math.ceil(rows.length / size))
   const page = view.key === pageKey ? Math.min(view.page, pages) : 1
   const goTo = (next: number) => setView({ page: next, key: pageKey })
-  const shown = noun ? sorted.slice((page - 1) * size, page * size) : sorted
+  const shown = noun && !remote ? sorted.slice((page - 1) * size, page * size) : sorted
 
   const sortBy = (next: typeof order) => {
     setOrder(next)
@@ -338,6 +341,7 @@ export function Table<T>({
             setSize(next)
             goTo(1)
           }}
+          {...remote}
         />
       )}
     </div>

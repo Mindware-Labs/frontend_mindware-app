@@ -55,7 +55,8 @@ export function PasswordModal({
       <form id={id} className={css.form} noValidate onSubmit={form.submit}>
         {children?.(form.of)}
         <PasswordField
-          label="Tu contraseña actual"
+          label="Tu contraseña"
+          hint="La que usas tú para entrar a la app."
           autoComplete="current-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}

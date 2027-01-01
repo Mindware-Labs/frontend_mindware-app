@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, Camera, House, LogOut, ShieldCheck, Upload, UserRound, Users } from 'lucide-react'
+import { CalendarDays, Camera, House, LogOut, ShieldCheck, Upload, UserRound, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { MemoryRouter } from 'react-router'
 import { Avatar, FileButton, SideNav } from '../../ui'
@@ -29,7 +29,7 @@ function Navigation() {
                 ],
               },
             ]}
-            shortcut={{ to: '/avisos', label: 'Avisos', icon: Bell, count: 2 }}
+            bell={{ count: 2, children: () => <p className={css.notices}>Aquí va la lista de notificaciones.</p> }}
             person={{ name: 'Ana Rosario', email: 'ana@example.com' }}
             personMenu={[
               { label: 'Mi perfil', icon: UserRound, onSelect: () => {} },
@@ -74,9 +74,9 @@ export const app: LabPage[] = [
     name: 'Navegación',
     intro: 'Siempre visible: dónde estás, a dónde puedes ir y quién está dentro.',
     Demo: Navigation,
-    rules: ['Un módulo, una opción.', 'Icono y nombre. Contraído, el nombre sale al señalar.', 'La persona y los avisos van al pie.'],
+    rules: ['Un módulo, una opción.', 'Icono y nombre. Contraído, el nombre sale al señalar.', 'La persona y la campana van al pie. La campana abre su panel al lado, sin cambiar de pantalla.'],
     avoid: ['Acciones en el menú: solo lleva a pantallas.', 'Opciones de módulos que todavía no existen.'],
-    code: `<SideNav\n  sections={[\n    { title: 'General',\n      items: [{ to: '/equipo',\n        label: 'Equipo',\n        icon: Users }] },\n  ]}\n  shortcut={avisos}\n  person={persona}\n  personMenu={opciones}\n/>`,
+    code: `<SideNav\n  sections={[\n    { title: 'General',\n      items: [{ to: '/equipo',\n        label: 'Equipo',\n        icon: Users }] },\n  ]}\n  bell={{ count: sinLeer, children: (panel) => <Lista {...panel} /> }}\n  person={persona}\n  personMenu={opciones}\n/>`,
   },
   {
     id: 'personas',

@@ -1,32 +1,103 @@
-import { Blocks, Download, History, ScrollText, SearchX, Server, Users, Zap } from 'lucide-react'
+import {
+  Blocks,
+  CalendarDays,
+  Camera,
+  Download,
+  FileText,
+  Megaphone,
+  ScrollText,
+  SearchX,
+  Server,
+  Settings,
+  Users,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState } from 'react'
-import { Button, ButtonLink, DateField, EmptyState, Filters, Panel, Segmented, SearchField, Skeleton } from '../../ui'
+import {
+  Avatar,
+  Badge,
+  Button,
+  ButtonLink,
+  DateField,
+  EmptyState,
+  Filters,
+  SearchField,
+  Segmented,
+  Table,
+  type Column,
+} from '../../ui'
 import { api } from '../api'
-import { Diary, type Entry } from '../Diary'
+import { changedNames } from '../Changes'
+import { showMoment } from '../dates'
+import { EntryModal, type Entry } from '../Diary'
 import { useLoadBy } from '../hooks'
 import { LoadError } from '../LoadError'
 import { PageHeader } from '../PageHeader'
 import { withQuery } from '../posts/post'
 import { CampaignFilter, FilterSelect, PersonFilter } from '../posts/PostFilters'
-import { useAction } from '../useAction'
 import { useFilters } from '../useFilters'
 import css from './Audit.module.css'
 
-type Page = { records: Entry[]; more: boolean; actions: { value: string; label: string }[] }
+type Page = { records: Entry[]; total: number; page: number; actions: { value: string; label: string }[] }
 
-const modules = [
-  { value: 'publicaciones', label: 'Publicaciones' },
-  { value: 'calendario', label: 'Calendario' },
-  { value: 'campanas', label: 'Campañas' },
-  { value: 'instagram', label: 'Instagram' },
-  { value: 'equipo', label: 'Equipo' },
-  { value: 'sistema', label: 'Sistema' },
+/** Con qué se filtra y qué tipos de registro lleva cada uno, como en `sentences.rs`. */
+const modules: { value: string; label: string; icon: LucideIcon; kinds: string[] }[] = [
+  { value: 'publicaciones', label: 'Publicaciones', icon: FileText, kinds: ['post', 'batch', 'import'] },
+  { value: 'calendario', label: 'Calendario', icon: CalendarDays, kinds: ['calendar'] },
+  { value: 'campanas', label: 'Campañas', icon: Megaphone, kinds: ['campaign'] },
+  { value: 'instagram', label: 'Instagram', icon: Camera, kinds: ['instagram'] },
+  { value: 'equipo', label: 'Equipo', icon: Users, kinds: ['person', 'invitation'] },
+  { value: 'sistema', label: 'Sistema', icon: Settings, kinds: ['email', 'audit'] },
+]
+
+const SIZE = 25
+const none = { texto: '', persona: '', modulo: '', accion: '', campana: '', desde: '', hasta: '' }
+
+const columns: Column<Entry>[] = [
+  {
+    id: 'what',
+    header: 'Qué pasó',
+    cell: ({ actor, sentence }) => (
+      <span className={css.what}>
+        <Avatar name={actor} />
+        <span>
+          <strong>{actor}</strong> {sentence}
+        </span>
+      </span>
+    ),
+  },
+  {
+    id: 'module',
+    header: 'Módulo',
+    cell: ({ entityKind }) => {
+      const module = modules.find(({ kinds }) => kinds.includes(entityKind))
+      return module && <Badge icon={module.icon}>{module.label}</Badge>
+    },
+  },
+  {
+    id: 'changes',
+    header: 'Datos guardados',
+    cell: (entry) => (entry.children ? `${entry.children} ${entry.children === 1 ? 'elemento' : 'elementos'}` : changedNames(entry) || 'Sin más datos'),
+  },
+  {
+    id: 'when',
+    header: 'Cuándo',
+    cell: ({ at }) => (
+      <time className={css.when} dateTime={at}>
+        {showMoment(at)}
+      </time>
+    ),
+  },
 ]
 
 export function Audit() {
-  const { running, run } = useAction()
-  const { values, update } = useFilters(['quien', 'texto', 'persona', 'modulo', 'accion', 'campana', 'desde', 'hasta'] as const)
+  const { values, update } = useFilters([
+    'quien', 'texto', 'persona', 'modulo', 'accion', 'campana', 'desde', 'hasta', 'pagina', 'filas',
+  ] as const)
+  const [open, setOpen] = useState<Entry>()
   const system = values.quien === 'sistema'
+  const size = Number(values.filas) || SIZE
   const query = {
     search: values.texto,
     person: system ? '' : values.persona,
@@ -37,23 +108,14 @@ export function Audit() {
     to: values.hasta,
     system,
   }
-  const path = withQuery('/audit', query)
+  const path = withQuery('/audit', { ...query, page: values.pagina, size: String(size) })
   const { data, error, reload } = useLoadBy(path, () => api<Page>('GET', path))
-  const [older, setOlder] = useState<{ path: string; records: Entry[]; more: boolean }>()
-  const extra = older?.path === path ? older : undefined
-  const records = [...(data?.records ?? []), ...(extra?.records ?? [])]
 
+  // Con otros filtros hay otras páginas: se vuelve a la primera.
+  const filter = (part: Parameters<typeof update>[0]) => update({ pagina: '', ...part })
   const count = [query.person, values.modulo, values.accion, values.campana, values.desde, values.hasta].filter(Boolean).length
   const active = count > 0 || !!values.texto
-  const clear = active
-    ? () => update({ texto: '', persona: '', modulo: '', accion: '', campana: '', desde: '', hasta: '' })
-    : undefined
-
-  const loadMore = () =>
-    run('more', async () => {
-      const page = await api<Page>('GET', withQuery('/audit', { ...query, before: String(records.at(-1)!.id) }))
-      setOlder({ path, records: [...(extra?.records ?? []), ...page.records], more: page.more })
-    })
+  const clear = active ? () => filter(none) : undefined
 
   return (
     <>
@@ -63,7 +125,7 @@ export function Audit() {
           <Segmented
             label="Quién lo hizo"
             value={system ? 'sistema' : 'equipo'}
-            onChange={(quien) => update({ quien: quien === 'equipo' ? '' : quien, accion: '' })}
+            onChange={(quien) => filter({ quien: quien === 'equipo' ? '' : quien, accion: '' })}
             options={[
               { value: 'equipo', label: 'Equipo', icon: Users },
               { value: 'sistema', label: 'Sistema', icon: Server },
@@ -76,46 +138,54 @@ export function Audit() {
           </ButtonLink>
         }
       />
-      <Filters
-        count={count}
-        onClear={clear}
-        search={<SearchField label="Buscar por nombre" value={values.texto} onChange={(texto) => update({ texto })} />}
-      >
-        {!system && <PersonFilter label="Persona" value={values.persona} onChange={(persona) => update({ persona })} />}
-        <FilterSelect label="Módulo" all="Todos" icon={Blocks} options={modules} value={values.modulo} onChange={(modulo) => update({ modulo })} />
-        <FilterSelect label="Acción" all="Todas" icon={Zap} options={data?.actions ?? []} value={values.accion} onChange={(accion) => update({ accion })} />
-        <CampaignFilter value={values.campana} onChange={(campana) => update({ campana })} />
-        <DateField compact label="Desde" value={values.desde} max={values.hasta || undefined} onChange={(desde) => update({ desde })} />
-        <DateField compact label="Hasta" value={values.hasta} min={values.desde || undefined} onChange={(hasta) => update({ hasta })} />
-      </Filters>
       <LoadError error={error} retry={reload} />
-      {!data && !error && <Skeleton height="16rem" />}
-      {data && !records.length && (
-        <EmptyState
-          card
-          icon={active ? SearchX : ScrollText}
-          title={active ? 'Nada coincide' : 'Todavía no hay registros'}
-          action={clear && <Button onClick={clear}>Limpiar filtros</Button>}
-        >
-          {active
-            ? 'Prueba con otras fechas o quita algún filtro.'
-            : system
-              ? 'Aquí verás lo que la app hace sola, como publicar o reintentar.'
-              : 'Aquí quedará todo lo que haga el equipo.'}
-        </EmptyState>
+      {(data || !error) && (
+        <Table
+          caption="Registros de la auditoría, primero los más recientes"
+          noun={['registro', 'registros']}
+          remote={{
+            page: data?.page ?? 1,
+            size,
+            total: data?.total ?? 0,
+            onPage: (page) => update({ pagina: page === 1 ? '' : String(page) }),
+            onSize: (next) => filter({ filas: next === SIZE ? '' : String(next) }),
+          }}
+          toolbar={
+            <Filters
+              count={count}
+              onClear={clear}
+              search={<SearchField label="Buscar por nombre" value={values.texto} onChange={(texto) => filter({ texto })} />}
+            >
+              {!system && <PersonFilter label="Persona" value={values.persona} onChange={(persona) => filter({ persona })} />}
+              <FilterSelect label="Módulo" all="Todos" icon={Blocks} options={modules} value={values.modulo} onChange={(modulo) => filter({ modulo })} />
+              <FilterSelect label="Acción" all="Todas" icon={Zap} options={data?.actions ?? []} value={values.accion} onChange={(accion) => filter({ accion })} />
+              <CampaignFilter value={values.campana} onChange={(campana) => filter({ campana })} />
+              <DateField compact label="Desde" value={values.desde} max={values.hasta || undefined} onChange={(desde) => filter({ desde })} />
+              <DateField compact label="Hasta" value={values.hasta} min={values.desde || undefined} onChange={(hasta) => filter({ hasta })} />
+            </Filters>
+          }
+          columns={columns}
+          rows={data?.records ?? []}
+          loading={!data}
+          getId={({ id }) => String(id)}
+          rowLabel={({ actor, sentence }) => `${actor} ${sentence}`}
+          onOpen={setOpen}
+          empty={
+            <EmptyState
+              icon={active ? SearchX : ScrollText}
+              title={active ? 'Nada coincide' : 'Todavía no hay registros'}
+              action={clear && <Button onClick={clear}>Limpiar filtros</Button>}
+            >
+              {active
+                ? 'Prueba con otras fechas o quita algún filtro.'
+                : system
+                  ? 'Aquí verás lo que la app hace sola, como publicar o reintentar.'
+                  : 'Aquí quedará todo lo que haga el equipo.'}
+            </EmptyState>
+          }
+        />
       )}
-      {records.length > 0 && (
-        <Panel icon={History} title="Primero lo más reciente">
-          <Diary entries={records} />
-        </Panel>
-      )}
-      {(extra ?? data)?.more && (
-        <div className={css.center}>
-          <Button loading={running === 'more'} onClick={() => void loadMore()}>
-            Ver más antiguos
-          </Button>
-        </div>
-      )}
+      <EntryModal entry={open} onClose={() => setOpen(undefined)} />
     </>
   )
 }

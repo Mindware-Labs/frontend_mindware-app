@@ -8,17 +8,32 @@
   font-weight: 500;
 }
 
-.person div > span {
-  display: block;
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.guest {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+}
+
+.guest > div {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.guest strong {
+  font-weight: 600;
+}
+
+.guest span {
   color: var(--ink-muted);
   font-size: var(--text-sm);
-}
-
-.section {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.section h2 {
-  font-size: var(--text-lg);
 }

@@ -313,8 +313,7 @@
   color: var(--warn);
 }
 
-.folded .sections .count,
-.shortcut .count {
+.folded .sections .count {
   position: absolute;
   top: -0.25rem;
   right: -0.25rem;
@@ -436,27 +435,6 @@
   margin-bottom: var(--space-1);
   padding: var(--space-2);
   border-bottom: 1px solid var(--line);
-}
-
-.shortcut {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--control-md);
-  height: var(--control-md);
-  border-radius: var(--radius-md);
-  color: var(--ink-soft);
-  transition: background-color var(--fast);
-}
-
-.shortcut:hover {
-  background: var(--sunken);
-}
-
-.shortcut[aria-current] {
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 
 /* Pantallas pequeñas: barra arriba y cajón */

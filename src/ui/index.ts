@@ -1,5 +1,6 @@
 export * from './Avatar'
 export * from './Badge'
+export { Bell } from './Bell'
 export * from './Button'
 export * from './CalendarGrid'
 export { KindBadge, type Kind } from './Kind'

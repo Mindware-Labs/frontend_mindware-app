@@ -1,7 +1,7 @@
-import { ChevronRight } from 'lucide-react'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Avatar, IconButton, Modal, Skeleton } from '../ui'
+import { Avatar, Button, ButtonLink, IconButton, Modal, Skeleton } from '../ui'
 import { api } from './api'
 import { Changes, changedKeys } from './Changes'
 import { showMoment } from './dates'
@@ -98,23 +98,50 @@ function Batch({ id, onOpen }: { id: string; onOpen: (entry: Entry) => void }) {
   )
 }
 
-function EntryModal({ entry, onClose }: { entry?: Entry; onClose: () => void }) {
+/** Un registro completo: qué cambió y, si es un lote, lo que lleva dentro. */
+export function EntryModal({ entry, onClose }: { entry?: Entry; onClose: () => void }) {
   const [last, setLast] = useState(entry)
+  const [inside, setInside] = useState<Entry>()
   // Mientras se cierra, conserva lo que mostraba.
-  if (entry && entry !== last) setLast(entry)
+  if (entry && entry !== last) {
+    setLast(entry)
+    setInside(undefined)
+  }
+  const shown = inside ?? last
+  const url = shown && entryUrl(shown)
+  const back = inside && last
+  const gone = shown && !shown.alive && shown.entityKind === 'post'
   return (
     <Modal
       eyebrow="Auditoría"
       open={!!entry}
       onClose={onClose}
       size="lg"
-      title={last ? last.entityName || 'Detalle' : ''}
-      description={last && `${last.actor} ${last.sentence}. ${showMoment(last.at)}`}
+      title={shown ? shown.entityName || 'Detalle' : ''}
+      description={shown && `${shown.actor} ${shown.sentence}. ${showMoment(shown.at)}`}
+      footer={
+        (back || url) && (
+          <>
+            {back && (
+              <Button icon={ArrowLeft} onClick={() => setInside(undefined)}>
+                Volver al grupo
+              </Button>
+            )}
+            {url && (
+              <ButtonLink to={url} variant="primary">
+                Abrir
+              </ButtonLink>
+            )}
+          </>
+        )
+      }
     >
-      {last && (
+      {shown && (
         <>
-          {!last.alive && last.entityKind === 'post' && <p className={css.gone}>Ya no existe. Estos son los datos que se guardaron.</p>}
-          <Changes change={last} />
+          {gone && <p className={css.gone}>Ya no existe. Estos son los datos que se guardaron.</p>}
+          {changedKeys(shown).length > 0 && <Changes change={shown} />}
+          {shown.children > 0 && shown.entityId && <Batch key={shown.id} id={shown.entityId} onOpen={setInside} />}
+          {!changedKeys(shown).length && !shown.children && <p className={css.none}>No hay más datos guardados de esto.</p>}
         </>
       )}
     </Modal>

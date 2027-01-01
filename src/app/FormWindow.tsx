@@ -14,7 +14,7 @@ const paths = [
   '/calendario/cargar',
 ]
 /** Pantallas sin menú: nunca quedan detrás de un formulario. */
-const outside = /^\/(entrar|recuperar|restablecer|invitacion|confirmar-correo|estado)(\/|$)/
+const outside = /^\/(entrar|recuperar|restablecer|confirmar-correo|estado)(\/|$)/
 
 const isForm = ({ pathname }: Location) => paths.some((path) => matchPath(path, pathname))
 /** Marca la pantalla que se pone detrás cuando se llega directo al formulario, por un enlace. */

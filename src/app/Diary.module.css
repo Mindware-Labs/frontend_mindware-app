@@ -33,6 +33,10 @@
   border-left: 1px solid var(--line);
 }
 
+.none {
+  color: var(--ink-muted);
+}
+
 .gone {
   margin-bottom: var(--space-3);
   color: var(--ink-muted);

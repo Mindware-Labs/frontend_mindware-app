@@ -1,4 +1,19 @@
-.center {
-  display: grid;
-  justify-items: center;
+.what {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--ink-soft);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.what strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* La fecha no se parte: así la columna de lo que pasó se queda con el sitio que sobra. */
+.when {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

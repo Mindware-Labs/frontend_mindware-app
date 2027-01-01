@@ -93,6 +93,13 @@ function show(key: string, value: unknown): string {
 export const changedKeys = ({ before, after }: Change) =>
   [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])].filter((key) => key in names)
 
+/** Lo que cambió, solo con los nombres: «Fecha, Texto y 2 más». */
+export function changedNames(change: Change, most = 3) {
+  const all = [...new Set(changedKeys(change).map((key) => names[key]!))]
+  const extra = all.length - most
+  return extra > 0 ? `${all.slice(0, most).join(', ')} y ${extra} más` : all.join(', ')
+}
+
 /** Valor anterior y nuevo de cada dato, con los textos comparados palabra por palabra. */
 export function Changes({ change }: { change: Change }) {
   const { before, after } = change

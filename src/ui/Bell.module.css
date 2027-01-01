@@ -1,0 +1,128 @@
+.bell {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-md);
+  height: var(--control-md);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--fast),
+    color var(--fast);
+}
+
+.bell[data-pending] {
+  color: var(--ink);
+}
+
+.bell:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+
+.bell[aria-expanded='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.count {
+  position: absolute;
+  top: -0.125rem;
+  right: -0.125rem;
+  display: grid;
+  place-items: center;
+  min-width: 1rem;
+  height: 1rem;
+  padding-inline: 0.25rem;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface);
+  color: var(--on-solid);
+  font-family: var(--font-heading);
+  font-size: 0.625rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* El alto lo limita la ventana; solo se desplaza la lista de dentro. */
+.panel {
+  inset: auto;
+  max-height: min(32rem, calc(100dvh - 5rem));
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-modal);
+  color: var(--ink);
+  opacity: 0;
+  transform: translateX(-6px) scale(0.98);
+  transform-origin: 0 100%;
+  transition:
+    opacity var(--fast) var(--ease-out),
+    transform var(--fast) var(--ease-out),
+    overlay var(--fast) allow-discrete,
+    display var(--fast) allow-discrete;
+}
+
+.panel:popover-open {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--base);
+  transition-timing-function: var(--ease);
+}
+
+@starting-style {
+  .panel:popover-open {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ring {
+    transform-origin: 50% 2px;
+    animation: ring 900ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+
+  .pop {
+    animation: pop var(--slow) var(--ease);
+  }
+}
+
+@keyframes ring {
+  12% {
+    transform: rotate(16deg);
+  }
+
+  26% {
+    transform: rotate(-13deg);
+  }
+
+  40% {
+    transform: rotate(9deg);
+  }
+
+  54% {
+    transform: rotate(-6deg);
+  }
+
+  68% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+  }
+}

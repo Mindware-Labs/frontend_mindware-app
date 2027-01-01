@@ -284,6 +284,7 @@ export const data: LabPage[] = [
       'Texto a la izquierda; cantidades y fechas a la derecha.',
       'Los filtros van en `toolbar`, sobre la tarjeta. Al seleccionar filas, ahí salen sus acciones.',
       'Con `noun` se reparte en páginas de 10, 25 o 50.',
+      'Si la lista puede crecer sin límite, `remote` deja las páginas al servidor.',
       'Las acciones de cada fila van a la vista, con RowActions.',
       'En un teléfono cada fila se vuelve una tarjeta, sin hacer nada más.',
       'Toda tabla define su carga y su estado vacío.',

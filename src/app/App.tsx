@@ -1,5 +1,4 @@
 import {
-  Bell,
   CalendarDays,
   Camera,
   FileText,
@@ -18,7 +17,6 @@ import { ButtonLink, EmptyState, SideNav } from '../ui'
 import { ConfirmEmail } from './access/ConfirmEmail'
 import { Enter } from './access/Enter'
 import { Forgot, Reset } from './access/Forgot'
-import { Invitation } from './access/Invitation'
 import { api } from './api'
 import css from './App.module.css'
 import { Audit } from './audit/Audit'
@@ -32,7 +30,7 @@ import { ImportPage } from './imports/ImportPage'
 import { Imports } from './imports/Imports'
 import { Instagram } from './instagram/Instagram'
 import { PageHeader } from './PageHeader'
-import { Notices } from './notices/Notices'
+import { NoticesPanel } from './notices/NoticesPanel'
 import { PostPage } from './posts/PostPage'
 import { Posts } from './posts/Posts'
 import { Profile } from './profile/Profile'
@@ -63,7 +61,6 @@ function Screens() {
       <Route path="/entrar" element={<Enter />} />
       <Route path="/recuperar" element={<Forgot />} />
       <Route path="/restablecer" element={<Reset />} />
-      <Route path="/invitacion" element={<Invitation />} />
       <Route path="/confirmar-correo" element={<ConfirmEmail />} />
       <Route path="/estado" element={<SystemStatus />} />
       <Route element={<Private at={at} type={type} />}>
@@ -77,7 +74,6 @@ function Screens() {
         <Route path="/campanas/:id" element={<CampaignPage />} />
         <Route path="/carga" element={<Imports />} />
         <Route path="/carga/:id" element={<ImportPage />} />
-        <Route path="/avisos" element={<Notices />} />
         <Route path="/instagram" element={<Instagram />} />
         <Route path="/auditoria" element={<Audit />} />
         <Route path="/equipo" element={<Team />} />
@@ -116,7 +112,7 @@ function Navigation() {
   const { setStatus, refresh } = useSession()
   const person = usePerson()
   const navigate = useNavigate()
-  const { unread, review, stopped, connected } = usePulse()
+  const { known, unread, review, stopped, connected } = usePulse()
   const leave = async () => {
     try {
       await api('DELETE', '/session')
@@ -159,7 +155,7 @@ function Navigation() {
           ],
         },
       ]}
-      shortcut={{ to: '/avisos', label: 'Avisos', icon: Bell, count: unread }}
+      bell={{ count: known ? unread : undefined, children: (panel) => <NoticesPanel {...panel} /> }}
       person={person}
       personMenu={[
         { label: 'Mi perfil', icon: UserRound, onSelect: () => void navigate('/perfil') },

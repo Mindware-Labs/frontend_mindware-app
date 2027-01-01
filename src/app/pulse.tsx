@@ -3,6 +3,8 @@ import { api } from './api'
 
 /** Lo que el menú muestra siempre. */
 type Pulse = {
+  /** Ya llegó la primera respuesta. */
+  known: boolean
   unread: number
   review: number
   stopped: boolean
@@ -12,7 +14,7 @@ type Pulse = {
   username: string
 }
 
-const nothing: Pulse = { unread: 0, review: 0, stopped: false, connected: true, writer: false, username: 'labsmindware' }
+const nothing: Pulse = { known: false, unread: 0, review: 0, stopped: false, connected: true, writer: false, username: 'labsmindware' }
 const EVERY = 30_000
 
 const PulseContext = createContext<Pulse & { refresh: () => Promise<void> }>({ ...nothing, refresh: async () => {} })
@@ -24,7 +26,7 @@ export function PulseProvider({ children }: { children: ReactNode }) {
   // Si una vuelta falla, se queda lo anterior y se prueba en la siguiente.
   const refresh = useCallback(async () => {
     const next = await api<Pulse>('GET', '/pulse').catch(() => null)
-    if (next) setPulse(next)
+    if (next) setPulse({ ...next, known: true })
   }, [])
 
   useEffect(() => {

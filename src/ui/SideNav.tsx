@@ -2,6 +2,7 @@ import { ChevronDown, Menu as Lines, TriangleAlert, X, type LucideIcon } from 'l
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { Avatar } from './Avatar'
+import { Bell, type BellProps } from './Bell'
 import { cx } from './cx'
 import { Menu, type MenuItem } from './Menu'
 import css from './SideNav.module.css'
@@ -22,8 +23,8 @@ export type NavSection = { title: string; items: NavItem[] }
 
 type SideNavProps = {
   sections: NavSection[]
-  /** Pantalla que va al pie, junto a la persona. */
-  shortcut: NavItem
+  /** Campana del pie, junto a la persona: cuánto hay sin leer y lo que abre. */
+  bell: BellProps
   person: { name: string; email: string; photo?: string | null }
   /** Lo que se abre al pulsar la persona. */
   personMenu: MenuItem[]
@@ -76,9 +77,7 @@ function Drawer(props: SideNavProps) {
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const drawer = useRef<HTMLDialogElement>(null)
-  const pending = [...props.sections.flatMap(({ items }) => items), props.shortcut].some(
-    ({ count, alert }) => count || alert,
-  )
+  const pending = !!props.bell.count || props.sections.some(({ items }) => items.some(({ count, alert }) => count || alert))
 
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
@@ -115,14 +114,14 @@ function Drawer(props: SideNavProps) {
 
 function Side({
   sections,
-  shortcut,
+  bell,
   person,
   personMenu,
   folded = false,
   toggle,
 }: SideNavProps & { folded?: boolean; toggle: ReactNode }) {
   return (
-    <div className={cx(css.side, folded && css.folded)}>
+    <div className={cx(css.side, folded && css.folded)} data-side-nav>
       <div className={css.head}>
         <Link to="/" className={css.logo}>
           <Logo />
@@ -156,13 +155,7 @@ function Side({
             <ChevronDown size={14} aria-hidden />
           </span>
         </Menu>
-        <Tooltip text={shortcut.label} side={folded ? 'right' : 'top'}>
-          <NavLink to={shortcut.to} className={css.shortcut}>
-            <shortcut.icon size={18} aria-hidden />
-            <span className="sr-only">{shortcut.label}</span>
-            <Count value={shortcut.count} />
-          </NavLink>
-        </Tooltip>
+        <Bell {...bell} />
       </div>
     </div>
   )
