@@ -1,10 +1,14 @@
-import { CircleAlert, CircleCheck, TriangleAlert, FileCheck } from 'lucide-react'
+import { CircleAlert, CircleCheck, CircleHelp, FileCheck, ImageOff, Images, TriangleAlert } from 'lucide-react'
+import type { PostStatus } from '../../ui'
 import type { Check, Format, Piece } from '../posts/post'
 
 export type Import = {
   id: string
   name: string
   sheetName: string | null
+  /** Calendario del que nació. Si se eliminó, queda solo su nombre. */
+  calendarId: string | null
+  calendar: string | null
   author: string
   createdAt: string
   savedAt: string | null
@@ -29,16 +33,51 @@ export type Row = {
   media: Piece[]
   cover: string | null
   postId: string | null
-  state: 'lista' | 'aviso' | 'error' | 'guardada'
+  /** Lo planeado que completa, en la carga de un calendario. */
+  plannedId: string | null
+  /** Lo que llegó cuando ya había una pieza. */
+  incoming: Piece[]
+  /** La publicación que ya existe. Bloqueada, ya salió o está saliendo. */
+  targetId: string | null
+  targetStatus: PostStatus | null
+  targetLocked: boolean
+  state: 'lista' | 'aviso' | 'error' | 'guardada' | 'falta' | 'subida' | 'decidir'
   issues: Check[]
 }
 
 export type ImportDetail = {
   import: Import
-  summary: { ready: number; warned: number; failed: number; saved: number }
-  /** Archivos que no se cargaron, con su motivo. */
-  files: { path: string; problem: string }[]
+  summary: {
+    ready: number
+    warned: number
+    failed: number
+    saved: number
+    missing: number
+    uploaded: number
+    deciding: number
+    /** De las que se pueden guardar, cuántas cambian una publicación que ya existe. */
+    updates: number
+  }
+  /** Archivos que no se cargaron, con su motivo. Con `media`, se puede elegir a mano de quién es. */
+  files: { path: string; problem: string; media?: string | null }[]
   rows: Row[]
+}
+
+export type Decision = { id: string; what: 'cambiar' | 'dejar' | 'sumar' }
+
+/** Qué pasó con lo que se acaba de subir. */
+export type Arrived = { applied: number; asking: number; same: number; left: number }
+
+export type CalendarChoice = {
+  id: string
+  name: string
+  startsOn: string
+  endsOn: string
+  /** Sin contar las historias. */
+  total: number
+  filled: number
+  /** Una carga con cosas sin guardar. */
+  open: { id: string; author: string; createdAt: string } | null
 }
 
 export const rowStates = {
@@ -46,4 +85,7 @@ export const rowStates = {
   aviso: { label: 'Con aviso', tone: 'warn', icon: TriangleAlert },
   error: { label: 'Con error', tone: 'danger', icon: CircleAlert },
   guardada: { label: 'Guardada', tone: 'accent', icon: FileCheck },
+  falta: { label: 'Falta la pieza', tone: 'neutral', icon: ImageOff },
+  subida: { label: 'Ya subida', tone: 'accent', icon: Images },
+  decidir: { label: 'Por decidir', tone: 'warn', icon: CircleHelp },
 } as const

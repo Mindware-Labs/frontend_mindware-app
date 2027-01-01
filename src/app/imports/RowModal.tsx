@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { Button, DateField, DropZone, MediaStrip, Modal, Notice, SelectField, TextArea, TextField, TimeField, today } from '../../ui'
 import { ApiError } from '../api'
-import { dayOf, momentAt, timeOf } from '../dates'
+import { dayOf, momentAt, showSlot, timeOf } from '../dates'
 import { useSubmit } from '../hooks'
 import { formats, pieceThumb, useCampaigns } from '../posts/post'
 import { CheckList } from '../posts/PostForm'
@@ -73,7 +73,12 @@ export function RowModal({
       onClose={onClose}
       busy={form.busy}
       size="lg"
-      title={`Fila ${row.code}`}
+      title={row.plannedId ? `${row.code} ${row.title}` : `Fila ${row.code}`}
+      description={
+        row.targetId
+          ? `Su publicación ya existe y se actualizará. ${row.scheduledAt ? `Sale el ${showSlot(row.scheduledAt)}` : 'No tiene fecha'}; eso se cambia en ella.`
+          : undefined
+      }
       footer={
         <>
           <Button disabled={form.busy} onClick={onClose}>
@@ -94,8 +99,12 @@ export function RowModal({
           onChange={(event) => set({ caption: event.target.value })}
         />
         <div className={css.pair}>
-          <DateField label="Día" value={day} min={today()} onChange={setDay} error={form.of('at')} />
-          <TimeField label="Hora" value={time} onChange={setTime} />
+          {!row.targetId && (
+            <>
+              <DateField label="Día" value={day} min={today()} onChange={setDay} error={form.of('at')} />
+              <TimeField label="Hora" value={time} onChange={setTime} />
+            </>
+          )}
           <SelectField label="Formato" value={values.format ?? ''} options={formats} onChange={(format) => set({ format })} />
         </div>
         {(media.length > 0 || uploads.length > 0) && (
@@ -121,7 +130,7 @@ export function RowModal({
           onFiles={(files) => files.forEach(({ file }) => upload(file))}
         />
         <div className={css.pair}>
-          <TextField label="Código" value={values.code} onChange={(event) => set({ code: event.target.value })} />
+          {!row.plannedId && <TextField label="Código" value={values.code} onChange={(event) => set({ code: event.target.value })} />}
           <TextField label="Título interno" optional maxLength={110} value={values.title} onChange={(event) => set({ title: event.target.value })} />
           <SelectField
             label="Campaña"

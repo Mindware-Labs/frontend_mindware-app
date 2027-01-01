@@ -35,8 +35,30 @@
 }
 
 .files > li {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   padding-block: var(--space-2);
+}
+
+/* La miniatura, si la hay, y a su lado el nombre y el motivo. */
+.files > li > div:first-child {
+  display: flex;
+  flex: 1 1 18rem;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.files > li > div:first-child > div {
+  display: grid;
+  min-width: 0;
+}
+
+.files > li > div:nth-child(2) {
+  flex: 0 1 20rem;
 }
 
 .files > li + li {
@@ -48,10 +70,75 @@
   overflow-wrap: anywhere;
 }
 
-.files span {
+.files > li > div:first-child > div > span {
   color: var(--ink-muted);
 }
 
 .pair > * {
+  min-width: 0;
+}
+
+.end {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Qué foto se queda: las dos a la izquierda y la decisión al lado. */
+.choices > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+}
+
+.choices > li:first-child {
+  padding-top: 0;
+}
+
+.choices > li:last-child {
+  padding-bottom: 0;
+}
+
+.choices > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.versus {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+}
+
+.versus figure {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  width: 7rem;
+  margin: 0;
+}
+
+.versus figcaption {
+  display: grid;
+  width: 100%;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.versus small {
+  overflow: hidden;
+  color: var(--ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choice {
+  display: grid;
+  flex: 1 1 18rem;
+  justify-items: start;
+  gap: var(--space-2);
   min-width: 0;
 }
