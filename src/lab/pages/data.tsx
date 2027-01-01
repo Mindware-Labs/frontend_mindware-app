@@ -16,6 +16,7 @@ import {
   Table,
   Tabs,
   Tags,
+  Timeline,
   useToast,
   type Column,
   Columns,
@@ -176,6 +177,19 @@ function Panels() {
           items={[
             { label: 'Publicadas', value: 4, icon: Check, tone: 'ok' },
             { label: 'Pendientes', value: 2, icon: Pencil, tone: 'warn', detail: 'Por terminar' },
+          ]}
+        />
+      </Specimen>
+      <Specimen title="Cronología" note="Lo que le pasó a un elemento, por días. Cada registro lleva su icono, su color y su lugar.">
+        <Timeline
+          groups={[
+            {
+              title: 'Hoy',
+              items: [
+                { id: 1, step: 1, name: 'Ana Pérez', label: 'Creación', icon: Pencil, tone: 'ok', time: '9:10 a. m.', dateTime: '2027-01-01T13:10:00Z', children: <p>Creó la publicación</p> },
+                { id: 2, step: 2, name: 'Luis Gil', label: 'Aprobación', icon: Check, tone: 'accent', time: '9:40 a. m.', dateTime: '2027-01-01T13:40:00Z', children: <p>Aprobó la publicación</p> },
+              ],
+            },
           ]}
         />
       </Specimen>

@@ -77,6 +77,33 @@
   max-width: 72rem;
 }
 
+.modal.side {
+  width: min(100%, 38.75rem);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+  transform: translateX(100%);
+  transition-duration: var(--base);
+}
+
+.modal.side[open] {
+  transform: none;
+  transition-duration: var(--slow);
+}
+
+@starting-style {
+  .modal.side[open] {
+    transform: translateX(100%);
+  }
+}
+
+.modal.side > .content {
+  max-height: none;
+}
+
 .content {
   display: flex;
   flex-direction: column;

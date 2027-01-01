@@ -3,29 +3,6 @@
   border-top: 1px solid var(--line);
 }
 
-.days {
-  display: grid;
-  gap: var(--space-4);
-}
-
-/* El día, en medio de una línea. */
-.days h4 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--accent-strong);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.days h4::before,
-.days h4::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--line);
-}
-
 .line {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

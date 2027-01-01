@@ -11,7 +11,8 @@ type ModalProps = {
   /** Línea corta sobre el título: sitúa la acción dentro del módulo. */
   eyebrow?: string
   description?: string
-  size?: 'sm' | 'md' | 'ml' | 'ml2' | 'lg' | 'xl'
+  /** `side` es un cajón a la derecha, de arriba abajo: para consultar algo largo sin perder la pantalla. */
+  size?: 'sm' | 'md' | 'ml' | 'ml2' | 'lg' | 'xl' | 'side'
   /** Parte que se está viendo. Al cambiar, la ventana pasa con suavidad a su nuevo tamaño. */
   stage?: string
   children?: ReactNode

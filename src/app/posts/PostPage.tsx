@@ -4,7 +4,6 @@ import {
   CalendarOff,
   CircleAlert,
   Copy,
-  Ellipsis,
   ExternalLink,
   History as HistoryIcon,
   LayoutGrid,
@@ -46,17 +45,18 @@ import {
 } from '../../ui'
 import { api } from '../api'
 import { showMoment, showSlot } from '../dates'
-import { Diary, type Entry } from '../Diary'
+import type { Entry } from '../Diary'
 import { useDialog, useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
 import { PageHeader } from '../PageHeader'
 import { usePulse } from '../pulse'
 import { useAction } from '../useAction'
-import { Thread } from './Comments'
+import { Comments } from './Comments'
 import { editPostUrl, formatName, formats, forPreview, type Outcome, pieceThumb, type Post, postUrl } from './post'
 import { CheckList } from './PostForm'
 import css from './Posts.module.css'
 import { DeletePost } from './Posts'
+import { PostHistory } from './PostHistory'
 import { PublishModal } from './PublishModal'
 import { ScheduleModal } from './ScheduleModal'
 
@@ -95,7 +95,7 @@ function PostScreen({ id }: { id: string }) {
   return <Detail loaded={data} />
 }
 
-const views = ['datos', 'comentarios', 'historial'] as const
+const views = ['datos', 'comentarios'] as const
 type View = (typeof views)[number]
 
 function Detail({ loaded }: { loaded: Post }) {
@@ -109,15 +109,18 @@ function Detail({ loaded }: { loaded: Post }) {
 
   // `turn` indica hacia qué lado se cambió de vista, para que lo nuevo entre por ahí.
   const [{ view, turn }, setView] = useState<{ view: View; turn: number }>({ view: 'datos', turn: 0 })
-  const draft = useState('')
+  const [timeline, setTimeline] = useState(false)
   const history = useLoad(() => api<Entry[]>('GET', `/posts/${id}/history`))
-  const seen = useRef(post.revision)
+  // Cualquier cambio, también un comentario, deja un registro nuevo.
+  const seen = useRef(post)
   const { reload: reloadHistory } = history
   useEffect(() => {
-    if (seen.current === post.revision) return
-    seen.current = post.revision
+    if (seen.current === post) return
+    seen.current = post
     void reloadHistory()
-  }, [post.revision, reloadHistory])
+  }, [post, reloadHistory])
+
+  const show = (next: View) => setView({ view: next, turn: Math.sign(views.indexOf(next) - views.indexOf(view)) })
 
   const scheduling = useDialog<Post>()
   const publishing = useDialog<Post>()
@@ -187,10 +190,21 @@ function Detail({ loaded }: { loaded: Post }) {
     </ButtonLink>
   ) : null
 
+  const duplicate = () =>
+    void act(
+      'duplicate',
+      async () => {
+        const copy = await api<{ id: string }>('POST', `/posts/${id}/duplicate`)
+        await navigate(postUrl(copy.id))
+      },
+      'Publicación duplicada',
+    )
+
   const items: MenuItem[] = [
     ...(locked
       ? []
       : [
+          { label: 'Editar el contenido', icon: Pencil, onSelect: () => void navigate(editPostUrl(id)) },
           { label: post.scheduledAt ? 'Cambiar la fecha' : 'Poner fecha', icon: CalendarClock, onSelect: () => scheduling.show(post) },
           ...(post.scheduledAt
             ? [
@@ -209,19 +223,7 @@ function Detail({ loaded }: { loaded: Post }) {
             ? [{ label: 'Retirar la aprobación', icon: Undo2, onSelect: () => void withdraw('Aprobación retirada') }]
             : []),
         ]),
-    {
-      label: 'Duplicar',
-      icon: Copy,
-      onSelect: () =>
-        void act(
-          'duplicate',
-          async () => {
-            const copy = await api<{ id: string }>('POST', `/posts/${id}/duplicate`)
-            await navigate(postUrl(copy.id))
-          },
-          'Publicación duplicada',
-        ),
-    },
+    { label: 'Duplicar', icon: Copy, onSelect: duplicate },
     ...(locked ? [] : [{ label: 'Eliminar', icon: Trash2, danger: true, onSelect: () => deleting.show(true) }]),
   ]
 
@@ -238,21 +240,30 @@ function Detail({ loaded }: { loaded: Post }) {
           <Segmented<View>
             label="Vista de la publicación"
             value={view}
-            onChange={(next) => setView({ view: next, turn: Math.sign(views.indexOf(next) - views.indexOf(view)) })}
+            onChange={show}
             options={[
               { value: 'datos', label: 'Datos', icon: LayoutGrid },
               { value: 'comentarios', label: 'Comentarios', icon: MessagesSquare, count: post.comments.length },
-              { value: 'historial', label: 'Historial', icon: HistoryIcon, count: history.data?.length },
             ]}
           />
         }
         action={
           <div className={css.row}>
-            <Menu icon={Ellipsis} label="Más acciones" items={items} />
-            {!locked && (
-              <ButtonLink to={editPostUrl(id)} icon={Pencil}>
-                Editar
-              </ButtonLink>
+            <Button
+              icon={HistoryIcon}
+              onClick={() => {
+                setTimeline(true)
+                void reloadHistory()
+              }}
+            >
+              Historial{history.data && <span className={css.count}>{history.data.length}</span>}
+            </Button>
+            {locked ? (
+              <Button icon={Copy} loading={running === 'duplicate'} onClick={duplicate}>
+                Duplicar
+              </Button>
+            ) : (
+              <Menu text icon={Pencil} label="Editar" items={items} />
             )}
             {primary}
           </div>
@@ -295,7 +306,7 @@ function Detail({ loaded }: { loaded: Post }) {
         />
       </div>
 
-      <div className={css.sheet} data-arrive>
+      <div className={css.sheet} data-arrive data-reel={post.format === 'reel' || undefined}>
         <Slide view={view} turn={turn}>
           {view === 'datos' && (
             <div className={css.facts}>
@@ -308,21 +319,29 @@ function Detail({ loaded }: { loaded: Post }) {
                 </Panel>
               )}
               <div className={css.work}>
-                <Panel
-                  icon={AlignLeft}
-                  title="Texto"
-                  action={
-                    post.caption && (
-                      <Button size="xs" icon={Copy} onClick={() => void copyText()}>
-                        Copiar
-                      </Button>
-                    )
-                  }
-                >
-                  <p className={css.body}>{post.caption || 'Sin texto'}</p>
-                  {post.aiUsed && <p className={css.aside}>La IA ayudó con el texto.</p>}
-                </Panel>
-                <div className={css.column}>
+                <div className={css.words}>
+                  <Panel
+                    icon={AlignLeft}
+                    title="Texto"
+                    action={
+                      post.caption && (
+                        <Button size="xs" icon={Copy} onClick={() => void copyText()}>
+                          Copiar
+                        </Button>
+                      )
+                    }
+                  >
+                    <p className={css.body}>{post.caption || 'Sin texto'}</p>
+                    {post.aiUsed && <p className={css.aside}>La IA ayudó con el texto.</p>}
+                  </Panel>
+                  {post.note && (
+                    <Panel icon={LockKeyhole} title="Nota interna">
+                      <p className={css.body}>{post.note}</p>
+                      <p className={css.aside}>Solo la ve el equipo. No se publica.</p>
+                    </Panel>
+                  )}
+                </div>
+                <div className={css.path}>
                   <Panel icon={Route} title="Recorrido">
                     <Steps label="Recorrido de la publicación" steps={journey(post)} />
                     {approved && (
@@ -332,34 +351,11 @@ function Detail({ loaded }: { loaded: Post }) {
                       </p>
                     )}
                   </Panel>
-                  {post.note && (
-                    <Panel icon={LockKeyhole} title="Nota interna">
-                      <p className={css.body}>{post.note}</p>
-                      <p className={css.aside}>Solo la ve el equipo. No se publica.</p>
-                    </Panel>
-                  )}
                 </div>
               </div>
             </div>
           )}
-          {view === 'comentarios' && (
-            <Panel icon={MessagesSquare} title="Comentarios">
-              <Thread post={post} onChange={setPost} draft={draft} />
-            </Panel>
-          )}
-          {view === 'historial' && (
-            <div className={css.log}>
-              <Panel icon={HistoryIcon} title="Historial">
-                {history.error ? (
-                  <LoadError error={history.error} retry={history.reload} />
-                ) : history.data ? (
-                  <Diary days entries={history.data} />
-                ) : (
-                  <Skeleton />
-                )}
-              </Panel>
-            </div>
-          )}
+          {view === 'comentarios' && <Comments post={post} onChange={setPost} />}
         </Slide>
         <PostPreview
           username={pulse.username}
@@ -370,6 +366,18 @@ function Detail({ loaded }: { loaded: Post }) {
         />
       </div>
 
+      <PostHistory
+        name={post.name}
+        entries={history.data}
+        error={history.error}
+        onRetry={() => void reloadHistory()}
+        open={timeline}
+        onClose={() => setTimeline(false)}
+        onComments={() => {
+          setTimeline(false)
+          show('comentarios')
+        }}
+      />
       {scheduling.value && (
         <ScheduleModal
           key={`s${scheduling.key}`}

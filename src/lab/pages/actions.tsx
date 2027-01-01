@@ -81,6 +81,15 @@ function Menus() {
           ]}
         />
         <span>Pulsa los tres puntos</span>
+        <Menu
+          text
+          label="Editar"
+          icon={Pencil}
+          items={[
+            { label: 'Editar el contenido', icon: Pencil, onSelect: () => toast({ title: 'Elegiste Editar' }) },
+            { label: 'Duplicar', icon: Copy, onSelect: () => toast({ title: 'Elegiste Duplicar' }) },
+          ]}
+        />
       </Row>
     </Specimen>
   )

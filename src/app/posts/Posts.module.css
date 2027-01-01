@@ -41,9 +41,14 @@
   gap: var(--space-4);
 }
 
-.sheet > article {
-  align-self: start;
-  justify-self: center;
+.sheet[data-reel] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+}
+
+/* Las dos columnas terminan a la misma altura: lo que sobra se reparte dentro de los paneles. */
+.sheet > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .facts {
@@ -53,12 +58,56 @@
   min-width: 0;
 }
 
-/* El texto y, a su lado, su recorrido y la nota. Una debajo de otra si no caben. */
+/* El texto con la nota y, a su lado, el recorrido. Una debajo de otra si no caben. */
 .work {
   display: grid;
+  flex: 1;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: var(--space-4);
-  align-items: start;
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* El texto ocupa lo que deja la nota. Si es largo, se desplaza por dentro y no alarga la página. */
+.words > section:first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 10rem;
+}
+
+.words > section:first-child > header {
+  flex: none;
+}
+
+.words > section:first-child > div {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Los pasos se reparten el alto y la aclaración queda al pie. */
+.path {
+  display: grid;
+  min-width: 0;
+}
+
+.path > section,
+.path > section > div,
+.path ol {
+  display: flex;
+  flex-direction: column;
+}
+
+.path > section > div,
+.path ol,
+.path li:not(:last-child) {
+  flex: 1 1 auto;
 }
 
 /* Aclaración al pie de un panel. */
@@ -70,10 +119,42 @@
   font-size: var(--text-sm);
 }
 
-/* Por largo que sea el historial, se desplaza dentro de su panel. */
-.log > section > div {
-  max-height: max(22rem, calc(100dvh - 16rem));
-  overflow-y: auto;
+/* Cantidad dentro de un botón. */
+.count {
+  margin-left: 0.375rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Filtro y orden del historial: se quedan arriba al desplazarse. */
+.sorting {
+  position: sticky;
+  top: -1.25rem;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin: -1.25rem calc(-1 * var(--space-5)) 0;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+@media (max-width: 40rem) {
+  .sorting {
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: var(--space-4);
+  }
+}
+
+.data {
+  padding-inline: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  font-size: var(--text-sm);
 }
 
 /* Al entrar: los datos suben en cascada y la publicación llega desde la derecha. */
@@ -120,8 +201,17 @@
 }
 
 @media (max-width: 64rem) {
-  .sheet {
+  .sheet,
+  .sheet[data-reel] {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheet > article {
+    justify-self: center;
+  }
+
+  .words > section:first-child > div {
+    flex-basis: auto;
   }
 }
 
@@ -270,24 +360,97 @@
   color: var(--danger);
 }
 
-.comments {
+/* Comentarios internos, en ámbar para que nadie los confunda con el texto que se publica. */
+.talk {
   display: grid;
-  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.comments li {
+.talk > section {
+  display: flex;
+  flex-direction: column;
+}
+
+.talk > section > div {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* En la ficha llenan el alto de la vista previa y se desplazan por dentro. */
+.sheet .talk > section > div {
+  flex: 1 1 0;
+  min-height: 20rem;
+  overflow-y: auto;
+}
+
+.silence {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--warn-line);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--warn-soft) 45%, var(--surface));
+  text-align: center;
+}
+
+.silence > span {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--warn-line);
+  color: var(--warn);
+}
+
+.silence > h4 {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.silence > p {
+  max-width: 26rem;
+  margin-bottom: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.comments {
+  display: grid;
+  align-content: start;
   gap: var(--space-3);
 }
 
-.comments strong {
-  font-weight: 500;
+.comments li {
+  border: 1px solid var(--warn-line);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--warn-soft) 45%, var(--surface));
 }
 
-.comments p > span:not([class]) {
+.comments header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--warn-line);
+}
+
+.comments strong {
+  font-weight: 600;
+}
+
+.comments time {
+  margin-left: auto;
   color: var(--ink-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
+}
+
+.comments li > p {
+  padding: var(--space-3);
 }
 
 .body {

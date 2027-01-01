@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { Avatar, IconButton, Modal, Skeleton } from '../ui'
 import { api } from './api'
 import { Changes, changedKeys } from './Changes'
-import { showDate, showMoment, showTime } from './dates'
+import { showMoment } from './dates'
 import css from './Diary.module.css'
 import { useLoad } from './hooks'
 
@@ -33,32 +33,9 @@ export function entryUrl({ alive, entityKind, entityId }: Entry) {
   ]
 }
 
-/** Registros en orden. Pulsar uno enseña qué cambió; un lote se despliega. Con `days`, van agrupados por día. */
-export function Diary({ entries, days }: { entries: Entry[]; days?: boolean }) {
+/** Registros en orden. Pulsar uno enseña qué cambió; un lote se despliega. */
+export function Diary({ entries }: { entries: Entry[] }) {
   const [open, setOpen] = useState<Entry>()
-  if (days) {
-    const groups: { day: string; entries: Entry[] }[] = []
-    for (const entry of entries) {
-      const day = showDate(entry.at)
-      if (groups.at(-1)?.day !== day) groups.push({ day, entries: [] })
-      groups.at(-1)!.entries.push(entry)
-    }
-    return (
-      <div className={css.days}>
-        {groups.map((group) => (
-          <section key={group.entries[0]!.id}>
-            <h4>{group.day}</h4>
-            <ol className={css.diary}>
-              {group.entries.map((entry) => (
-                <Line key={entry.id} entry={entry} onOpen={setOpen} short />
-              ))}
-            </ol>
-          </section>
-        ))}
-        <EntryModal entry={open} onClose={() => setOpen(undefined)} />
-      </div>
-    )
-  }
   return (
     <>
       <ol className={css.diary}>
@@ -71,8 +48,7 @@ export function Diary({ entries, days }: { entries: Entry[]; days?: boolean }) {
   )
 }
 
-/** Con `short`, solo la hora: el día ya se dice arriba. */
-function Line({ entry, onOpen, short }: { entry: Entry; onOpen: (entry: Entry) => void; short?: boolean }) {
+function Line({ entry, onOpen }: { entry: Entry; onOpen: (entry: Entry) => void }) {
   const [expanded, setExpanded] = useState(false)
   const url = entryUrl(entry)
   const more = changedKeys(entry).length > 0 || !entry.alive
@@ -85,7 +61,7 @@ function Line({ entry, onOpen, short }: { entry: Entry; onOpen: (entry: Entry) =
             <strong>{entry.actor}</strong> {entry.sentence}
           </p>
           <span className={css.meta}>
-            <time dateTime={entry.at}>{(short ? showTime : showMoment)(entry.at)}</time>
+            <time dateTime={entry.at}>{showMoment(entry.at)}</time>
             {url && <Link to={url}>Abrir</Link>}
             {entry.children > 0 && (
               <a

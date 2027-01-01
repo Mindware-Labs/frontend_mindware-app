@@ -1,6 +1,6 @@
-import type { LucideIcon } from 'lucide-react'
+import { ChevronDown, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { IconButton, type ButtonSize } from './Button'
+import { Button, IconButton, type ButtonSize } from './Button'
 import { cx } from './cx'
 import css from './Menu.module.css'
 
@@ -16,6 +16,7 @@ export type MenuItem = {
 export function Menu({
   label,
   icon,
+  text,
   items,
   size,
   header,
@@ -28,9 +29,10 @@ export function Menu({
   /** Va sobre las opciones, por ejemplo quién es la persona. */
   header?: ReactNode
 } & (
-  | { icon: LucideIcon; className?: undefined; children?: undefined }
+  /** Con `text`, el botón lleva escrita su etiqueta; sin él, es solo el icono. */
+  | { icon: LucideIcon; text?: boolean; className?: undefined; children?: undefined }
   /** Botón con contenido propio en lugar de un icono. */
-  | { icon?: undefined; className: string; children: ReactNode }
+  | { icon?: undefined; text?: undefined; className: string; children: ReactNode }
 )) {
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -75,7 +77,14 @@ export function Menu({
 
   return (
     <>
-      {icon ? (
+      {icon && text ? (
+        <Button {...opens} icon={icon} size={size}>
+          <span className={css.trigger}>
+            {label}
+            <ChevronDown size={14} aria-hidden />
+          </span>
+        </Button>
+      ) : icon ? (
         <IconButton {...opens} icon={icon} label={label} size={size} />
       ) : (
         <button {...opens} type="button" aria-label={label} className={className}>

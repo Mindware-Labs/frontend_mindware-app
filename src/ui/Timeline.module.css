@@ -1,0 +1,133 @@
+.timeline,
+.timeline > section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* El día, en medio de una línea. */
+.timeline h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.timeline h3::before,
+.timeline h3::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.timeline h3 > span {
+  padding: 0.125rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--canvas);
+  color: var(--ink-soft);
+}
+
+.timeline li {
+  --tint: var(--ink-soft);
+  --soft: var(--canvas);
+  --edge: var(--line-strong);
+
+  position: relative;
+  padding: 0 0 var(--space-4) 2.75rem;
+}
+
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.timeline li.accent {
+  --tint: var(--accent);
+  --soft: var(--accent-soft);
+  --edge: var(--accent-line);
+}
+
+.timeline li.ok {
+  --tint: var(--ok);
+  --soft: var(--ok-soft);
+  --edge: var(--ok-line);
+}
+
+.timeline li.warn {
+  --tint: var(--warn);
+  --soft: var(--warn-soft);
+  --edge: var(--warn-line);
+}
+
+.timeline li.danger {
+  --tint: var(--danger);
+  --soft: var(--danger-soft);
+  --edge: var(--danger-line);
+}
+
+.timeline li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 2.625rem;
+  bottom: -0.125rem;
+  left: calc(1rem - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--line);
+}
+
+.node {
+  position: absolute;
+  top: 0.375rem;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--tint);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  overflow-wrap: anywhere;
+}
+
+.card > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.card strong {
+  font-weight: 600;
+}
+
+.card time {
+  margin-left: auto;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.step {
+  padding: 0 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--ink-muted);
+  font-size: 0.65625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
