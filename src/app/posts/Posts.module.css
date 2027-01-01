@@ -144,46 +144,194 @@
   font-size: var(--text-sm);
 }
 
-/* Al entrar: los datos suben en cascada y la publicación llega desde la derecha. */
+.list {
+  min-width: 0;
+}
+
+/*
+ * Al entrar: las tarjetas y los paneles se posan uno tras otro, el recorrido se dibuja paso a paso y la publicación
+ * llega desde la derecha mientras su imagen se asienta. Al volver, la ficha se va por donde vino y el listado entra
+ * desde la izquierda, fila a fila.
+ */
 @media (prefers-reduced-motion: no-preference) {
-  .keys li,
-  .sheet[data-arrive] .lane > div:not(.keys, [data-turn]) {
-    animation: rise var(--slow) var(--ease) backwards;
+  .sheet[data-arrive] .keys li,
+  .sheet[data-arrive] .lane > div:not(.keys, [data-turn]) .facts > section,
+  .sheet[data-arrive] .lane > div:not(.keys, [data-turn]) .words > section {
+    animation: rise 720ms var(--ease-out) var(--wait, 0ms) backwards;
   }
 
   .keys li:nth-child(2) {
-    animation-delay: 50ms;
+    --wait: 60ms;
   }
 
   .keys li:nth-child(3) {
-    animation-delay: 100ms;
+    --wait: 120ms;
   }
 
   .keys li:nth-child(4) {
-    animation-delay: 150ms;
+    --wait: 180ms;
   }
 
-  .sheet[data-arrive] .lane > div:not(.keys, [data-turn]) {
-    animation-delay: 120ms;
+  .facts > section {
+    --wait: 220ms;
+  }
+
+  .facts > section + section {
+    --wait: 300ms;
+  }
+
+  .words > section {
+    --wait: 380ms;
+  }
+
+  .words > section ~ section {
+    --wait: 450ms;
+  }
+
+  /* Recorrido: aparece cada paso y, enseguida, su trazo hasta el siguiente. */
+  .sheet[data-arrive] .lane > div:not(.keys, [data-turn]) .facts ol > li {
+    animation: show 480ms var(--ease-out) calc(420ms + var(--nth, 0) * 110ms) backwards;
+  }
+
+  .sheet[data-arrive] .lane > div:not(.keys, [data-turn]) .facts ol > li::after {
+    transform-origin: left;
+    animation: draw 520ms var(--ease-out) calc(520ms + var(--nth, 0) * 110ms) backwards;
+  }
+
+  .facts ol > li:nth-child(2) {
+    --nth: 1;
+  }
+
+  .facts ol > li:nth-child(3) {
+    --nth: 2;
+  }
+
+  .facts ol > li:nth-child(4) {
+    --nth: 3;
   }
 
   .sheet[data-arrive] > article {
-    animation: come 520ms var(--ease) 160ms backwards;
+    animation: come 820ms var(--ease-out) 140ms backwards;
+  }
+
+  .sheet[data-arrive] > article :is(img, video):not(header *) {
+    animation: settle 1100ms var(--ease-out) 140ms backwards;
+  }
+
+  .sheet[data-leave] {
+    pointer-events: none;
+  }
+
+  /* `away` dura lo que `LEAVE` en la página, contando la espera. */
+  .sheet[data-leave][data-leave] > .lane {
+    animation: away 260ms var(--ease-out) 40ms both;
+  }
+
+  .sheet[data-leave][data-leave] > article {
+    animation: away 260ms var(--ease-out) both;
+  }
+
+  .list[data-returning] {
+    animation: back 560ms var(--ease-out) backwards;
+  }
+
+  .list[data-returning] tbody tr {
+    animation: show 420ms var(--ease-out) calc(80ms + var(--nth, 12) * 30ms) backwards;
+  }
+
+  .list tbody tr:nth-child(1) {
+    --nth: 0;
+  }
+
+  .list tbody tr:nth-child(2) {
+    --nth: 1;
+  }
+
+  .list tbody tr:nth-child(3) {
+    --nth: 2;
+  }
+
+  .list tbody tr:nth-child(4) {
+    --nth: 3;
+  }
+
+  .list tbody tr:nth-child(5) {
+    --nth: 4;
+  }
+
+  .list tbody tr:nth-child(6) {
+    --nth: 5;
+  }
+
+  .list tbody tr:nth-child(7) {
+    --nth: 6;
+  }
+
+  .list tbody tr:nth-child(8) {
+    --nth: 7;
+  }
+
+  .list tbody tr:nth-child(9) {
+    --nth: 8;
+  }
+
+  .list tbody tr:nth-child(10) {
+    --nth: 9;
+  }
+
+  .list tbody tr:nth-child(11) {
+    --nth: 10;
+  }
+
+  .list tbody tr:nth-child(12) {
+    --nth: 11;
   }
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(0.75rem);
+    transform: translateY(0.875rem);
   }
 }
 
-/* No pasa de 1rem: cabe en el margen, sin sacar una barra de desplazamiento. */
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Ninguna pasa de 1rem a los lados: cabe en el margen, sin sacar una barra de desplazamiento. */
 @keyframes come {
   from {
     opacity: 0;
-    transform: translateX(1rem) scale(0.98);
+    transform: translateX(1rem) scale(0.985);
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes away {
+  to {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+}
+
+@keyframes back {
+  from {
+    opacity: 0;
+    transform: translateX(-1rem);
   }
 }
 

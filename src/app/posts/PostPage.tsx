@@ -62,6 +62,8 @@ import { PublishModal } from './PublishModal'
 import { ScheduleModal } from './ScheduleModal'
 
 const back = { to: '/publicaciones', label: 'Publicaciones' }
+/** Lo que tarda en irse la ficha; lo mismo que dura `away` en los estilos. */
+const LEAVE = 300
 
 /** Todo lo de una publicación. Se edita aparte, en un modal. */
 export function PostPage() {
@@ -113,6 +115,23 @@ function Detail({ loaded }: { loaded: Post }) {
   // `turn` indica hacia qué lado se cambió de vista, para que lo nuevo entre por ahí.
   const [{ view, turn }, setView] = useState<{ view: View; turn: number }>({ view: 'datos', turn: 0 })
   const [timeline, setTimeline] = useState(false)
+  // La entrada se ve una vez: después, cambiar de pieza o un aviso nuevo no la repiten.
+  const [arriving, setArriving] = useState(true)
+  useEffect(() => {
+    const timer = setTimeout(() => setArriving(false), 1800)
+    return () => clearTimeout(timer)
+  }, [])
+  // Al volver, la ficha se va por donde vino y el listado entra por la izquierda.
+  const [leaving, setLeaving] = useState(false)
+  useEffect(() => {
+    if (!leaving) return
+    const timer = setTimeout(() => void navigate(back.to, { state: { returned: true } }), LEAVE)
+    return () => clearTimeout(timer)
+  }, [leaving, navigate])
+  const leave = () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) void navigate(back.to)
+    else setLeaving(true)
+  }
   const history = useLoad(() => api<Entry[]>('GET', `/posts/${id}/history`))
   // Cualquier cambio, también un comentario, deja un registro nuevo.
   const seen = useRef(post)
@@ -237,7 +256,7 @@ function Detail({ loaded }: { loaded: Post }) {
   return (
     <>
       <PageHeader
-        back={back}
+        back={{ ...back, onLeave: leave }}
         title={post.name}
         tabs={
           <Segmented<View>
@@ -273,7 +292,7 @@ function Detail({ loaded }: { loaded: Post }) {
         }
       />
 
-      <div className={css.sheet} data-arrive data-reel={post.format === 'reel' || undefined}>
+      <div className={css.sheet} data-arrive={arriving || undefined} data-leave={leaving || undefined} data-reel={post.format === 'reel' || undefined}>
         <div className={css.lane}>
           <div className={css.keys}>
             <Stats

@@ -1,6 +1,6 @@
 import { CircleDot, Copy, FileText, Pencil, Plus, SearchX, Send, Trash2, Upload } from 'lucide-react'
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate, useNavigationType } from 'react-router'
 import {
   Button,
   ButtonLink,
@@ -52,6 +52,16 @@ export function Posts() {
   })
   const { data, error, reload } = useLoadBy(path, () => api<PostSummary[]>('GET', path))
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  // Al volver de una publicación, el listado entra una vez. Al recargar, buscar u ordenar no se repite.
+  const pushed = useNavigationType() === 'PUSH'
+  const { state } = useLocation() as { state: { returned?: boolean } | null }
+  const [returning, setReturning] = useState(pushed && !!state?.returned)
+  const ready = !!data
+  useEffect(() => {
+    if (!returning || !ready) return
+    const timer = setTimeout(() => setReturning(false), 1200)
+    return () => clearTimeout(timer)
+  }, [returning, ready])
   const deleting = useDialog<PostSummary>()
 
   const chosen = data?.filter(({ id }) => selected.has(id)) ?? []
@@ -100,71 +110,73 @@ export function Posts() {
       />
       <LoadError error={error} retry={reload} />
       {(data || !error) && (
-        <Table
-          caption="Publicaciones"
-          noun={['publicación', 'publicaciones']}
-          pageKey={path}
-          toolbar={
-            <Filters
-              count={count}
-              onClear={clear}
-              search={<SearchField label="Buscar por nombre o texto" value={values.texto} onChange={(texto) => update({ texto })} />}
-            >
-              <FilterSelect label="Estado" all="Todos" icon={CircleDot} options={statuses} value={values.estado} onChange={(estado) => update({ estado })} />
-              <FormatFilter value={values.formato} onChange={(formato) => update({ formato })} />
-              <CampaignFilter value={values.campana} onChange={(campana) => update({ campana })} />
-              <PersonFilter value={values.persona} onChange={(persona) => update({ persona })} />
-            </Filters>
-          }
-          columns={columns}
-          rows={data ?? []}
-          loading={!data}
-          getId={({ id }) => id}
-          rowLabel={({ name }) => name}
-          onOpen={({ id, name }) => void navigate(postUrl(id), { state: { name } })}
-          selected={selected}
-          onSelect={setSelected}
-          bulkActions={
-            <Button size="sm" icon={Send} loading={running === 'submit'} disabled={!drafts.length} onClick={() => void submit()}>
-              {drafts.length ? `Enviar ${drafts.length} a revisión` : 'Ninguna está en borrador'}
-            </Button>
-          }
-          rowActions={(post) => (
-            <RowActions
-              label={`Acciones de ${post.name}`}
-              items={[
-                ...(post.status === 'publicada' ? [] : [{ label: 'Editar', icon: Pencil, onSelect: () => void navigate(editPostUrl(post.id)) }]),
-                {
-                  label: 'Duplicar',
-                  icon: Copy,
-                  onSelect: () =>
-                    void run('duplicate', async () => {
-                      const { id } = await api<{ id: string }>('POST', `/posts/${post.id}/duplicate`)
-                      await navigate(editPostUrl(id))
-                    }, 'Publicación duplicada'),
-                },
-                ...(post.status === 'publicada'
-                  ? []
-                  : [{ label: 'Eliminar', icon: Trash2, danger: true, onSelect: () => deleting.show(post) }]),
-              ]}
-            />
-          )}
-          empty={
-            active ? (
-              <EmptyState icon={SearchX} title="Ninguna coincide" action={<Button onClick={clear}>Limpiar filtros</Button>}>
-                Prueba con otro texto o quita algún filtro.
-              </EmptyState>
-            ) : (
-              <EmptyState
-                icon={FileText}
-                title="Todavía no hay publicaciones"
-                action={<ButtonLink to={newPostUrl()} icon={Plus}>Crear publicación</ButtonLink>}
+        <div className={css.list} data-returning={returning || undefined}>
+          <Table
+            caption="Publicaciones"
+            noun={['publicación', 'publicaciones']}
+            pageKey={path}
+            toolbar={
+              <Filters
+                count={count}
+                onClear={clear}
+                search={<SearchField label="Buscar por nombre o texto" value={values.texto} onChange={(texto) => update({ texto })} />}
               >
-                Crea la primera o carga el mes completo desde una carpeta.
-              </EmptyState>
-            )
-          }
-        />
+                <FilterSelect label="Estado" all="Todos" icon={CircleDot} options={statuses} value={values.estado} onChange={(estado) => update({ estado })} />
+                <FormatFilter value={values.formato} onChange={(formato) => update({ formato })} />
+                <CampaignFilter value={values.campana} onChange={(campana) => update({ campana })} />
+                <PersonFilter value={values.persona} onChange={(persona) => update({ persona })} />
+              </Filters>
+            }
+            columns={columns}
+            rows={data ?? []}
+            loading={!data}
+            getId={({ id }) => id}
+            rowLabel={({ name }) => name}
+            onOpen={({ id, name }) => void navigate(postUrl(id), { state: { name } })}
+            selected={selected}
+            onSelect={setSelected}
+            bulkActions={
+              <Button size="sm" icon={Send} loading={running === 'submit'} disabled={!drafts.length} onClick={() => void submit()}>
+                {drafts.length ? `Enviar ${drafts.length} a revisión` : 'Ninguna está en borrador'}
+              </Button>
+            }
+            rowActions={(post) => (
+              <RowActions
+                label={`Acciones de ${post.name}`}
+                items={[
+                  ...(post.status === 'publicada' ? [] : [{ label: 'Editar', icon: Pencil, onSelect: () => void navigate(editPostUrl(post.id)) }]),
+                  {
+                    label: 'Duplicar',
+                    icon: Copy,
+                    onSelect: () =>
+                      void run('duplicate', async () => {
+                        const { id } = await api<{ id: string }>('POST', `/posts/${post.id}/duplicate`)
+                        await navigate(editPostUrl(id))
+                      }, 'Publicación duplicada'),
+                  },
+                  ...(post.status === 'publicada'
+                    ? []
+                    : [{ label: 'Eliminar', icon: Trash2, danger: true, onSelect: () => deleting.show(post) }]),
+                ]}
+              />
+            )}
+            empty={
+              active ? (
+                <EmptyState icon={SearchX} title="Ninguna coincide" action={<Button onClick={clear}>Limpiar filtros</Button>}>
+                  Prueba con otro texto o quita algún filtro.
+                </EmptyState>
+              ) : (
+                <EmptyState
+                  icon={FileText}
+                  title="Todavía no hay publicaciones"
+                  action={<ButtonLink to={newPostUrl()} icon={Plus}>Crear publicación</ButtonLink>}
+                >
+                  Crea la primera o carga el mes completo desde una carpeta.
+                </EmptyState>
+              )
+            }
+          />
+        </div>
       )}
       <DeletePost
         key={deleting.key}
