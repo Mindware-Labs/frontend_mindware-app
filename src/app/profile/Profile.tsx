@@ -21,6 +21,7 @@ import { showMoment } from '../dates'
 import { NewPasswordFields, useNewPassword } from '../NewPassword'
 import { useDialog, useLoad, useSubmit } from '../hooks'
 import { AlertsPanel } from '../notices/AlertsPanel'
+import { photoUrl } from '../server'
 import { PageHeader } from '../PageHeader'
 import { PasswordModal } from '../PasswordModal'
 import { usePerson, useSession } from '../session'
@@ -85,7 +86,7 @@ function Identity() {
     <Panel icon={UserRound} title="Tus datos">
       <div className={css.stack}>
         <div className={css.photo}>
-          <Avatar name={me.name} photo={me.photo} size="lg" />
+          <Avatar name={me.name} photo={photoUrl(me.photo)} size="lg" />
           <div>
             <div className={css.row}>
               <FileButton

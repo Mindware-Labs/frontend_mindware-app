@@ -1,3 +1,5 @@
+import { credentials, serverUrl } from './server'
+
 /** Error listo para mostrar. `field` dice a qué campo pertenece. */
 export class ApiError extends Error {
   constructor(
@@ -25,8 +27,9 @@ export async function api<T = void>(method: string, path: string, body?: unknown
   const file = body instanceof Blob
   let response: Response
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(serverUrl(path), {
       method,
+      credentials,
       body: body === undefined ? undefined : file ? body : JSON.stringify(body),
       headers: body === undefined || file ? undefined : { 'Content-Type': 'application/json' },
     })
@@ -46,7 +49,7 @@ export type Health = { backend: boolean; database: boolean | null; storage: bool
 /** El backend responde 503 cuando falla una parte, y aun así dice cuál. */
 export async function getHealth(): Promise<Health> {
   try {
-    const response = await fetch('/api/health')
+    const response = await fetch(serverUrl('/health'))
     const { database, storage } = (await response.json()) as Omit<Health, 'backend'>
     return { backend: true, database, storage }
   } catch {

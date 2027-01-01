@@ -34,6 +34,7 @@ import { useDialog, useLoad } from '../hooks'
 import { PageHeader } from '../PageHeader'
 import { PasswordModal } from '../PasswordModal'
 import { usePerson, useSession } from '../session'
+import { photoUrl } from '../server'
 import { useFilters } from '../useFilters'
 import { InviteModal } from './InviteModal'
 import css from './Team.module.css'
@@ -105,7 +106,7 @@ export function Team() {
       sort: (member) => member.name,
       cell: (member) => (
         <div className={css.person}>
-          <Avatar name={member.name} photo={member.photo} />
+          <Avatar name={member.name} photo={photoUrl(member.photo)} />
           <div>
             <strong>{member.name}</strong>
             {member.id === me.id && ' (tú)'}

@@ -33,6 +33,7 @@ import { showMoment } from '../dates'
 import { EntryModal, type Entry } from '../Diary'
 import { useLoadBy } from '../hooks'
 import { LoadError } from '../LoadError'
+import { serverUrl } from '../server'
 import { PageHeader } from '../PageHeader'
 import { withQuery } from '../posts/post'
 import { CampaignFilter, FilterSelect, PersonFilter } from '../posts/PostFilters'
@@ -133,7 +134,7 @@ export function Audit() {
           />
         }
         action={
-          <ButtonLink to={`/api${withQuery('/audit/export', query)}`} external icon={Download}>
+          <ButtonLink to={serverUrl(withQuery('/audit/export', query))} external icon={Download}>
             {active ? 'Exportar lo filtrado' : 'Exportar a Excel'}
           </ButtonLink>
         }

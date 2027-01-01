@@ -1,4 +1,5 @@
 import { ApiError, sessionEnded } from '../api'
+import { credentials, serverUrl } from '../server'
 import type { Piece } from './post'
 
 /** Lo que se puede elegir. El backend mira el contenido, no el nombre. */
@@ -9,7 +10,8 @@ export const isMedia = (name: string) => /\.(jpe?g|png|webp|mp4|mov|m4v|heic|hei
 export function uploadMedia(file: File, onProgress: (done: number) => void, signal?: AbortSignal): Promise<Piece> {
   return new Promise<Piece>((done, fail) => {
     const request = new XMLHttpRequest()
-    request.open('POST', `/api/media?name=${encodeURIComponent(file.name)}`)
+    request.open('POST', serverUrl(`/media?name=${encodeURIComponent(file.name)}`))
+    request.withCredentials = true
     request.responseType = 'json'
     request.upload.onprogress = (event) => event.lengthComputable && onProgress(event.loaded / event.total)
     request.onerror = () => fail(new ApiError(0, `No se pudo subir ${file.name}. Revisa tu conexión.`))
@@ -48,7 +50,7 @@ async function saveFrame(file: File, id: string) {
     canvas.getContext('2d')!.drawImage(video, 0, 0, canvas.width, canvas.height)
     const frame = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.85))
     if (!frame) return false
-    return (await fetch(`/api/media/${id}/thumb`, { method: 'PUT', body: frame })).ok
+    return (await fetch(serverUrl(`/media/${id}/thumb`), { method: 'PUT', body: frame, credentials })).ok
   } finally {
     URL.revokeObjectURL(url)
   }

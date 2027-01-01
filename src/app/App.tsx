@@ -31,6 +31,7 @@ import { Imports } from './imports/Imports'
 import { Instagram } from './instagram/Instagram'
 import { PageHeader } from './PageHeader'
 import { NoticesPanel } from './notices/NoticesPanel'
+import { photoUrl } from './server'
 import { PostPage } from './posts/PostPage'
 import { Posts } from './posts/Posts'
 import { Profile } from './profile/Profile'
@@ -156,7 +157,7 @@ function Navigation() {
         },
       ]}
       bell={{ count: known ? unread : undefined, children: (panel) => <NoticesPanel {...panel} /> }}
-      person={person}
+      person={{ ...person, photo: photoUrl(person.photo) }}
       personMenu={[
         { label: 'Mi perfil', icon: UserRound, onSelect: () => void navigate('/perfil') },
         { label: 'Cerrar sesión', icon: LogOut, onSelect: () => void leave(), danger: true },

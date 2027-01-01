@@ -2,6 +2,7 @@ import { GalleryHorizontal, Image, Play } from 'lucide-react'
 import type { PostStatus, PreviewPiece, SelectOption } from '../../ui'
 import { useLoad } from '../hooks'
 import { api } from '../api'
+import { serverUrl } from '../server'
 
 export type Format = 'imagen' | 'carrusel' | 'reel'
 
@@ -91,8 +92,8 @@ export const formats: (SelectOption<Format> & { icon: typeof Image })[] = [
 ]
 export const formatName = (format: Format) => formats.find(({ value }) => value === format)!.label
 
-export const mediaUrl = (id: string) => `/api/media/${id}`
-export const thumbUrl = (id?: string | null) => (id ? `/api/media/${id}/thumb` : null)
+export const mediaUrl = (id: string) => serverUrl(`/media/${id}`)
+export const thumbUrl = (id?: string | null) => (id ? serverUrl(`/media/${id}/thumb`) : null)
 export const pieceThumb = (piece: Piece) => (piece.hasThumb ? thumbUrl(piece.id) : null)
 
 export const forPreview = (pieces: Piece[]): PreviewPiece[] =>
