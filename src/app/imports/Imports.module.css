@@ -80,7 +80,141 @@
 
 .end {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+}
+
+.end > span {
+  color: var(--ink-muted);
+}
+
+.start,
+.past {
+  min-width: 0;
+}
+
+/* Qué se carga y cómo se prepara, a partes iguales y con la misma altura. */
+.halves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr));
+  gap: var(--space-4);
+}
+
+.halves > section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.halves > section > div {
+  display: grid;
+  flex: 1;
+}
+
+.halves > div {
+  align-content: center;
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.month {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.month strong {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.month span {
+  color: var(--ink-muted);
+}
+
+.guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-4);
+  align-content: space-between;
+}
+
+.guide > li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.guide code {
+  font-family: var(--font-code);
+  overflow-wrap: anywhere;
+}
+
+.guide > li > span:last-child {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* Al entrar: los dos bloques llegan desde la derecha, lo de dentro se posa en orden y después las cargas anteriores. */
+@media (prefers-reduced-motion: no-preference) {
+  .start[data-arrive] .halves > * {
+    animation: come 720ms var(--ease-out) backwards;
+  }
+
+  .start[data-arrive] .halves > * + * {
+    animation-delay: 90ms;
+  }
+
+  .start[data-arrive] :is(.pick, .guide) > * {
+    animation: rise 560ms var(--ease-out) calc(160ms + var(--nth, 0) * 70ms) backwards;
+  }
+
+  .start[data-arrive] .guide > * {
+    animation-delay: calc(260ms + var(--nth, 0) * 70ms);
+  }
+
+  :is(.pick, .guide) > :nth-child(2) {
+    --nth: 1;
+  }
+
+  :is(.pick, .guide) > :nth-child(3) {
+    --nth: 2;
+  }
+
+  :is(.pick, .guide) > :nth-child(4) {
+    --nth: 3;
+  }
+
+  .past[data-arrive] {
+    animation: rise 640ms var(--ease-out) 300ms backwards;
+  }
+}
+
+/* No pasa de 1rem: cabe en el margen, sin sacar una barra de desplazamiento. */
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
 }
 
 /* Qué foto se queda: las dos a la izquierda y la decisión al lado. */

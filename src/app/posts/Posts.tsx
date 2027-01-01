@@ -36,6 +36,9 @@ export const explainFailures = (outcomes: Outcome[]) => {
   return failed.map(({ name, message }) => `«${name}»: ${message}`).join(' ')
 }
 
+/** Lo que tarda en irse el listado; lo mismo que dura `off` en los estilos. */
+const LEAVE = 240
+
 export function Posts() {
   const navigate = useNavigate()
   const toast = useToast()
@@ -62,6 +65,17 @@ export function Posts() {
     const timer = setTimeout(() => setReturning(false), 1200)
     return () => clearTimeout(timer)
   }, [returning, ready])
+  // Al ir a la carga masiva, el listado se va hacia la izquierda y la pantalla nueva entra por la derecha.
+  const [leaving, setLeaving] = useState(false)
+  useEffect(() => {
+    if (!leaving) return
+    const timer = setTimeout(() => void navigate('/carga'), LEAVE)
+    return () => clearTimeout(timer)
+  }, [leaving, navigate])
+  const goToImports = () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) void navigate('/carga')
+    else setLeaving(true)
+  }
   const deleting = useDialog<PostSummary>()
 
   const chosen = data?.filter(({ id }) => selected.has(id)) ?? []
@@ -99,7 +113,7 @@ export function Posts() {
         title="Publicaciones"
         action={
           <div className={css.row}>
-            <ButtonLink to="/carga" icon={Upload}>
+            <ButtonLink to="/carga" icon={Upload} onLeave={goToImports}>
               Cargar varias
             </ButtonLink>
             <ButtonLink to={newPostUrl()} variant="primary" icon={Plus}>
@@ -110,7 +124,7 @@ export function Posts() {
       />
       <LoadError error={error} retry={reload} />
       {(data || !error) && (
-        <div className={css.list} data-returning={returning || undefined}>
+        <div className={css.list} data-returning={returning || undefined} data-leave={leaving || undefined}>
           <Table
             caption="Publicaciones"
             noun={['publicación', 'publicaciones']}

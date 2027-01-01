@@ -235,6 +235,11 @@
     animation: back 560ms var(--ease-out) backwards;
   }
 
+  .list[data-leave] {
+    pointer-events: none;
+    animation: off 240ms var(--ease-out) both;
+  }
+
   .list[data-returning] tbody tr {
     animation: show 420ms var(--ease-out) calc(80ms + var(--nth, 12) * 30ms) backwards;
   }
@@ -325,6 +330,13 @@
   to {
     opacity: 0;
     transform: translateX(1rem);
+  }
+}
+
+@keyframes off {
+  to {
+    opacity: 0;
+    transform: translateX(-1rem);
   }
 }
 

@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { leaveBy } from '../ui'
 import { useTitle } from './hooks'
 import css from './PageHeader.module.css'
 
@@ -39,12 +40,7 @@ export function PageHeader({
             className={css.back}
             aria-label={`Volver a ${back.label}`}
             title={`Volver a ${back.label}`}
-            onClick={(event) => {
-              // Abrir en otra pestaña sigue funcionando como siempre.
-              if (!back.onLeave || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-              event.preventDefault()
-              back.onLeave()
-            }}
+            onClick={back.onLeave && leaveBy(back.onLeave)}
           >
             <ArrowLeft size={16} aria-hidden />
           </Link>

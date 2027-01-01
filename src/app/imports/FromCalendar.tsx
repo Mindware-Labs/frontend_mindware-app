@@ -1,25 +1,24 @@
 import { CalendarDays, FileUp, Images } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Button, ButtonLink, ChoiceCards, EmptyState, Modal, Panel, Skeleton, today } from '../../ui'
-import { api } from '../api'
+import { Button, ButtonLink, EmptyState, Modal, Panel, Progress, SelectField, Skeleton, today } from '../../ui'
+import { api, type ApiError } from '../api'
 import { showDay, showMoment } from '../dates'
-import { useDialog, useLoad } from '../hooks'
+import { useDialog } from '../hooks'
 import { LoadError } from '../LoadError'
 import { useAction } from '../useAction'
 import css from './Imports.module.css'
 import type { CalendarChoice } from './types'
 
 /** Elegir el calendario que se va a completar con sus fotos y videos. */
-export function FromCalendar() {
+export function FromCalendar({ data, error, reload }: { data?: CalendarChoice[]; error: ApiError | null; reload: () => Promise<void> }) {
   const navigate = useNavigate()
   const { running, run } = useAction()
-  const { data, error, reload } = useLoad(() => api<CalendarChoice[]>('GET', '/imports/calendars'))
   const [picked, setPicked] = useState<string>()
   const waiting = useDialog<CalendarChoice>()
 
   if (error) return <LoadError error={error} retry={reload} />
-  if (!data) return <Skeleton height="12rem" />
+  if (!data) return <Skeleton height="13rem" />
   if (!data.length) {
     return (
       <EmptyState
@@ -52,25 +51,34 @@ export function FromCalendar() {
 
   return (
     <Panel icon={CalendarDays} title="¿Qué calendario vas a completar?">
-      <div className={css.form}>
-        <ChoiceCards
-          label="Calendario"
-          value={calendar.id}
-          onChange={setPicked}
-          options={data.map(({ id, name, startsOn, endsOn, total, filled, open }) => ({
-            value: id,
-            label: name,
-            icon: CalendarDays,
-            detail: [
-              `Del ${showDay(startsOn)} al ${showDay(endsOn)}.`,
-              total ? `${filled} de ${total} ya tienen su foto o video.` : 'Solo tiene historias, que se publican a mano.',
-              open ? `Hay una carga de ${open.author} sin guardar.` : '',
-            ]
-              .filter(Boolean)
-              .join(' '),
-          }))}
-        />
+      <div className={css.pick}>
+        {data.length > 1 && (
+          <SelectField
+            label="Calendario"
+            value={calendar.id}
+            onChange={setPicked}
+            options={data.map(({ id, name }) => ({ value: id, label: name }))}
+          />
+        )}
+        <div className={css.month}>
+          <strong>{calendar.name}</strong>
+          <span>
+            Del {showDay(calendar.startsOn)} al {showDay(calendar.endsOn)}
+          </span>
+        </div>
+        {calendar.total > 0 ? (
+          <Progress
+            label={`Avance de ${calendar.name}`}
+            parts={[
+              { label: 'Con foto o video', value: calendar.filled, tone: 'accent' },
+              { label: 'Por subir', value: calendar.total - calendar.filled, tone: 'neutral' },
+            ]}
+          />
+        ) : (
+          <p className={css.muted}>Solo tiene historias, que se publican a mano.</p>
+        )}
         <div className={css.end}>
+          <span>{calendar.open && `Hay una carga de ${calendar.open.author} sin guardar.`}</span>
           <Button
             variant="primary"
             icon={Images}

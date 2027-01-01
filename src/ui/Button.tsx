@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Link } from 'react-router'
 import css from './Button.module.css'
 import { cx } from './cx'
+import { leaveBy } from './leave'
 import { Tooltip } from './Tooltip'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
@@ -58,6 +59,7 @@ export function ButtonLink({
   size = 'md',
   icon: Icon,
   onClick,
+  onLeave,
   children,
 }: {
   to: string
@@ -67,6 +69,8 @@ export function ButtonLink({
   icon?: LucideIcon
   /** Además de ir: cerrar el modal en el que está, por ejemplo. */
   onClick?: () => void
+  /** En vez de ir al momento: la pantalla se despide y navega ella. */
+  onLeave?: () => void
   children: ReactNode
 }) {
   const className = cx(css.button, css.link, css[variant], css[size])
@@ -81,7 +85,7 @@ export function ButtonLink({
       {content}
     </a>
   ) : (
-    <Link to={to} className={className} onClick={onClick}>
+    <Link to={to} className={className} onClick={onLeave ? leaveBy(onLeave) : onClick}>
       {content}
     </Link>
   )
