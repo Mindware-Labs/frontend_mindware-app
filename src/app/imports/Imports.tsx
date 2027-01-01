@@ -1,7 +1,7 @@
-import { CalendarDays, CircleCheck, Download, FileSpreadsheet, FolderUp, RotateCcw, TriangleAlert } from 'lucide-react'
+import { CalendarDays, CircleCheck, FileSpreadsheet, FolderUp, RotateCcw, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
-import { Badge, ButtonLink, DropZone, EmptyState, Notice, Segmented, Slide, Table, useToast, type PickedFile } from '../../ui'
+import { useLocation, useNavigate, useNavigationType } from 'react-router'
+import { Badge, DropZone, EmptyState, Notice, Segmented, Slide, Table, useToast, type PickedFile } from '../../ui'
 import { api } from '../api'
 import { showMoment } from '../dates'
 import { useLoad } from '../hooks'
@@ -11,6 +11,7 @@ import { MEDIA_TYPES } from '../posts/upload'
 import { FolderGuide, NamesGuide } from './FileGuide'
 import { FromCalendar } from './FromCalendar'
 import css from './Imports.module.css'
+import { askAhead, useLeaving } from './open'
 import { sendFolder } from './send'
 import type { CalendarChoice, Import } from './types'
 import { SendingPanel, useSending } from './useSending'
@@ -25,6 +26,14 @@ export function Imports() {
   const [turn, setTurn] = useState(0)
   // La entrada se ve una vez, cuando ya hay algo que enseñar.
   const [arriving, setArriving] = useState(true)
+  // Al volver de una carga entra por la izquierda; si no, por la derecha.
+  const returned = (useLocation() as { state: { returned?: boolean } | null }).state?.returned
+  const arrive = useNavigationType() !== 'POP' && returned ? 'back' : true
+  const { leaving, leave } = useLeaving()
+  const openImport = (id: string) => {
+    askAhead(id)
+    leave(() => void navigate(`/carga/${id}`))
+  }
   const ready = (!!data || !!error) && (!!calendars.data || !!calendars.error)
   useEffect(() => {
     if (!ready) return
@@ -68,13 +77,6 @@ export function Imports() {
             />
           )
         }
-        action={
-          way === 'carpeta' && (
-            <ButtonLink to="/plantilla-calendario.xlsx" external icon={Download}>
-              Descargar plantilla de Excel
-            </ButtonLink>
-          )
-        }
       />
       {way === 'carpeta' && problem && (
         <Notice tone="danger" title={problem}>
@@ -86,12 +88,12 @@ export function Imports() {
           No cierres esta pestaña. Al terminar podrás revisar todo antes de guardar.
         </SendingPanel>
       ) : (
-        <div className={css.start} data-arrive={arriving || undefined}>
+        <div className={css.start} data-arrive={arriving ? arrive : undefined} data-leave={leaving || undefined}>
           <Slide view={way} turn={turn}>
             <div className={css.halves}>
               {way === 'calendario' ? (
                 <>
-                  <FromCalendar {...calendars} />
+                  <FromCalendar {...calendars} onOpen={openImport} />
                   <NamesGuide />
                 </>
               ) : (
@@ -112,7 +114,7 @@ export function Imports() {
       )}
       <LoadError error={error} retry={reload} />
       {(data || !error) && (
-        <div className={css.past} data-arrive={arriving || undefined}>
+        <div className={css.past} data-arrive={arriving ? arrive : undefined} data-leave={leaving || undefined}>
           <Table
             caption="Cargas anteriores"
             noun={['carga', 'cargas']}
@@ -120,7 +122,7 @@ export function Imports() {
             rows={data ?? []}
             getId={({ id }) => id}
             rowLabel={({ name }) => name}
-            onOpen={({ id }) => void navigate(`/carga/${id}`)}
+            onOpen={({ id }) => openImport(id)}
             columns={[
               { id: 'name', header: 'Carga', sort: ({ name }) => name, cell: ({ name }) => name },
               {

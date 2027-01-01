@@ -1,5 +1,5 @@
 import { Check, Minus, type LucideIcon } from 'lucide-react'
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import css from './Choice.module.css'
 import { cx } from './cx'
 import { kindClass, type Kind } from './Kind'
@@ -82,8 +82,7 @@ export function Switch({
   )
 }
 
-/** De dos a cuatro opciones cortas que cambian la vista. */
-/** Cambio de vista. `count` dice cuánto hay en cada una. */
+/** De dos a cuatro opciones cortas que cambian la vista. `count` dice cuánto hay en cada una. */
 export function Segmented<T extends string>({
   label,
   options,
@@ -91,8 +90,34 @@ export function Segmented<T extends string>({
   onChange,
 }: Omit<GroupProps<T>, 'options'> & { options: (Option<T> & { count?: number })[] }) {
   const name = useId()
+  const group = useRef<HTMLFieldSetElement>(null)
+
+  // La pastilla se desliza hasta la opción elegida.
+  useLayoutEffect(() => {
+    const node = group.current
+    if (!node) return
+    const place = () => {
+      const label = node.querySelector<HTMLElement>('label:has(:checked)')
+      // Sin nada elegido no hay pastilla. La primera vez aparece en su sitio, sin venir de otro.
+      const first = !node.dataset.chosen
+      if (!label) return void delete node.dataset.chosen
+      if (first) node.dataset.still = ''
+      node.dataset.chosen = 'true'
+      node.style.setProperty('--x', `${label.offsetLeft}px`)
+      node.style.setProperty('--w', `${label.offsetWidth}px`)
+      if (first) {
+        void node.offsetWidth
+        delete node.dataset.still
+      }
+    }
+    place()
+    const watch = new ResizeObserver(place)
+    for (const label of node.querySelectorAll('label')) watch.observe(label)
+    return () => watch.disconnect()
+  }, [value, options.length])
+
   return (
-    <fieldset className={css.segmented}>
+    <fieldset ref={group} className={css.segmented}>
       <legend className="sr-only">{label}</legend>
       {options.map(({ value: option, label: text, icon: Icon, count }) => (
         <label key={option}>

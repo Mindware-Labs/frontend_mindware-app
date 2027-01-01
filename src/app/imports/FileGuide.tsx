@@ -1,6 +1,6 @@
-import { FileSpreadsheet, FileText, Folder, type LucideIcon } from 'lucide-react'
+import { Download, FileSpreadsheet, FileText, Folder, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Badge, KindBadge, Panel } from '../../ui'
+import { Badge, ButtonLink, KindBadge, Panel } from '../../ui'
 import { formats, type Format } from '../posts/post'
 import css from './Imports.module.css'
 
@@ -17,8 +17,8 @@ const Example = ({ badge, files, children }: { badge: ReactNode; files: string; 
   </li>
 )
 
-const Guide = ({ icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) => (
-  <Panel icon={icon} title={title}>
+const Guide = ({ icon, title, action, children }: { icon: LucideIcon; title: string; action?: ReactNode; children: ReactNode }) => (
+  <Panel icon={icon} title={title} action={action}>
     <ul className={css.guide}>{children}</ul>
   </Panel>
 )
@@ -43,7 +43,15 @@ export const NamesGuide = () => (
 
 /** Cómo se arma la carpeta de un mes. */
 export const FolderGuide = () => (
-  <Guide icon={Folder} title="Cómo va la carpeta">
+  <Guide
+    icon={Folder}
+    title="Cómo va la carpeta"
+    action={
+      <ButtonLink to="/plantilla-calendario.xlsx" external size="sm" icon={Download}>
+        Descargar plantilla
+      </ButtonLink>
+    }
+  >
     <Example badge={<Badge icon={FileSpreadsheet}>Excel</Badge>} files="calendario.xlsx">
       Una fila por publicación, con su código y su texto.
     </Example>

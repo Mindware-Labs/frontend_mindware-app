@@ -1,6 +1,6 @@
 import { CircleAlert, CircleHelp, Clock, Ellipsis, FileX, FileX2, ImageUp, Megaphone, RotateCcw, Save, Send, Shapes, Trash2, Undo2, X } from 'lucide-react'
-import { useId, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useEffect, useId, useState } from 'react'
+import { useNavigate, useNavigationType, useParams } from 'react-router'
 import {
   Badge,
   Button,
@@ -38,6 +38,7 @@ import { useAction } from '../useAction'
 import css from './Imports.module.css'
 import { DecideModal } from './DecideModal'
 import { RowModal } from './RowModal'
+import { loadImport, useLeaving } from './open'
 import { sendPieces } from './send'
 import { rowStates, type ImportDetail, type Row } from './types'
 import { SendingPanel, useSending } from './useSending'
@@ -67,7 +68,7 @@ function Showing({ id }: { id: string }) {
   const toast = useToast()
   const pulse = usePulse()
   const { running, run } = useAction()
-  const { data: loaded, error, reload } = useLoad(() => api<ImportDetail>('GET', `/imports/${id}`))
+  const { data: loaded, error, reload } = useLoad(() => loadImport(id))
   const [changed, setChanged] = useState<ImportDetail>()
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const editing = useDialog<Row>()
@@ -79,6 +80,16 @@ function Showing({ id }: { id: string }) {
   const { sending, problem, send, cancel } = useSending()
   const [group, setGroup] = useState<Row['state'] | 'todas'>('todas')
   const data = changed ?? loaded
+  // El calendario se despliega una vez, al llegar. Al recargar o con «atrás» del navegador, no.
+  const [arriving, setArriving] = useState(useNavigationType() !== 'POP')
+  const ready = !!data
+  useEffect(() => {
+    if (!arriving || !ready) return
+    const timer = setTimeout(() => setArriving(false), 1600)
+    return () => clearTimeout(timer)
+  }, [arriving, ready])
+  const { leaving, leave } = useLeaving()
+  const goBack = (replace = false) => leave(() => void navigate('/carga', { replace, state: { returned: true } }))
 
   if (error?.status === 404) {
     return (
@@ -184,7 +195,7 @@ function Showing({ id }: { id: string }) {
   return (
     <>
       <PageHeader
-        back={{ to: '/carga', label: 'Carga masiva' }}
+        back={{ to: '/carga', label: 'Carga masiva', onLeave: goBack }}
         title={data.import.name}
         action={
           open && (
@@ -209,171 +220,173 @@ function Showing({ id }: { id: string }) {
           )
         }
       />
-      {!open && <Notice title="Esta carga se deshizo">Se eliminó lo que creó y lo que cambió volvió a como estaba, salvo lo que ya se había publicado. Para volver a cargarla, empieza una nueva.</Notice>}
-      {open && ids.length > 0 && (
-        <Notice
-          tone="ok"
-          title={ids.length === 1 ? '1 publicación guardada como borrador' : `${ids.length} publicaciones guardadas como borrador`}
-          action={
-            <Button
-              size="sm"
-              icon={Send}
-              loading={running === 'submit'}
-              onClick={() =>
-                void run('submit', async () => {
-                  const outcomes = await api<Outcome[]>('POST', '/posts/submit', { ids })
-                  const sent = outcomes.filter(({ ok }) => ok).length
-                  if (sent) toast({ title: sent === 1 ? '1 enviada a revisión' : `${sent} enviadas a revisión` })
-                  if (sent < outcomes.length) toast({ tone: 'warn', title: 'Algunas no se enviaron', detail: explainFailures(outcomes) })
-                  await pulse.refresh()
-                })
-              }
-            >
-              Enviarlas a revisión
-            </Button>
-          }
-        >
-          No saldrán hasta que alguien las apruebe.
-        </Notice>
-      )}
-      {open && calendar && !data.import.calendarId && (
-        <Notice tone="warn" title="Este calendario se eliminó">
-          Lo que no se guardó ya no se puede completar. Las publicaciones creadas se conservan.
-        </Notice>
-      )}
-      {problem && (
-        <Notice tone="danger" title={problem}>
-          No se cambió nada. Inténtalo otra vez.
-        </Notice>
-      )}
-      {open && data.import.calendarId &&
-        (sending ? (
-          <SendingPanel sending={sending} onCancel={cancel}>
-            No cierres esta pestaña. Al terminar, cada archivo aparece en su publicación.
-          </SendingPanel>
-        ) : (
-          <DropZone
-            folder
-            title={`Suelta aquí las fotos y videos de ${data.import.name.toLowerCase()}`}
-            hint={`Cada archivo va a su publicación por el código: ${rows[0]?.code ?? 'P1'}.png. En un carrusel, ${rows[0]?.code ?? 'P1'}-1.png, ${rows[0]?.code ?? 'P1'}-2.png, o una carpeta con el código.`}
-            accept={MEDIA_TYPES}
-            onFiles={(files) => void receive(files)}
-          />
-        ))}
-      {open && pending.length > 0 && (
-        <Notice
-          tone="warn"
-          title={pending.length === 1 ? '1 publicación ya tenía una pieza y llegó otra' : `${pending.length} publicaciones ya tenían una pieza y llegó otra`}
-          action={
-            <Button size="sm" icon={CircleHelp} onClick={() => deciding.show(pending)}>
-              Decidir
-            </Button>
-          }
-        >
-          Hasta que decidas cuál se queda, no se guardan.
-        </Notice>
-      )}
-      <div className={css.form}>
-        {open && <Progress
-          label="Resultado de la carga"
-          parts={[
-            { label: 'Guardadas', value: summary.saved, tone: 'accent' },
-            { label: 'Listas', value: summary.ready, tone: 'ok' },
-            { label: 'Con aviso', value: summary.warned, tone: 'warn' },
-            { label: 'Con error', value: summary.failed, tone: 'danger' },
-            ...(calendar
-              ? ([
-                  { label: 'Ya subidas', value: summary.uploaded, tone: 'accent' },
-                  { label: 'Por decidir', value: summary.deciding, tone: 'warn' },
-                  { label: 'Sin pieza', value: summary.missing, tone: 'neutral' },
-                ] as const)
-              : []),
-          ]}
-        />}
-      </div>
-      <Table
-        caption="Filas de la carga"
-        noun={['fila', 'filas']}
-        columns={columns}
-        rows={shownGroup === 'todas' ? rows : rows.filter(({ state }) => state === shownGroup)}
-        pageKey={shownGroup}
-        toolbar={
-          calendar && (
-            <Tags<Row['state'] | 'todas'>
-              label="Publicaciones del calendario"
-              value={shownGroup}
-              onChange={setGroup}
-              options={[
-                { value: 'todas', label: 'Todas', count: rows.length },
-                ...groups.filter(({ value }) => count(value) > 0).map((item) => ({ ...item, count: count(item.value) })),
-              ]}
-            />
-          )
-        }
-        getId={(row) => row.id}
-        rowLabel={(row) => `fila ${row.code}`}
-        onOpen={(row) => {
-          const made = row.state === 'guardada' || row.state === 'subida' || row.targetLocked || (row.postId && !open)
-          const post = row.targetId ?? row.postId
-          if (made && post) void navigate(postUrl(post))
-          else if (!open) return
-          else if (row.state === 'decidir') deciding.show([row])
-          else editing.show(row)
-        }}
-        selected={open ? selected : undefined}
-        onSelect={open ? setSelected : undefined}
-        bulkActions={
-          <>
-            <Button size="sm" icon={Clock} disabled={!undated.length} onClick={() => bulk.show('time')}>
-              Cambiar hora
-            </Button>
-            <Button size="sm" icon={Megaphone} disabled={!chosen.length} onClick={() => bulk.show('campaign')}>
-              Cambiar campaña
-            </Button>
-            <Button size="sm" icon={Shapes} disabled={!chosen.length} onClick={() => bulk.show('format')}>
-              Cambiar formato
-            </Button>
-          </>
-        }
-        rowActions={(row) =>
-          !open || !editable(row) ? null : row.plannedId ? (
-            <RowActions
-              label={`Acciones de ${row.code}`}
-              items={[
-                { label: 'Subir o cambiar la pieza', icon: ImageUp, onSelect: () => (row.state === 'decidir' ? deciding.show([row]) : editing.show(row)) },
-                ...(['lista', 'aviso', 'error', 'decidir'].includes(row.state)
-                  ? [
-                      {
-                        label: row.targetId ? 'Dejar como está en su publicación' : 'Quitar lo que se cargó',
-                        icon: Undo2,
-                        onSelect: () =>
-                          void run(row.id, () => api<ImportDetail>('DELETE', `/imports/${id}/rows/${row.id}`).then(setChanged), 'Cambios quitados'),
-                      },
-                    ]
-                  : []),
-              ]}
-            />
+      <div className={css.fill} data-arrive={arriving || undefined} data-leave={leaving || undefined}>
+        {!open && <Notice title="Esta carga se deshizo">Se eliminó lo que creó y lo que cambió volvió a como estaba, salvo lo que ya se había publicado. Para volver a cargarla, empieza una nueva.</Notice>}
+        {open && ids.length > 0 && (
+          <Notice
+            tone="ok"
+            title={ids.length === 1 ? '1 publicación guardada como borrador' : `${ids.length} publicaciones guardadas como borrador`}
+            action={
+              <Button
+                size="sm"
+                icon={Send}
+                loading={running === 'submit'}
+                onClick={() =>
+                  void run('submit', async () => {
+                    const outcomes = await api<Outcome[]>('POST', '/posts/submit', { ids })
+                    const sent = outcomes.filter(({ ok }) => ok).length
+                    if (sent) toast({ title: sent === 1 ? '1 enviada a revisión' : `${sent} enviadas a revisión` })
+                    if (sent < outcomes.length) toast({ tone: 'warn', title: 'Algunas no se enviaron', detail: explainFailures(outcomes) })
+                    await pulse.refresh()
+                  })
+                }
+              >
+                Enviarlas a revisión
+              </Button>
+            }
+          >
+            No saldrán hasta que alguien las apruebe.
+          </Notice>
+        )}
+        {open && calendar && !data.import.calendarId && (
+          <Notice tone="warn" title="Este calendario se eliminó">
+            Lo que no se guardó ya no se puede completar. Las publicaciones creadas se conservan.
+          </Notice>
+        )}
+        {problem && (
+          <Notice tone="danger" title={problem}>
+            No se cambió nada. Inténtalo otra vez.
+          </Notice>
+        )}
+        {open && data.import.calendarId &&
+          (sending ? (
+            <SendingPanel sending={sending} onCancel={cancel}>
+              No cierres esta pestaña. Al terminar, cada archivo aparece en su publicación.
+            </SendingPanel>
           ) : (
-            <RowActions
-              label={`Acciones de la fila ${row.code}`}
-              items={[
-                {
-                  label: 'Quitar de la carga',
-                  icon: X,
-                  danger: true,
-                  onSelect: () =>
-                    void run(row.id, () => api<ImportDetail>('DELETE', `/imports/${id}/rows/${row.id}`).then(setChanged), 'Fila quitada'),
-                },
-              ]}
+            <DropZone
+              folder
+              title={`Suelta aquí las fotos y videos de ${data.import.name.toLowerCase()}`}
+              hint={`Cada archivo va a su publicación por el código: ${rows[0]?.code ?? 'P1'}.png. En un carrusel, ${rows[0]?.code ?? 'P1'}-1.png, ${rows[0]?.code ?? 'P1'}-2.png, o una carpeta con el código.`}
+              accept={MEDIA_TYPES}
+              onFiles={(files) => void receive(files)}
             />
-          )
-        }
-        empty={
-          <EmptyState icon={FileX} title="No quedan filas" action={<ButtonLink to="/carga">Empezar otra carga</ButtonLink>}>
-            Las quitaste todas.
-          </EmptyState>
-        }
-      />
+          ))}
+        {open && pending.length > 0 && (
+          <Notice
+            tone="warn"
+            title={pending.length === 1 ? '1 publicación ya tenía una pieza y llegó otra' : `${pending.length} publicaciones ya tenían una pieza y llegó otra`}
+            action={
+              <Button size="sm" icon={CircleHelp} onClick={() => deciding.show(pending)}>
+                Decidir
+              </Button>
+            }
+          >
+            Hasta que decidas cuál se queda, no se guardan.
+          </Notice>
+        )}
+        <div className={css.form}>
+          {open && <Progress
+            label="Resultado de la carga"
+            parts={[
+              { label: 'Guardadas', value: summary.saved, tone: 'accent' },
+              { label: 'Listas', value: summary.ready, tone: 'ok' },
+              { label: 'Con aviso', value: summary.warned, tone: 'warn' },
+              { label: 'Con error', value: summary.failed, tone: 'danger' },
+              ...(calendar
+                ? ([
+                    { label: 'Ya subidas', value: summary.uploaded, tone: 'accent' },
+                    { label: 'Por decidir', value: summary.deciding, tone: 'warn' },
+                    { label: 'Sin pieza', value: summary.missing, tone: 'neutral' },
+                  ] as const)
+                : []),
+            ]}
+          />}
+        </div>
+        <Table
+          caption="Filas de la carga"
+          noun={['fila', 'filas']}
+          columns={columns}
+          rows={shownGroup === 'todas' ? rows : rows.filter(({ state }) => state === shownGroup)}
+          pageKey={shownGroup}
+          toolbar={
+            calendar && (
+              <Tags<Row['state'] | 'todas'>
+                label="Publicaciones del calendario"
+                value={shownGroup}
+                onChange={setGroup}
+                options={[
+                  { value: 'todas', label: 'Todas', count: rows.length },
+                  ...groups.filter(({ value }) => count(value) > 0).map((item) => ({ ...item, count: count(item.value) })),
+                ]}
+              />
+            )
+          }
+          getId={(row) => row.id}
+          rowLabel={(row) => `fila ${row.code}`}
+          onOpen={(row) => {
+            const made = row.state === 'guardada' || row.state === 'subida' || row.targetLocked || (row.postId && !open)
+            const post = row.targetId ?? row.postId
+            if (made && post) void navigate(postUrl(post))
+            else if (!open) return
+            else if (row.state === 'decidir') deciding.show([row])
+            else editing.show(row)
+          }}
+          selected={open ? selected : undefined}
+          onSelect={open ? setSelected : undefined}
+          bulkActions={
+            <>
+              <Button size="sm" icon={Clock} disabled={!undated.length} onClick={() => bulk.show('time')}>
+                Cambiar hora
+              </Button>
+              <Button size="sm" icon={Megaphone} disabled={!chosen.length} onClick={() => bulk.show('campaign')}>
+                Cambiar campaña
+              </Button>
+              <Button size="sm" icon={Shapes} disabled={!chosen.length} onClick={() => bulk.show('format')}>
+                Cambiar formato
+              </Button>
+            </>
+          }
+          rowActions={(row) =>
+            !open || !editable(row) ? null : row.plannedId ? (
+              <RowActions
+                label={`Acciones de ${row.code}`}
+                items={[
+                  { label: 'Subir o cambiar la pieza', icon: ImageUp, onSelect: () => (row.state === 'decidir' ? deciding.show([row]) : editing.show(row)) },
+                  ...(['lista', 'aviso', 'error', 'decidir'].includes(row.state)
+                    ? [
+                        {
+                          label: row.targetId ? 'Dejar como está en su publicación' : 'Quitar lo que se cargó',
+                          icon: Undo2,
+                          onSelect: () =>
+                            void run(row.id, () => api<ImportDetail>('DELETE', `/imports/${id}/rows/${row.id}`).then(setChanged), 'Cambios quitados'),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            ) : (
+              <RowActions
+                label={`Acciones de la fila ${row.code}`}
+                items={[
+                  {
+                    label: 'Quitar de la carga',
+                    icon: X,
+                    danger: true,
+                    onSelect: () =>
+                      void run(row.id, () => api<ImportDetail>('DELETE', `/imports/${id}/rows/${row.id}`).then(setChanged), 'Fila quitada'),
+                  },
+                ]}
+              />
+            )
+          }
+          empty={
+            <EmptyState icon={FileX} title="No quedan filas" action={<ButtonLink to="/carga">Empezar otra carga</ButtonLink>}>
+              Las quitaste todas.
+            </EmptyState>
+          }
+        />
+      </div>
       {files.length > 0 && (
         <Panel icon={FileX2} title={files.length === 1 ? '1 archivo no se cargó' : `${files.length} archivos no se cargaron`}>
           <ul className={css.files}>
@@ -513,7 +526,11 @@ function Showing({ id }: { id: string }) {
         confirmLabel="Descartar"
         onConfirm={() =>
           void run('discard', () => api('DELETE', `/imports/${id}`), 'Carga descartada').then(
-            (ok) => ok && void navigate('/carga', { replace: true }),
+            (ok) => {
+              if (!ok) return
+              discarding.close()
+              goBack(true)
+            },
           )
         }
       />

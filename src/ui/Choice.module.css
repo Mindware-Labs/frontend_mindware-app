@@ -117,6 +117,7 @@
 }
 
 .segmented {
+  position: relative;
   display: inline-flex;
   justify-self: start;
   gap: 2px;
@@ -124,6 +125,32 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--sunken) 60%, var(--canvas));
+}
+
+.segmented::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  width: var(--w, 0);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line), var(--shadow-raised);
+  opacity: 0;
+  transform: translateX(var(--x, 0));
+  transition:
+    transform var(--slow) var(--ease),
+    width var(--slow) var(--ease),
+    opacity var(--fast);
+}
+
+.segmented[data-chosen]::before {
+  opacity: 1;
+}
+
+.segmented[data-still]::before {
+  transition: none;
 }
 
 .segmented > label {
@@ -138,9 +165,7 @@
   color: var(--ink-muted);
   font-weight: 500;
   cursor: pointer;
-  transition:
-    background-color var(--fast),
-    color var(--fast);
+  transition: color var(--base);
 }
 
 .segmented > label > span {
@@ -155,10 +180,8 @@
 }
 
 .segmented > label:has(:checked) {
-  background: var(--surface);
   color: var(--ink);
   font-weight: 600;
-  box-shadow: 0 0 0 1px var(--line), var(--shadow-raised);
 }
 
 .segmented > label:has(:focus-visible) {

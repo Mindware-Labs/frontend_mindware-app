@@ -1,6 +1,5 @@
 import { CalendarDays, FileUp, Images } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 import { Button, ButtonLink, EmptyState, Modal, Panel, Progress, SelectField, Skeleton, today } from '../../ui'
 import { api, type ApiError } from '../api'
 import { showDay, showMoment } from '../dates'
@@ -11,8 +10,18 @@ import css from './Imports.module.css'
 import type { CalendarChoice } from './types'
 
 /** Elegir el calendario que se va a completar con sus fotos y videos. */
-export function FromCalendar({ data, error, reload }: { data?: CalendarChoice[]; error: ApiError | null; reload: () => Promise<void> }) {
-  const navigate = useNavigate()
+export function FromCalendar({
+  data,
+  error,
+  reload,
+  onOpen,
+}: {
+  data?: CalendarChoice[]
+  error: ApiError | null
+  reload: () => Promise<void>
+  /** Ir a la carga. */
+  onOpen: (id: string) => void
+}) {
   const { running, run } = useAction()
   const [picked, setPicked] = useState<string>()
   const waiting = useDialog<CalendarChoice>()
@@ -43,7 +52,8 @@ export function FromCalendar({ data, error, reload }: { data?: CalendarChoice[];
   const start = (fresh: boolean) =>
     run('start', async () => {
       const { id } = await api<{ id: string }>('POST', '/imports', { calendarId: calendar.id, fresh })
-      await navigate(`/carga/${id}`)
+      waiting.close()
+      onOpen(id)
     }).then((ok) => {
       // Otra persona pudo empezar una mientras tanto: así se ve y se puede elegir.
       if (!ok) void reload()
@@ -113,7 +123,10 @@ export function FromCalendar({ data, error, reload }: { data?: CalendarChoice[];
             <Button
               variant="primary"
               disabled={running === 'start' || !calendar.open}
-              onClick={() => void navigate(`/carga/${calendar.open!.id}`)}
+              onClick={() => {
+                waiting.close()
+                onOpen(calendar.open!.id)
+              }}
             >
               Seguir con ella
             </Button>
