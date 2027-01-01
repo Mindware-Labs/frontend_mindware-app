@@ -85,7 +85,7 @@ export function Imports() {
             <div className={css.halves}>
               {way === 'calendario' ? (
                 <>
-                  <FromCalendar {...calendars} picked={picked} onPick={setPicked} onOpen={openImport} />
+                  <FromCalendar {...calendars} picked={picked} imports={data ?? []} onPick={setPicked} onOpen={openImport} />
                   <NamesGuide onHelp={help.show} />
                 </>
               ) : (
