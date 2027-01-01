@@ -57,7 +57,7 @@ export function SystemStatus({ onRecover }: { onRecover?: () => void }) {
       </Panel>
       {health && !health.backend && (
         <Notice tone="danger" title="No se pudo llegar al backend">
-          Ejecuta iniciar.ps1, en la carpeta mindware-app, y vuelve a comprobar.
+          Ejecuta iniciar.ps1, en la carpeta mindware-app/backend, y vuelve a comprobar.
         </Notice>
       )}
     </main>
