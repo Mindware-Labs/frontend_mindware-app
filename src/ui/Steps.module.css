@@ -1,3 +1,7 @@
+.steps {
+  min-width: 0;
+}
+
 .step {
   position: relative;
   display: grid;
@@ -93,6 +97,43 @@
 
 .meta {
   font-variant-numeric: tabular-nums;
+}
+
+.row {
+  container-type: inline-size;
+}
+
+/* De izquierda a derecha, con el texto debajo de su nodo. Si no hay ancho, sigue en vertical. */
+@container (min-width: 34rem) {
+  .row > .steps {
+    display: flex;
+  }
+
+  .row .step {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 var(--space-3) 0 0;
+  }
+
+  .row .step > .node {
+    margin-bottom: var(--space-2);
+  }
+
+  .row .step:not(:last-child)::before,
+  .row .step:not(:last-child)::after {
+    top: calc(0.75rem - 1px);
+    right: 0.375rem;
+    bottom: auto;
+    left: 1.875rem;
+    width: auto;
+    height: 2px;
+  }
+
+  .row .step:not(.done):not(:last-child)::after {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
 }
 
 @keyframes pop {

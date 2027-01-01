@@ -45,12 +45,8 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
 }
 
-/* Las dos columnas terminan a la misma altura: lo que sobra se reparte dentro de los paneles. */
-.sheet > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
+/* De arriba abajo, de lo más importante a lo menos. Termina a la misma altura que la vista previa. */
+.lane,
 .facts {
   display: flex;
   flex-direction: column;
@@ -58,56 +54,47 @@
   min-width: 0;
 }
 
-/* El texto con la nota y, a su lado, el recorrido. Una debajo de otra si no caben. */
-.work {
+/* La vista elegida, que llena lo que dejan las tarjetas. */
+.lane > div:last-child {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* El texto y su nota, lado a lado. Llenan el alto que queda y, si no caben, se cortan (`Excerpt`). */
+.words {
   display: grid;
   flex: 1;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: var(--space-4);
 }
 
-.words {
+.words > section {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-/* El texto ocupa lo que deja la nota. Si es largo, se desplaza por dentro y no alarga la página. */
-.words > section:first-child {
-  display: flex;
-  flex: 1;
   flex-direction: column;
   min-height: 10rem;
 }
 
-.words > section:first-child > header {
+.words > section > header {
   flex: none;
 }
 
-.words > section:first-child > div {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-/* Los pasos se reparten el alto y la aclaración queda al pie. */
-.path {
+.words > section > div {
   display: grid;
+  flex: 1 1 0;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.clip {
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.path > section,
-.path > section > div,
-.path ol {
-  display: flex;
-  flex-direction: column;
-}
-
-.path > section > div,
-.path ol,
-.path li:not(:last-child) {
-  flex: 1 1 auto;
+/* El final se desvanece: se nota que el texto sigue. */
+.clip[data-cut] {
+  mask-image: linear-gradient(var(--ink) calc(100% - 2rem), transparent);
 }
 
 /* Aclaración al pie de un panel. */
@@ -160,7 +147,7 @@
 /* Al entrar: los datos suben en cascada y la publicación llega desde la derecha. */
 @media (prefers-reduced-motion: no-preference) {
   .keys li,
-  .sheet[data-arrive] > div:not([data-turn]) {
+  .sheet[data-arrive] .lane > div:not(.keys, [data-turn]) {
     animation: rise var(--slow) var(--ease) backwards;
   }
 
@@ -176,7 +163,7 @@
     animation-delay: 150ms;
   }
 
-  .sheet[data-arrive] > div:not([data-turn]) {
+  .sheet[data-arrive] .lane > div:not(.keys, [data-turn]) {
     animation-delay: 120ms;
   }
 
@@ -210,7 +197,7 @@
     justify-self: center;
   }
 
-  .words > section:first-child > div {
+  .words > section > div {
     flex-basis: auto;
   }
 }

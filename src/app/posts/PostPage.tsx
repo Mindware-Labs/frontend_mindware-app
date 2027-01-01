@@ -56,6 +56,7 @@ import { editPostUrl, formatName, formats, forPreview, type Outcome, pieceThumb,
 import { CheckList } from './PostForm'
 import css from './Posts.module.css'
 import { DeletePost } from './Posts'
+import { Excerpt } from './Excerpt'
 import { PostHistory } from './PostHistory'
 import { PublishModal } from './PublishModal'
 import { ScheduleModal } from './ScheduleModal'
@@ -84,10 +85,12 @@ function PostScreen({ id }: { id: string }) {
     return (
       <>
         <PageHeader back={back} title={state?.name ?? 'Publicación'} />
-        <Skeleton height="5.5rem" />
         <div className={css.sheet}>
-          <Skeleton height="30rem" />
-          <Skeleton height="30rem" />
+          <div className={css.lane}>
+            <Skeleton height="5.5rem" />
+            <Skeleton height="28rem" />
+          </div>
+          <Skeleton height="34rem" />
         </div>
       </>
     )
@@ -270,93 +273,97 @@ function Detail({ loaded }: { loaded: Post }) {
         }
       />
 
-      <div className={css.keys}>
-        <Stats
-          compact
-          items={[
-            { label: 'Estado', value: postStatus[status].label, icon: postStatus[status].icon, tone: postStatus[status].tone, detail: meaning(post) },
-            {
-              label: post.publishedAt ? 'Salió' : 'Sale',
-              value: post.publishedAt ? showMoment(post.publishedAt) : post.scheduledAt ? showSlot(post.scheduledAt) : 'Sin fecha',
-              icon: CalendarClock,
-              detail: 'Hora de República Dominicana',
-              action: locked ? undefined : (
-                <IconButton
-                  icon={Pencil}
-                  size="sm"
-                  label={post.scheduledAt ? 'Cambiar la fecha' : 'Poner fecha'}
-                  onClick={() => scheduling.show(post)}
-                />
-              ),
-            },
-            {
-              label: 'Formato',
-              value: formatName(post.format),
-              icon: formats.find(({ value }) => value === post.format)!.icon,
-              detail: post.media.length === 1 ? '1 pieza' : `${post.media.length} piezas`,
-            },
-            {
-              label: 'Campaña',
-              value: post.campaign ?? 'Ninguna',
-              icon: Megaphone,
-              detail: post.campaignId ? 'Abrir la campaña' : 'No pertenece a ninguna',
-              to: post.campaignId ? `/campanas/${post.campaignId}` : undefined,
-            },
-          ]}
-        />
-      </div>
-
       <div className={css.sheet} data-arrive data-reel={post.format === 'reel' || undefined}>
-        <Slide view={view} turn={turn}>
-          {view === 'datos' && (
-            <div className={css.facts}>
-              {attention > 0 && (
-                <Panel icon={TriangleAlert} title="Por atender" action={<Badge tone="warn">{attention}</Badge>}>
-                  <div className={css.form}>
-                    {alerts}
-                    {checks.length > 0 && <CheckList checks={checks} />}
-                  </div>
+        <div className={css.lane}>
+          <div className={css.keys}>
+            <Stats
+              compact
+              items={[
+                { label: 'Estado', value: postStatus[status].label, icon: postStatus[status].icon, tone: postStatus[status].tone, detail: meaning(post) },
+                {
+                  label: post.publishedAt ? 'Salió' : 'Sale',
+                  value: post.publishedAt ? showMoment(post.publishedAt) : post.scheduledAt ? showSlot(post.scheduledAt) : 'Sin fecha',
+                  icon: CalendarClock,
+                  detail: 'Hora de República Dominicana',
+                  action: locked ? undefined : (
+                    <IconButton
+                      icon={Pencil}
+                      size="sm"
+                      label={post.scheduledAt ? 'Cambiar la fecha' : 'Poner fecha'}
+                      onClick={() => scheduling.show(post)}
+                    />
+                  ),
+                },
+                {
+                  label: 'Formato',
+                  value: formatName(post.format),
+                  icon: formats.find(({ value }) => value === post.format)!.icon,
+                  detail: post.media.length === 1 ? '1 pieza' : `${post.media.length} piezas`,
+                },
+                {
+                  label: 'Campaña',
+                  value: post.campaign ?? 'Ninguna',
+                  icon: Megaphone,
+                  detail: post.campaignId ? 'Abrir la campaña' : 'No pertenece a ninguna',
+                  to: post.campaignId ? `/campanas/${post.campaignId}` : undefined,
+                },
+              ]}
+            />
+          </div>
+          <Slide view={view} turn={turn}>
+            {view === 'datos' && (
+              <div className={css.facts}>
+                {attention > 0 && (
+                  <Panel icon={TriangleAlert} title="Por atender" action={<Badge tone="warn">{attention}</Badge>}>
+                    <div className={css.form}>
+                      {alerts}
+                      {checks.length > 0 && <CheckList checks={checks} />}
+                    </div>
+                  </Panel>
+                )}
+                <Panel icon={Route} title="Recorrido">
+                  <Steps label="Recorrido de la publicación" steps={journey(post)} row />
+                  {approved && (
+                    <p className={css.aside}>
+                      Si cambias el texto o las piezas, vuelve a borrador y habrá que aprobarla otra vez. Cambiar la fecha no le quita la
+                      aprobación.
+                    </p>
+                  )}
                 </Panel>
-              )}
-              <div className={css.work}>
                 <div className={css.words}>
-                  <Panel
+                  <Excerpt
                     icon={AlignLeft}
                     title="Texto"
+                    name={post.name}
+                    description="Lo que acompaña a la publicación en Instagram."
+                    text={post.caption || 'Sin texto'}
                     action={
-                      post.caption && (
-                        <Button size="xs" icon={Copy} onClick={() => void copyText()}>
-                          Copiar
-                        </Button>
-                      )
+                      <>
+                        {post.aiUsed && <Badge tone="accent">Con ayuda de IA</Badge>}
+                        {post.caption && (
+                          <Button size="xs" icon={Copy} onClick={() => void copyText()}>
+                            Copiar
+                          </Button>
+                        )}
+                      </>
                     }
-                  >
-                    <p className={css.body}>{post.caption || 'Sin texto'}</p>
-                    {post.aiUsed && <p className={css.aside}>La IA ayudó con el texto.</p>}
-                  </Panel>
+                  />
                   {post.note && (
-                    <Panel icon={LockKeyhole} title="Nota interna">
-                      <p className={css.body}>{post.note}</p>
-                      <p className={css.aside}>Solo la ve el equipo. No se publica.</p>
-                    </Panel>
+                    <Excerpt
+                      icon={LockKeyhole}
+                      title="Nota interna"
+                      name={post.name}
+                      description="Solo la ve el equipo. No se publica."
+                      text={post.note}
+                      action={<Badge>Solo el equipo</Badge>}
+                    />
                   )}
                 </div>
-                <div className={css.path}>
-                  <Panel icon={Route} title="Recorrido">
-                    <Steps label="Recorrido de la publicación" steps={journey(post)} />
-                    {approved && (
-                      <p className={css.aside}>
-                        Si cambias el texto o las piezas, vuelve a borrador y habrá que aprobarla otra vez. Cambiar la fecha no le quita la
-                        aprobación.
-                      </p>
-                    )}
-                  </Panel>
-                </div>
               </div>
-            </div>
-          )}
-          {view === 'comentarios' && <Comments post={post} onChange={setPost} />}
-        </Slide>
+            )}
+            {view === 'comentarios' && <Comments post={post} onChange={setPost} />}
+          </Slide>
+        </div>
         <PostPreview
           username={pulse.username}
           caption={post.caption}

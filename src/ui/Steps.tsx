@@ -13,9 +13,9 @@ export type Step = {
 
 const words = { waiting: 'En espera', active: 'En curso', done: 'Completado', failed: 'Con error' }
 
-/** Progreso por pasos. El trazo se llena al completar, como los circuitos del logo. */
-export function Steps({ label, steps }: { label: string; steps: Step[] }) {
-  return (
+/** Progreso por pasos. El trazo se llena al completar, como los circuitos del logo. Con `row` van en una línea, si caben. */
+export function Steps({ label, steps, row }: { label: string; steps: Step[]; row?: boolean }) {
+  const list = (
     <ol className={css.steps} aria-label={label}>
       {steps.map(({ title, detail, meta, state }) => (
         <li key={title} className={cx(css.step, css[state])} aria-current={state === 'active' ? 'step' : undefined}>
@@ -34,4 +34,5 @@ export function Steps({ label, steps }: { label: string; steps: Step[] }) {
       ))}
     </ol>
   )
+  return row ? <div className={css.row}>{list}</div> : list
 }

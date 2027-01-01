@@ -218,6 +218,17 @@ function Progress() {
         <Panel title="Tu Excel ya es un sistema" action={status}>
           <Steps label="Progreso de la publicación" steps={steps} />
         </Panel>
+        <Panel title="En una línea, con row">
+          <Steps
+            row
+            label="Recorrido de ejemplo"
+            steps={[
+              { title: 'Creada', detail: 'Ana Pérez, ayer', state: 'done' },
+              { title: 'Aprobada', detail: 'Luis Gil, hoy', state: 'done' },
+              { title: 'Publicación', detail: 'Sin fecha', state: 'waiting' },
+            ]}
+          />
+        </Panel>
         <Row>
           <Button variant="primary" loading={running} onClick={() => start(false)}>
             {running ? 'Simulando…' : 'Simular publicación'}
