@@ -133,3 +133,65 @@
   background: none;
   cursor: pointer;
 }
+
+/* Una historia llena la pantalla: la cuenta va encima de la pieza, bajo la barra de avance. */
+.story {
+  position: relative;
+  max-width: 18rem;
+}
+
+.story > header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  padding: var(--space-4) var(--space-3) var(--space-5);
+  background: linear-gradient(color-mix(in srgb, var(--ink) 55%, transparent), transparent);
+  color: var(--on-solid);
+  pointer-events: none;
+}
+
+.story > header::before {
+  position: absolute;
+  inset: var(--space-2) var(--space-3) auto;
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(to right, var(--on-solid) 35%, color-mix(in srgb, var(--on-solid) 40%, transparent) 35%);
+  content: '';
+}
+
+/* Si no es vertical, Instagram la enseña entera, con espacio arriba y abajo. */
+.story > .media > img,
+.story > .media > video {
+  background: var(--ink);
+  object-fit: contain;
+}
+
+.sticker {
+  position: absolute;
+  inset: auto var(--space-4) 20%;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.sticker small {
+  color: var(--ink-muted);
+}
+
+.sticker ul {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.sticker li {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+  font-weight: 500;
+}

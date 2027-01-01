@@ -441,7 +441,7 @@ function Showing({ id }: { id: string }) {
         </Panel>
       )}
       <p className={css.muted}>
-        {calendar ? 'Las historias no salen aquí: se publican a mano. ' : data.import.sheetName ? `Con ${data.import.sheetName}. ` : 'Sin Excel. '}
+        {!calendar && (data.import.sheetName ? `Con ${data.import.sheetName}. ` : 'Sin Excel. ')}
         Cargada por {data.import.author}, {showMoment(data.import.createdAt)}
       </p>
 

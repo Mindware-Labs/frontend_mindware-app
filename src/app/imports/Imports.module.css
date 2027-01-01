@@ -159,7 +159,7 @@
 
 .guide {
   display: grid;
-  /* De dos en dos, para que los cuatro ejemplos llenen el bloque sin dejar huecos. */
+  /* De dos en dos, para que los ejemplos llenen el bloque sin dejar huecos. */
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 40%)), 1fr));
   grid-auto-rows: 1fr;
   gap: var(--space-3);
@@ -176,6 +176,11 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--canvas);
+}
+
+/* Si son impares, el último ocupa la fila entera. */
+.guide > li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .guide code {
@@ -231,6 +236,10 @@
 
   :is(.pick, .guide) > :nth-child(4) {
     --nth: 3;
+  }
+
+  :is(.pick, .guide) > :nth-child(5) {
+    --nth: 4;
   }
 
   :is(.start, .past, .fill)[data-leave] {
@@ -344,8 +353,8 @@
   align-items: start;
 }
 
-/* Un reel es muy alto: más estrecho, cabe sin alargar la ventana. */
-.rowSheet[data-reel] {
+/* Un reel o una historia es muy alto: más estrecho, cabe sin alargar la ventana. */
+.rowSheet[data-tall] {
   grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
 }
 
@@ -463,7 +472,7 @@
 
 @media (max-width: 56rem) {
   .rowSheet,
-  .rowSheet[data-reel] {
+  .rowSheet[data-tall] {
     grid-template-columns: minmax(0, 1fr);
   }
 

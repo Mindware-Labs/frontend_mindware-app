@@ -1,4 +1,4 @@
-import { AlignLeft, ArrowLeft, ArrowRight, CircleAlert, FolderTree, History, ImageUp, Images, LayoutGrid, Lightbulb, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import { AlignLeft, ArrowLeft, ArrowRight, CircleAlert, FolderTree, Hand, History, ImageUp, Images, LayoutGrid, Lightbulb, MousePointerClick, RefreshCw, Sparkles, Trash2, Zap } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   Button,
@@ -27,12 +27,13 @@ import { api, ApiError } from '../api'
 import { showMoment } from '../dates'
 import { useDialog, useLoad, useSubmit } from '../hooks'
 import { usePulse } from '../pulse'
-import { formats, forPreview, pieceThumb, useCampaigns, type Check, type Format, type Piece } from './post'
+import { formatOf, formats, forPreview, isTall, pieceThumb, useCampaigns, type Check, type Format, type Piece } from './post'
 import css from './Posts.module.css'
 import { MEDIA_TYPES, uploadMedia } from './upload'
 import type { Draft } from './useDraft'
 
 const MAX_CAPTION = 2200
+const MAX_INTERACTION = 300
 const NONE = 'ninguna'
 
 /** Qué es cada tipo y qué piezas lleva. */
@@ -55,15 +56,22 @@ export const types: Record<Format, { detail: string; accept: string; empty: stri
     empty: 'Suelta aquí el video',
     hint: 'MP4 o MOV.',
   },
+  historia: {
+    detail: 'Una imagen o un video vertical que se ve 24 horas.',
+    accept: MEDIA_TYPES,
+    empty: 'Suelta aquí la imagen o el video',
+    hint: 'JPG, PNG, WebP, MP4 o MOV, en vertical 9:16. El video, de 3 a 60 segundos y de hasta 100 MB.',
+  },
 }
 export const isVideo = ({ type, name }: File) => type.startsWith('video/') || /\.(mp4|mov|m4v)$/i.test(name)
 
 type Upload = { id: string; name: string; progress: number; error?: string }
 
 /** Pasos para crear una publicación. */
-export const postSteps = ['Tipo', 'Piezas', 'Texto', 'Organización'] as const
+export const postSteps = (format: Format) =>
+  ['Tipo', format === 'carrusel' ? 'Piezas' : 'Pieza', format === 'historia' ? 'Interacción' : 'Texto', 'Organización'] as const
 /** En qué paso se arregla cada aviso. */
-export const stepOf = ({ field }: Check) => (field === 'media' ? 1 : field === 'caption' ? 2 : 3)
+export const stepOf = ({ field }: Check) => (field === 'media' ? 1 : field === 'caption' || field === 'interaction' ? 2 : 3)
 
 /** Campos de una publicación, un paso cada vez. Sigue montado al cambiar de paso: lo que se está subiendo no se corta. */
 export function PostForm({
@@ -104,6 +112,7 @@ export function PostForm({
   useLayoutEffect(() => onUploading?.(uploading), [uploading, onUploading])
 
   const reel = draft.format === 'reel'
+  const story = draft.format === 'historia'
   const single = draft.format !== 'carrusel'
   const type = types[draft.format]
   const mediaChecks = checks.filter((check) => check.field === 'media')
@@ -189,14 +198,12 @@ export function PostForm({
         {step === 1 && (
           <Panel
             icon={Images}
-            title="Piezas"
-            action={
-              <KindBadge kind={draft.format} {...formats.find(({ value }) => value === draft.format)!} />
-            }
+            title={single ? 'Pieza' : 'Piezas'}
+            action={<KindBadge kind={draft.format} {...formatOf(draft.format)} />}
           >
             <div className={css.form}>
               {(piece || busy) && (
-                <div className={css.stage} data-reel={reel || undefined}>
+                <div className={css.stage} data-tall={isTall(draft.format) || undefined}>
                   <PostPreview
                     only
                     username={username}
@@ -281,7 +288,7 @@ export function PostForm({
                           </div>
                         </div>
                       )}
-                      {piece.kind === 'imagen' && (
+                      {piece.kind === 'imagen' && !story && (
                         <TextArea
                           key={piece.id}
                           label="Texto alternativo"
@@ -335,7 +342,15 @@ export function PostForm({
             </div>
           </Panel>
         )}
-        {step === 2 && (
+        {step === 2 && story && (
+          <Panel icon={MousePointerClick} title="Interacción">
+            <div className={css.form}>
+              <InteractionField value={draft.interaction} onChange={(interaction) => change({ interaction })} />
+              <CheckList checks={checks.filter((check) => check.field === 'interaction')} />
+            </div>
+          </Panel>
+        )}
+        {step === 2 && !story && (
           <Panel
             icon={AlignLeft}
             title="Texto"
@@ -402,7 +417,7 @@ export function PostForm({
               <div className={css.pair}>
                 <TextField
                   label="Título interno"
-                  hint="Para encontrarla aquí. No se publica."
+                  hint={story ? 'El nombre con el que la verás aquí. No se publica.' : 'Para encontrarla aquí. No se publica.'}
                   optional
                   maxLength={120}
                   value={draft.title}
@@ -449,6 +464,33 @@ export function PostForm({
           }}
         />
       )}
+    </>
+  )
+}
+
+/** Lo que se toca en una historia. Decide quién la publica, y se dice al escribirlo. */
+export function InteractionField({ value, onChange, error }: { value: string; onChange: (value: string) => void; error?: string }) {
+  const Icon = value.trim() ? Hand : Zap
+  return (
+    <>
+      <TextArea
+        label="Encuesta, pregunta o enlace"
+        optional
+        hint="Por ejemplo, «Encuesta: Una sola / Perdí la cuenta»."
+        limit={MAX_INTERACTION}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        error={error}
+      />
+      <p className={css.who} role="status">
+        <Icon size={18} aria-hidden />
+        <span>
+          <strong>{value.trim() ? 'La publica una persona' : 'Sale sola a su hora'}</strong>
+          {value.trim()
+            ? 'Instagram no deja poner esto desde una app. A su hora te avisamos para que la publiques desde Instagram.'
+            : 'Si le pones una encuesta, una pregunta o un enlace, la publica una persona.'}
+        </span>
+      </p>
     </>
   )
 }

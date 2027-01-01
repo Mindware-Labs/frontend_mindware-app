@@ -22,7 +22,7 @@ import { dayOf } from '../dates'
 import { useDialog, useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
 import { PageHeader } from '../PageHeader'
-import { formatName, forPreview, type Outcome, pieceThumb, type Post, type PostSummary } from '../posts/post'
+import { formatName, forPreview, isByHand, type Outcome, pieceThumb, type Post, type PostSummary } from '../posts/post'
 import { CampaignFilter, FormatFilter, PersonFilter } from '../posts/PostFilters'
 import { PostName, showWhen } from '../posts/PostName'
 import { usePulse } from '../pulse'
@@ -200,6 +200,7 @@ function NextPreview({ id }: { id: string }) {
         <PostPreview
           username={username}
           caption={data.caption}
+          interaction={data.interaction}
           format={data.format}
           pieces={forPreview(data.media)}
           cover={(data.cover && pieceThumb(data.cover)) ?? undefined}
@@ -236,6 +237,7 @@ function ApproveMany({ posts, open, onClose }: { posts: PostSummary[]; open: boo
   // Sin fecha, o si ya pasó, no se aprueban: se abren una a una para decidir cuándo salen.
   const dated = posts.filter(({ scheduledAt }) => scheduledAt && new Date(scheduledAt) > new Date())
   const undated = posts.length - dated.length
+  const byHand = dated.filter(isByHand).length
   return (
     <Modal
       open={open}
@@ -247,7 +249,8 @@ function ApproveMany({ posts, open, onClose }: { posts: PostSummary[]; open: boo
         outcomes
           ? 'Siguen en revisión. Las demás ya están aprobadas.'
           : [
-              dated.length > 0 && (dated.length === 1 ? 'Saldrá sola en su fecha.' : 'Saldrán solas en su fecha.'),
+              dated.length > byHand && (dated.length === 1 ? 'Saldrá sola en su fecha.' : 'Saldrán solas en su fecha.'),
+              byHand > 0 && (byHand === 1 ? '1 historia la publica una persona: avisaremos a su hora.' : `${byHand} historias las publica una persona: avisaremos a su hora.`),
               undated === 1 && '1 no se puede aprobar todavía: ábrela para ponerle día y hora o publicarla ahora.',
               undated > 1 && `${undated} no se pueden aprobar todavía: ábrelas para ponerles día y hora o publicarlas ahora.`,
             ]

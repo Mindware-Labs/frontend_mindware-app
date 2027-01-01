@@ -27,6 +27,7 @@ HOJA «Calendario»: una fila por publicación o historia, 300 como máximo
 - Título (obligatorio): nombre corto para reconocerla, hasta 120 caracteres. Si no hay uno, sácalo del tema o de la primera frase, y dime cuáles hiciste así.
 - Concepto (recomendado): la idea, qué se cuenta y qué se ve. Hasta 2,000 caracteres.
 - Pilar, Situación de compra, Llamada a la acción, Red, Duración o láminas, Interacción, Acompaña a, Texto en pantalla, Composición, Colores y Notas (opcionales): llénalas solo si mi calendario trae ese dato. Hasta 2,000 caracteres por celda.
+- «Interacción» es solo para historias: la encuesta con sus respuestas, la pregunta o el enlace, como «Encuesta: Sí / No». Si no lleva nada que se toque, déjala vacía.
 - «Acompaña a» lleva el código de otra fila. En «Texto en pantalla», separa las líneas con « / ».
 - Si mi calendario trae un dato que no cabe en ninguna columna, como el responsable, añade una columna al final con su nombre. No lo pierdas.
 

@@ -72,19 +72,30 @@ function Pieces() {
 }
 
 const Preview = () => (
-  <Specimen title="Vista previa" plain>
-    <PostPreview
-      username="labsmindware"
-      format="carrusel"
-      caption={
-        'Convertimos ideas en software real.\n\nEste texto de ejemplo es más largo que lo que Instagram enseña de entrada, así que se corta y ofrece ver el resto.\n\n#software'
-      }
-      pieces={[
-        { id: '1', src: picture, alt: 'Logo de Mindware', ratio: 1 },
-        { id: '2', src: picture, alt: 'Logo de Mindware', ratio: 1 },
-      ]}
-    />
-  </Specimen>
+  <>
+    <Specimen title="Vista previa" plain>
+      <PostPreview
+        username="labsmindware"
+        format="carrusel"
+        caption={
+          'Convertimos ideas en software real.\n\nEste texto de ejemplo es más largo que lo que Instagram enseña de entrada, así que se corta y ofrece ver el resto.\n\n#software'
+        }
+        pieces={[
+          { id: '1', src: picture, alt: 'Logo de Mindware', ratio: 1 },
+          { id: '2', src: picture, alt: 'Logo de Mindware', ratio: 1 },
+        ]}
+      />
+    </Specimen>
+    <Specimen title="Historia" note="Con `interaction`, se ve lo que se toca." plain>
+      <PostPreview
+        username="labsmindware"
+        format="historia"
+        caption=""
+        interaction="Encuesta: Una sola / Perdí la cuenta"
+        pieces={[{ id: '1', src: picture, alt: 'Logo de Mindware', ratio: 1 }]}
+      />
+    </Specimen>
+  </>
 )
 
 const week = ['2027-01-03', '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09']
@@ -156,7 +167,7 @@ function Finding() {
           onChange={setFormat}
           options={[
             { value: '', label: 'Todos' },
-            ...['Imagen', 'Carrusel', 'Reel'].map((name) => ({ value: name, label: name })),
+            ...['Imagen', 'Carrusel', 'Reel', 'Historia'].map((name) => ({ value: name, label: name })),
           ]}
         />
       </Filters>
@@ -198,6 +209,7 @@ export const content: LabPage[] = [
     rules: [
       'Acompaña siempre a quien escribe, revisa o publica.',
       'Usa las proporciones y el corte de texto que aplica Instagram.',
+      'Una historia llena el alto: la cuenta va sobre la pieza y no hay texto.',
     ],
     avoid: ['Usarla como miniatura: para eso está Thumb.'],
     code: `<PostPreview\n  username="labsmindware"\n  format="carrusel"\n  caption={texto}\n  pieces={piezas}\n/>`,

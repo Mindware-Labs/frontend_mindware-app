@@ -1,11 +1,11 @@
-import type { Holiday, Planned, PlannedFormat } from '../calendar/planned'
+import type { Holiday } from '../calendar/planned'
 import type { Campaign } from '../campaigns/campaign'
 import type { Entry } from '../Diary'
 import type { CalendarChoice } from '../imports/types'
 import type { Format, PostSummary } from '../posts/post'
 
 /** Lo planeado en el calendario que sigue sin publicación con fecha. */
-export type Gap = { id: string; day: string; at: string | null; format: PlannedFormat; title: string; postId: string | null }
+export type Gap = { id: string; day: string; at: string | null; format: Format; title: string; postId: string | null }
 
 export type Draft = {
   id: string
@@ -34,8 +34,8 @@ export type HomeData = {
   campaigns: Campaign[]
   mine: Draft[]
   activity: Entry[]
-  /** Historias que se publican a mano esta semana. */
-  stories: Planned[]
+  /** Historias a las que ya les llegó la hora y publica una persona. */
+  byHand: PostSummary[]
   holidays: Holiday[]
   /** Sin ellos, el Inicio se ve igual y no dice nada de calendarios. */
   calendars?: CalendarChoice[]

@@ -3,7 +3,7 @@ import { useId, useState } from 'react'
 import { Button, ChoiceCards, DateField, Modal, Notice, TimeField, today } from '../../ui'
 import { api, ApiError } from '../api'
 import { dayOf, momentAt, showSlot, timeOf } from '../dates'
-import type { Outcome, Post } from '../posts/post'
+import { isByHand, type Outcome, type Post } from '../posts/post'
 import posts from '../posts/Posts.module.css'
 
 type When = 'fecha' | 'ahora'
@@ -39,6 +39,7 @@ export function ApproveModal({
   const [accepted, setAccepted] = useState<Doubt['kind'][]>([])
 
   const now = when === 'ahora'
+  const byHand = isByHand(post)
   const ready = now || (day && time)
   const edit =
     <T,>(set: (value: T) => void) =>
@@ -95,7 +96,7 @@ export function ApproveModal({
   }
 
   const inDate = problem?.field === 'at' ? problem.message : undefined
-  const verb = now ? 'Aprobar y publicar' : 'Aprobar y programar'
+  const verb = now ? (byHand ? 'Aprobar' : 'Aprobar y publicar') : 'Aprobar y programar'
   return (
     <Modal
       eyebrow="Aprobaciones"
@@ -131,12 +132,16 @@ export function ApproveModal({
           value={when}
           onChange={edit(setWhen)}
           options={[
-            { value: 'fecha', label: 'En un día y una hora', detail: 'Queda programada y sale sola.', icon: CalendarClock },
-            { value: 'ahora', label: 'Ahora mismo', detail: 'Sale en unos segundos.', icon: Zap },
+            { value: 'fecha', label: 'En un día y una hora', detail: byHand ? 'A esa hora avisamos para publicarla.' : 'Queda programada y sale sola.', icon: CalendarClock },
+            { value: 'ahora', label: 'Ahora mismo', detail: byHand ? 'Queda lista para publicarla.' : 'Sale en unos segundos.', icon: Zap },
           ]}
         />
         {now ? (
-          <p className={posts.muted}>Se publica en @{username}. Desde aquí no se puede borrar de Instagram.</p>
+          <p className={posts.muted}>
+            {byHand
+              ? `Lleva una encuesta, una pregunta o un enlace: la publica una persona desde Instagram, en @${username}.`
+              : `Se publica en @${username}. Desde aquí no se puede borrar de Instagram.`}
+          </p>
         ) : (
           <>
             <div className={posts.pair}>

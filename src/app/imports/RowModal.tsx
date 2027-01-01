@@ -1,4 +1,4 @@
-import { AlignLeft, ArrowLeft, ArrowRight, CalendarClock, Check as CheckIcon, CircleCheck, Clock, FolderTree, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { AlignLeft, ArrowLeft, ArrowRight, CalendarClock, Check as CheckIcon, CircleCheck, Clock, FolderTree, MousePointerClick, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import {
   Button,
@@ -19,8 +19,8 @@ import {
 import { ApiError } from '../api'
 import { dayOf, momentAt, showClock, showLongDay, showSlot, timeOf } from '../dates'
 import { useSubmit } from '../hooks'
-import { formats, forPreview, thumbUrl, useCampaigns, type Check } from '../posts/post'
-import { CheckList, isVideo, types } from '../posts/PostForm'
+import { formats, forPreview, isTall, thumbUrl, useCampaigns, type Check } from '../posts/post'
+import { CheckList, InteractionField, isVideo, types } from '../posts/PostForm'
 import { MEDIA_TYPES, uploadMedia } from '../posts/upload'
 import { usePulse } from '../pulse'
 import css from './Imports.module.css'
@@ -50,6 +50,7 @@ export function RowModal({
     format: row.format,
     campaign: row.campaign,
     alt: row.alt,
+    interaction: row.interaction,
     note: row.note,
   })
   const [day, setDay] = useState(row.scheduledAt ? dayOf(row.scheduledAt) : '')
@@ -74,6 +75,7 @@ export function RowModal({
   const piece = media[index]
   const format = values.format ?? (media.length > 1 ? 'carrusel' : piece?.kind === 'video' ? 'reel' : 'imagen')
   const single = format !== 'carrusel'
+  const story = format === 'historia'
   const accept = values.format ? types[format].accept : MEDIA_TYPES
   const moved = media.map(({ id }) => id).join() !== row.media.map(({ id }) => id).join()
   const redated = day !== startDay || (!pending && time !== startTime)
@@ -83,12 +85,13 @@ export function RowModal({
     scheduledAt: redated,
     format: values.format !== row.format,
     caption: values.caption !== row.caption,
+    interaction: values.interaction !== row.interaction,
     campaign: values.campaign !== row.campaign,
     code: values.code !== row.code,
     note: values.note !== row.note,
   }
   const about = (...fields: string[]) => row.issues.filter(({ field, message }) => fields.includes(field) && !changed[field] && !(proposed && message.startsWith('Sin hora:')))
-  const places = ['caption', 'alt', 'scheduledAt', 'format', 'media', 'campaign', 'title', 'code', 'note']
+  const places = ['caption', 'alt', 'interaction', 'scheduledAt', 'format', 'media', 'campaign', 'title', 'code', 'note']
   const others = row.issues.filter(({ field }) => !places.includes(field))
   const pieceChecks: Check[] = about('media')
   if (changed.media && single && media.length > 1) {
@@ -100,7 +103,9 @@ export function RowModal({
 
   const form = useSubmit(async () => {
     const changes: Record<string, unknown> = {}
-    for (const [key, value] of Object.entries(values)) if (value !== row[key as keyof typeof values]) changes[key] = value
+    // Una historia no lleva texto, y lo demás no lleva interacción.
+    const kept = story ? { ...values, caption: '', alt: '' } : { ...values, interaction: '' }
+    for (const [key, value] of Object.entries(kept)) if (value !== row[key as keyof typeof kept]) changes[key] = value
     const moment = day && time ? momentAt(day, time) : null
     const before = row.scheduledAt && new Date(row.scheduledAt).toISOString()
     // Una fecha del Excel que no se entendió sigue siendo un error hasta que se elige otra.
@@ -165,31 +170,40 @@ export function RowModal({
         </>
       }
     >
-      <form id={id} className={css.rowSheet} data-reel={format === 'reel' || undefined} noValidate onSubmit={form.submit}>
+      <form id={id} className={css.rowSheet} data-tall={isTall(format) || undefined} noValidate onSubmit={form.submit}>
         <div className={css.form}>
           {form.general && <Notice tone="danger" title={form.general} />}
           <CheckList checks={others} />
-          <Panel icon={AlignLeft} title="Texto">
-            <div className={css.form}>
-              <TextArea
-                label="Texto de la publicación"
-                limit={2200}
-                value={values.caption}
-                onChange={(event) => set({ caption: event.target.value })}
-              />
-              {format !== 'reel' && (
-                <TextField
-                  label={single ? 'Texto alternativo' : 'Texto alternativo de la primera imagen'}
-                  placeholder="Describe la imagen para quien no puede verla"
-                  optional
-                  maxLength={1000}
-                  value={values.alt}
-                  onChange={(event) => set({ alt: event.target.value })}
+          {story ? (
+            <Panel icon={MousePointerClick} title="Interacción">
+              <div className={css.form}>
+                <InteractionField value={values.interaction} onChange={(interaction) => set({ interaction })} />
+                <CheckList checks={about('interaction')} />
+              </div>
+            </Panel>
+          ) : (
+            <Panel icon={AlignLeft} title="Texto">
+              <div className={css.form}>
+                <TextArea
+                  label="Texto de la publicación"
+                  limit={2200}
+                  value={values.caption}
+                  onChange={(event) => set({ caption: event.target.value })}
                 />
-              )}
-              <CheckList checks={about('caption', 'alt')} />
-            </div>
-          </Panel>
+                {format !== 'reel' && (
+                  <TextField
+                    label={single ? 'Texto alternativo' : 'Texto alternativo de la primera imagen'}
+                    placeholder="Describe la imagen para quien no puede verla"
+                    optional
+                    maxLength={1000}
+                    value={values.alt}
+                    onChange={(event) => set({ alt: event.target.value })}
+                  />
+                )}
+                <CheckList checks={about('caption', 'alt')} />
+              </div>
+            </Panel>
+          )}
           <Panel icon={CalendarClock} title={row.targetId ? 'Formato' : 'Fecha y formato'}>
             <div className={css.form}>
               <div className={css.pair}>
@@ -259,6 +273,7 @@ export function RowModal({
           <PostPreview
             username={username}
             caption={values.caption}
+            interaction={values.interaction}
             format={format}
             pieces={forPreview(media).map((item, place) => (place ? item : { ...item, alt: values.alt }))}
             cover={thumbUrl(row.cover) ?? undefined}
@@ -292,7 +307,7 @@ export function RowModal({
               <DropZone
                 compact
                 multiple={!single}
-                title={format === 'reel' ? 'Suelta aquí el video' : single ? 'Suelta aquí la imagen' : 'Suelta aquí las piezas'}
+                title={types[format].empty}
                 accept={accept}
                 onFiles={(files) => upload(files.map(({ file }) => file))}
               />

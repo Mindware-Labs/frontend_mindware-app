@@ -5,6 +5,7 @@ import {
   CircleCheck,
   FileUp,
   FolderUp,
+  Hand,
   Hourglass,
   ListTodo,
   OctagonX,
@@ -146,7 +147,7 @@ function collect(
   data: HomeData,
   button: { redate: (post: PostSummary) => ReactNode; retry: (post: PostSummary) => ReactNode },
 ): Task[] {
-  const { connection, failed, late, unapproved, review, mine, gaps, calendars, month, today } = data
+  const { connection, failed, late, byHand, unapproved, review, mine, gaps, calendars, month, today } = data
   const tasks: Task[] = []
   const connectionLink = (label: string) => (
     <ButtonLink size="sm" to="/instagram">
@@ -206,6 +207,18 @@ function collect(
           {button.redate(post)}
           {button.retry(post)}
         </>,
+      ),
+    )
+  }
+  for (const post of byHand) {
+    tasks.push(
+      about(
+        post,
+        'danger',
+        'Te toca publicar esta historia desde Instagram.',
+        <ButtonLink size="sm" icon={Hand} to={postUrl(post.id)}>
+          Publicarla
+        </ButtonLink>,
       ),
     )
   }

@@ -8,6 +8,7 @@ export type Draft = {
   title: string
   format: Format
   caption: string
+  interaction: string
   note: string
   media: Piece[]
   cover: Piece | null
@@ -21,6 +22,7 @@ export const draftOf = (post: Post): Draft => ({
   title: post.title,
   format: post.format,
   caption: post.caption,
+  interaction: post.interaction,
   note: post.note,
   media: post.media,
   cover: post.cover,

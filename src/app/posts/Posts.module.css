@@ -41,7 +41,7 @@
   gap: var(--space-4);
 }
 
-.sheet[data-reel] {
+.sheet[data-tall] {
   grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
 }
 
@@ -285,7 +285,7 @@
 
 @media (max-width: 64rem) {
   .sheet,
-  .sheet[data-reel] {
+  .sheet[data-tall] {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -365,13 +365,13 @@
   align-items: start;
 }
 
-.stage[data-reel] {
+.stage[data-tall] {
   grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
 }
 
 @media (max-width: 40rem) {
   .stage,
-  .stage[data-reel] {
+  .stage[data-tall] {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -441,6 +441,29 @@
 
 .checks [data-blocks] {
   color: var(--danger);
+}
+
+/* Quién publica una historia. */
+.who {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--sunken);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.who svg {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--accent);
+}
+
+.who strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
 }
 
 /* Comentarios internos, en ámbar para que nadie los confunda con el texto que se publica. */

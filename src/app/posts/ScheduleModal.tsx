@@ -3,10 +3,10 @@ import { Button, DateField, Modal, Notice, TimeField, today } from '../../ui'
 import { api } from '../api'
 import { dayOf, momentAt, showSlot, timeOf } from '../dates'
 import { useSubmit } from '../hooks'
-import type { Post } from './post'
+import { isByHand, type Post } from './post'
 import css from './Posts.module.css'
 
-type Target = Pick<Post, 'id' | 'name' | 'status' | 'scheduledAt'>
+type Target = Pick<Post, 'id' | 'name' | 'status' | 'scheduledAt' | 'format' | 'interaction'>
 
 /** Pone o cambia la fecha. Si hay algo que conviene saber, lo dice antes de guardar. */
 export function ScheduleModal({
@@ -53,7 +53,9 @@ export function ScheduleModal({
       title={post.scheduledAt ? 'Cambiar la fecha' : 'Poner fecha'}
       description={
         approved
-          ? `«${post.name}» saldrá sola a esa hora. Sigue aprobada.`
+          ? isByHand(post)
+            ? `A esa hora te avisaremos para que publiques «${post.name}» desde Instagram. Sigue aprobada.`
+            : `«${post.name}» saldrá sola a esa hora. Sigue aprobada.`
           : `«${post.name}» no saldrá hasta que alguien la apruebe.`
       }
     >

@@ -79,7 +79,7 @@ Plastifar usa Tailwind y esta app usa CSS Modules: se traducen los valores, no s
 | Hora | `TimeField` |
 | Texto largo, con contador | `TextArea`. Empieza en una línea y crece con el texto, sin barra propia |
 | Una opción entre muchas, con lista propia y animada | `SelectField` |
-| Una opción que necesita explicación | `ChoiceCards`; con `tiles`, en fila y con el color de su formato |
+| Una opción que necesita explicación | `ChoiceCards`; con `tiles`, en fila y con el color de su formato. Cuatro van de dos en dos |
 | Cambiar de vista, de 2 a 4 opciones | `Segmented` |
 | Varias opciones a la vez | `Checkbox` |
 | Encender algo al momento | `Switch` |
@@ -107,7 +107,7 @@ Plastifar usa Tailwind y esta app usa CSS Modules: se traducen los valores, no s
 | Soltar o elegir varios archivos o una carpeta | `DropZone` |
 | Ordenar las piezas de una publicación | `MediaStrip`; con `onSelect`, solo miniaturas |
 | Reconocer una pieza en una lista | `Thumb` |
-| Ver cómo quedará en Instagram | `PostPreview`; con `only`, la pieza en grande para editarla |
+| Ver cómo quedará en Instagram | `PostPreview`; con `only`, la pieza en grande para editarla. Una historia llena el alto, con la cuenta encima y su interacción como etiqueta |
 | Mes o semana con elementos que se mueven | `CalendarGrid` y `CalendarItem`. Los feriados van en `labels` |
 | Decir el formato de una publicación | `KindBadge`: imagen azul, carrusel morado, reel rosa, historia turquesa. Verde, ámbar y rojo quedan para los estados |
 | Filtrar una lista | `Filters`, `SearchField` y los campos con `compact` |
@@ -179,7 +179,7 @@ Aprobar es decidir cuándo sale: «Aprobar» abre `ApproveModal`, que pide día 
 
 ### Carga masiva
 
-`Segmented`, en la cabecera, elige de dónde salen las publicaciones: un calendario o una carpeta. El título lo dice: «Carga masiva a partir de un calendario». Debajo van dos bloques de la misma altura: a la izquierda lo que se carga y a la derecha, más ancho, cómo se nombran los archivos, con cuatro ejemplos de dos en dos. Sus botones «Explicación» y «Convertir con IA» abren `PrepareModal`, con la misma forma que «Calendarios desde Excel»; el prompt ya lleva los códigos del calendario elegido; las cargas anteriores ocupan el ancho entero. En la de un calendario, la zona para soltar va arriba y se queda, porque se puede subir por partes; la tabla muestra todo lo planeado, tenga pieza o no, y `Tags` filtra por estado. Si el calendario ya tiene fotos guardadas, antes de subir más se dice cuántas y se puede ver lo guardado. Nunca se reemplaza una foto sin preguntar: `DecideModal` enseña la que está y la nueva, sin nada elegido de antemano. Al abrir una fila se ve la publicación como en Instagram (`PostPreview`) y cambia mientras se escribe; los datos van al lado en tres paneles: texto, fecha y formato, y lo que solo ve el equipo. Cada aviso sale junto a lo que lo arregla; la hora que propone la app no llena el campo, va en su propio aviso con «Elegir otra» y «Confirmar hora». Las acciones de una pieza van debajo de ella.
+`Segmented`, en la cabecera, elige de dónde salen las publicaciones: un calendario o una carpeta. El título lo dice: «Carga masiva a partir de un calendario». Debajo van dos bloques de la misma altura: a la izquierda lo que se carga y a la derecha, más ancho, cómo se nombran los archivos, con sus ejemplos de dos en dos. Sus botones «Explicación» y «Convertir con IA» abren `PrepareModal`, con la misma forma que «Calendarios desde Excel»; el prompt ya lleva los códigos del calendario elegido; las cargas anteriores ocupan el ancho entero. En la de un calendario, la zona para soltar va arriba y se queda, porque se puede subir por partes; la tabla muestra todo lo planeado, tenga pieza o no, y `Tags` filtra por estado. Si el calendario ya tiene fotos guardadas, antes de subir más se dice cuántas y se puede ver lo guardado. Nunca se reemplaza una foto sin preguntar: `DecideModal` enseña la que está y la nueva, sin nada elegido de antemano. Al abrir una fila se ve la publicación como en Instagram (`PostPreview`) y cambia mientras se escribe; los datos van al lado en tres paneles: texto, fecha y formato, y lo que solo ve el equipo. Cada aviso sale junto a lo que lo arregla; la hora que propone la app no llena el campo, va en su propio aviso con «Elegir otra» y «Confirmar hora». Las acciones de una pieza van debajo de ella.
 
 ### Calendario
 

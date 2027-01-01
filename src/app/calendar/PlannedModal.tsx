@@ -1,11 +1,11 @@
 import { ListOrdered, Lightbulb, NotebookText, Plus } from 'lucide-react'
 import { Button, ButtonLink, Details, KindBadge, Modal, Notice, Panel } from '../../ui'
-import { newPostUrl, postUrl } from '../posts/post'
+import { formatOf, newPostUrl, postUrl, type Format } from '../posts/post'
 import css from './Calendar.module.css'
-import { plannedFormat, showWhen, type Compared, type Planned, type PlannedFormat } from './planned'
+import { showWhen, type Compared, type Planned } from './planned'
 
-export function FormatBadge({ format }: { format: PlannedFormat }) {
-  const { label, icon } = plannedFormat(format)
+export function FormatBadge({ format }: { format: Format }) {
+  const { label, icon } = formatOf(format)
   return <KindBadge kind={format} icon={icon} label={label} />
 }
 
@@ -45,7 +45,7 @@ export function BriefView({ item }: { item: Planned | Compared }) {
 }
 
 const about = (item: Planned | Compared) =>
-  [item.code, item.format && plannedFormat(item.format).label, showWhen(item)].filter(Boolean).join(', ')
+  [item.code, item.format && formatOf(item.format).label, showWhen(item)].filter(Boolean).join(', ')
 
 /** Vistazo a lo planeado sin salir del calendario. */
 export function PlannedModal({
@@ -57,7 +57,6 @@ export function PlannedModal({
   open: boolean
   onClose: () => void
 }) {
-  const story = item.format === 'historia'
   return (
     <Modal
       eyebrow={`Calendario de ${item.calendar.toLowerCase()}`}
@@ -74,21 +73,18 @@ export function PlannedModal({
               Abrir publicación
             </ButtonLink>
           ) : (
-            !story && (
-              <ButtonLink
-                to={newPostUrl({ dia: item.day, hora: item.at?.slice(0, 5), formato: item.format, plan: item.id })}
-                onClick={onClose}
-                variant="primary"
-                icon={Plus}
-              >
-                Crear publicación
-              </ButtonLink>
-            )
+            <ButtonLink
+              to={newPostUrl({ dia: item.day, hora: item.at?.slice(0, 5), formato: item.format, plan: item.id })}
+              onClick={onClose}
+              variant="primary"
+              icon={Plus}
+            >
+              {item.format === 'historia' ? 'Crear historia' : 'Crear publicación'}
+            </ButtonLink>
           )}
         </>
       }
     >
-      {story && <Notice title="Las historias se publican a mano">La app todavía no las envía a Instagram.</Notice>}
       <BriefView item={item} />
     </Modal>
   )

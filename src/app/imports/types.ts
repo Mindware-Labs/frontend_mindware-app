@@ -29,6 +29,8 @@ export type Row = {
   /** Nombre, tal como venía en el Excel. */
   campaign: string
   alt: string
+  /** Encuesta, pregunta o enlace de una historia. */
+  interaction: string
   note: string
   media: Piece[]
   cover: string | null
@@ -73,7 +75,7 @@ export type CalendarChoice = {
   name: string
   startsOn: string
   endsOn: string
-  /** Sin contar las historias. */
+  /** Publicaciones e historias planeadas. */
   total: number
   filled: number
   /** Una carga con cosas sin guardar. */

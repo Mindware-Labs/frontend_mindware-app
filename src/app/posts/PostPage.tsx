@@ -3,13 +3,16 @@ import {
   CalendarClock,
   CalendarOff,
   CircleAlert,
+  CircleCheck,
   Copy,
+  Download,
   ExternalLink,
   History as HistoryIcon,
   LayoutGrid,
   LockKeyhole,
   Megaphone,
   MessagesSquare,
+  MousePointerClick,
   Route,
   TriangleAlert,
   Pencil,
@@ -29,6 +32,7 @@ import {
   EmptyState,
   IconButton,
   Menu,
+  Modal,
   Notice,
   Panel,
   PostPreview,
@@ -52,7 +56,21 @@ import { PageHeader } from '../PageHeader'
 import { usePulse } from '../pulse'
 import { useAction } from '../useAction'
 import { Comments } from './Comments'
-import { editPostUrl, formatName, formats, forPreview, type Outcome, pieceThumb, type Post, postUrl } from './post'
+import {
+  downloadUrl,
+  editPostUrl,
+  formatOf,
+  forPreview,
+  isByHand,
+  isGone,
+  isHandDue,
+  isTall,
+  liveLink,
+  type Outcome,
+  pieceThumb,
+  type Post,
+  postUrl,
+} from './post'
 import { CheckList } from './PostForm'
 import css from './Posts.module.css'
 import { DeletePost } from './Posts'
@@ -147,6 +165,7 @@ function Detail({ loaded }: { loaded: Post }) {
   const scheduling = useDialog<Post>()
   const publishing = useDialog<Post>()
   const deleting = useDialog<true>()
+  const marking = useDialog<true>()
 
   const locked = post.status === 'publicada' || post.leaving
 
@@ -178,6 +197,11 @@ function Detail({ loaded }: { loaded: Post }) {
       post.status === 'programada' ? 'Programación cancelada' : 'Fecha quitada',
     )
 
+  const mark = () =>
+    void act('mark', async () => setPost(await api<Post>('POST', `/posts/${id}/published`)), 'Marcada como publicada').then((ok) => {
+      if (ok) marking.close()
+    })
+
   const copyText = async () => {
     try {
       await navigator.clipboard.writeText(post.caption)
@@ -189,6 +213,9 @@ function Detail({ loaded }: { loaded: Post }) {
 
   const { status } = post
   const approved = status === 'aprobada' || status === 'programada'
+  const story = post.format === 'historia'
+  const byHand = isByHand(post)
+  const live = liveLink(post)
 
   const primary = status === 'borrador' ? (
     <Button variant="primary" icon={Send} loading={running === 'submit'} onClick={() => void send()}>
@@ -206,8 +233,12 @@ function Detail({ loaded }: { loaded: Post }) {
     <Button variant="primary" icon={RotateCcw} loading={running === 'retry'} onClick={() => void retry()}>
       Reintentar
     </Button>
-  ) : status === 'publicada' && post.permalink ? (
-    <ButtonLink to={post.permalink} external variant="primary" icon={ExternalLink}>
+  ) : isHandDue(post) ? (
+    <Button variant="primary" icon={CircleCheck} onClick={() => marking.show(true)}>
+      Ya la publiqué
+    </Button>
+  ) : status === 'publicada' && live ? (
+    <ButtonLink to={live} external variant="primary" icon={ExternalLink}>
       Ver en Instagram
     </ButtonLink>
   ) : null
@@ -237,7 +268,9 @@ function Detail({ loaded }: { loaded: Post }) {
                 },
               ]
             : []),
-          { label: 'Publicar ahora', icon: Zap, onSelect: () => publishing.show(post) },
+          ...(byHand && status === 'programada'
+            ? [{ label: 'Marcar como publicada', icon: CircleCheck, onSelect: () => marking.show(true) }]
+            : [{ label: 'Publicar ahora', icon: Zap, onSelect: () => publishing.show(post) }]),
           ...(status === 'en_revision'
             ? [{ label: 'Retirar de revisión', icon: Undo2, onSelect: () => void withdraw('Retirada de revisión') }]
             : []),
@@ -292,7 +325,7 @@ function Detail({ loaded }: { loaded: Post }) {
         }
       />
 
-      <div className={css.sheet} data-own data-arrive={arriving || undefined} data-leave={leaving || undefined} data-reel={post.format === 'reel' || undefined}>
+      <div className={css.sheet} data-own data-arrive={arriving || undefined} data-leave={leaving || undefined} data-tall={isTall(post.format) || undefined}>
         <div className={css.lane}>
           <div className={css.keys}>
             <Stats
@@ -315,8 +348,8 @@ function Detail({ loaded }: { loaded: Post }) {
                 },
                 {
                   label: 'Formato',
-                  value: formatName(post.format),
-                  icon: formats.find(({ value }) => value === post.format)!.icon,
+                  value: formatOf(post.format).label,
+                  icon: formatOf(post.format).icon,
                   detail: post.media.length === 1 ? '1 pieza' : `${post.media.length} piezas`,
                 },
                 {
@@ -344,29 +377,33 @@ function Detail({ loaded }: { loaded: Post }) {
                   <Steps label="Recorrido de la publicación" steps={journey(post)} row />
                   {approved && (
                     <p className={css.aside}>
-                      Si cambias el texto o las piezas, vuelve a borrador y habrá que aprobarla otra vez. Cambiar la fecha no le quita la
+                      Si cambias {story ? 'la pieza o la interacción' : 'el texto o las piezas'}, vuelve a borrador y habrá que aprobarla otra vez. Cambiar la fecha no le quita la
                       aprobación.
                     </p>
                   )}
                 </Panel>
                 <div className={css.words}>
-                  <Excerpt
-                    icon={AlignLeft}
-                    title="Texto"
-                    name={post.name}
-                    description="Lo que acompaña a la publicación en Instagram."
-                    text={post.caption || 'Sin texto'}
-                    action={
-                      <>
-                        {post.aiUsed && <Badge tone="accent">Con ayuda de IA</Badge>}
-                        {post.caption && (
-                          <Button size="xs" icon={Copy} onClick={() => void copyText()}>
-                            Copiar
-                          </Button>
-                        )}
-                      </>
-                    }
-                  />
+                  {story ? (
+                    <Interaction post={post} />
+                  ) : (
+                    <Excerpt
+                      icon={AlignLeft}
+                      title="Texto"
+                      name={post.name}
+                      description="Lo que acompaña a la publicación en Instagram."
+                      text={post.caption || 'Sin texto'}
+                      action={
+                        <>
+                          {post.aiUsed && <Badge tone="accent">Con ayuda de IA</Badge>}
+                          {post.caption && (
+                            <Button size="xs" icon={Copy} onClick={() => void copyText()}>
+                              Copiar
+                            </Button>
+                          )}
+                        </>
+                      }
+                    />
+                  )}
                   {post.note && (
                     <Excerpt
                       icon={LockKeyhole}
@@ -386,6 +423,7 @@ function Detail({ loaded }: { loaded: Post }) {
         <PostPreview
           username={pulse.username}
           caption={post.caption}
+          interaction={post.interaction}
           format={post.format}
           pieces={forPreview(post.media)}
           cover={(post.cover && pieceThumb(post.cover)) ?? undefined}
@@ -426,10 +464,34 @@ function Detail({ loaded }: { loaded: Post }) {
           onDone={(next) => {
             setPost(next)
             publishing.close()
-            toast({ title: 'Saldrá en unos segundos', detail: 'Te avisaremos si algo falla.' })
+            toast(
+              isByHand(next)
+                ? { title: 'Aprobada', detail: 'Ya puedes publicarla desde Instagram.' }
+                : { title: 'Saldrá en unos segundos', detail: 'Te avisaremos si algo falla.' },
+            )
           }}
         />
       )}
+      <Modal
+        key={`m${marking.key}`}
+        eyebrow="Publicaciones"
+        size="sm"
+        open={marking.open}
+        onClose={marking.close}
+        busy={running === 'mark'}
+        title="¿Ya está en Instagram?"
+        description="Quedará como publicada y no se podrá cambiar."
+        footer={
+          <>
+            <Button data-first-focus disabled={running === 'mark'} onClick={marking.close}>
+              Todavía no
+            </Button>
+            <Button variant="primary" icon={CircleCheck} loading={running === 'mark'} onClick={mark}>
+              Sí, ya la publiqué
+            </Button>
+          </>
+        }
+      />
       <DeletePost
         key={`d${deleting.key}`}
         post={post}
@@ -441,16 +503,43 @@ function Detail({ loaded }: { loaded: Post }) {
   )
 }
 
+/** Lo que se toca en una historia y quién la publica. */
+export function Interaction({ post }: { post: Post }) {
+  const [piece] = post.media
+  return (
+    <Excerpt
+      icon={MousePointerClick}
+      title="Interacción"
+      name={post.name}
+      description="Se pone desde Instagram, al publicarla."
+      text={post.interaction || 'Sin encuesta, pregunta ni enlace: la publica la app.'}
+      action={
+        post.interaction && (
+          <>
+            <Badge tone="accent">La publica una persona</Badge>
+            {piece && (
+              <ButtonLink external size="xs" icon={Download} to={downloadUrl(piece.id)}>
+                Descargar
+              </ButtonLink>
+            )}
+          </>
+        )
+      }
+    />
+  )
+}
+
 /** Qué supone el estado, en una frase. */
-function meaning({ status, leaving, needsDecision, scheduledAt }: Post) {
+function meaning(post: Post) {
+  const { status, leaving, needsDecision, scheduledAt } = post
   if (leaving) return 'Está saliendo ahora'
   if (needsDecision) return 'Espera tu decisión'
   return {
     borrador: 'Falta enviarla a revisión',
     en_revision: 'Falta que alguien la apruebe',
     aprobada: scheduledAt ? 'Tiene fecha puesta' : 'Le falta una fecha para salir',
-    programada: 'Saldrá sola en su fecha',
-    publicada: 'Ya está en Instagram',
+    programada: isHandDue(post) ? 'Te toca publicarla' : isByHand(post) ? 'La publica una persona a su hora' : 'Saldrá sola en su fecha',
+    publicada: isGone(post) ? 'Ya no se ve: duró 24 horas' : 'Ya está en Instagram',
     fallida: 'No se pudo publicar',
   }[status]
 }
@@ -469,7 +558,7 @@ export function journey(post: Post): Step[] {
   } else if (status === 'fallida') steps.push({ title: 'No se publicó', state: 'failed' })
   else {
     steps.push({
-      title: post.leaving ? 'Publicándose' : 'Publicación',
+      title: post.leaving ? 'Publicándose' : isByHand(post) ? 'Publicación a mano' : 'Publicación',
       detail: post.scheduledAt ? showSlot(post.scheduledAt) : 'Sin fecha',
       state: post.leaving ? 'active' : 'waiting',
     })
@@ -488,6 +577,22 @@ export function postAlerts(post: Post, { retry, retrying }: AlertOptions = {}) {
   const twin = post.twins[0]
   const late = post.scheduledAt && ['borrador', 'en_revision'].includes(post.status) && new Date(post.scheduledAt) < new Date()
   return [
+    isHandDue(post) && (
+      <Notice
+        key="a mano"
+        tone="warn"
+        title="Te toca publicarla"
+        action={
+          post.media[0] && (
+            <ButtonLink external size="sm" icon={Download} to={downloadUrl(post.media[0].id)}>
+              Descargar
+            </ButtonLink>
+          )
+        }
+      >
+        Súbela como historia desde Instagram y vuelve para pulsar «Ya la publiqué». Lleva esto: {post.interaction}
+      </Notice>
+    ),
     post.leaving && <Notice key="saliendo" title="Se está publicando ahora">Espera un minuto y recarga para ver el resultado.</Notice>,
     !post.leaving && post.nextAttemptAt && post.attempts > 0 && post.status === 'programada' && (
       <Notice key="intento" tone="warn" title={`Falló el intento ${post.attempts} de 3`}>

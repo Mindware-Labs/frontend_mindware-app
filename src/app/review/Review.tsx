@@ -44,9 +44,9 @@ import { LoadError } from '../LoadError'
 import { PageHeader } from '../PageHeader'
 import { Comments } from '../posts/Comments'
 import { Excerpt } from '../posts/Excerpt'
-import { editPostUrl, formatName, formats, forPreview, pieceThumb, type Post, postUrl } from '../posts/post'
+import { editPostUrl, formatOf, forPreview, isByHand, isTall, pieceThumb, type Post, postUrl } from '../posts/post'
 import { CheckList } from '../posts/PostForm'
-import { journey, postAlerts } from '../posts/PostPage'
+import { Interaction, journey, postAlerts } from '../posts/PostPage'
 import posts from '../posts/Posts.module.css'
 import { ScheduleModal } from '../posts/ScheduleModal'
 import { usePulse } from '../pulse'
@@ -146,7 +146,7 @@ function Reviewing({ id }: { id: string }) {
           </div>
         }
       />
-      <div className={posts.sheet} data-cascade data-reel={post.format === 'reel' || undefined}>
+      <div className={posts.sheet} data-cascade data-tall={isTall(post.format) || undefined}>
         <div className={posts.lane}>
           <Stats
             compact
@@ -167,8 +167,8 @@ function Reviewing({ id }: { id: string }) {
               },
               {
                 label: 'Formato',
-                value: formatName(post.format),
-                icon: formats.find(({ value }) => value === post.format)!.icon,
+                value: formatOf(post.format).label,
+                icon: formatOf(post.format).icon,
                 detail: post.media.length === 1 ? '1 pieza' : `${post.media.length} piezas`,
               },
               {
@@ -212,14 +212,18 @@ function Reviewing({ id }: { id: string }) {
                   </Panel>
                 )}
                 <div className={posts.words}>
-                  <Excerpt
-                    icon={AlignLeft}
-                    title="Texto"
-                    name={post.name}
-                    description="Lo que acompaña a la publicación en Instagram."
-                    text={post.caption || 'Sin texto'}
-                    action={post.aiUsed && <Badge tone="accent">Con ayuda de IA</Badge>}
-                  />
+                  {post.format === 'historia' ? (
+                    <Interaction post={post} />
+                  ) : (
+                    <Excerpt
+                      icon={AlignLeft}
+                      title="Texto"
+                      name={post.name}
+                      description="Lo que acompaña a la publicación en Instagram."
+                      text={post.caption || 'Sin texto'}
+                      action={post.aiUsed && <Badge tone="accent">Con ayuda de IA</Badge>}
+                    />
+                  )}
                   {post.note && (
                     <Excerpt
                       icon={LockKeyhole}
@@ -243,6 +247,7 @@ function Reviewing({ id }: { id: string }) {
         <PostPreview
           username={pulse.username}
           caption={post.caption}
+          interaction={post.interaction}
           format={post.format}
           pieces={forPreview(post.media)}
           cover={cover ?? undefined}
@@ -282,7 +287,15 @@ function Reviewing({ id }: { id: string }) {
           void reload()
         }}
         onDone={(at) => {
-          toast(at ? { title: 'Aprobada', detail: `Saldrá ${showSlot(at)}` } : { title: 'Aprobada', detail: 'Saldrá en unos segundos. Te avisaremos si algo falla.' })
+          const byHand = isByHand(post)
+          toast({
+            title: 'Aprobada',
+            detail: at
+              ? `${byHand ? 'Hay que publicarla' : 'Saldrá'} ${showSlot(at)}`
+              : byHand
+                ? 'Ya se puede publicar desde Instagram.'
+                : 'Saldrá en unos segundos. Te avisaremos si algo falla.',
+          })
           goOn()
         }}
       />

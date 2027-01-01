@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, Hand } from 'lucide-react'
+import { CalendarDays, CalendarPlus } from 'lucide-react'
 import { Link } from 'react-router'
 import { Panel, StatusBadge, Thumb } from '../../ui'
 import { addDays, dayOf, showClock, showDay, showTime } from '../dates'
@@ -16,7 +16,6 @@ export function Week({ data }: { data: HomeData }) {
         {days.map((day, index) => {
           const posts = data.week.filter((post) => dayOf(post.publishedAt ?? post.scheduledAt!) === day)
           const gaps = data.gaps.filter((item) => item.day === day)
-          const stories = data.stories.filter((item) => item.day === day)
           const holiday = data.holidays.find((item) => item.day === day)
           return (
             <li key={day} data-today={index === 0 || undefined}>
@@ -48,16 +47,7 @@ export function Week({ data }: { data: HomeData }) {
                     </div>
                   </li>
                 ))}
-                {stories.map((item) => (
-                  <li key={item.id}>
-                    <Hand size={16} aria-hidden />
-                    <div>
-                      <span>{item.at ? `${showClock(item.at)}, ` : ''}historia, a mano</span>
-                      <Link to={`/calendario?vista=semana&dia=${item.day}`}>{item.title}</Link>
-                    </div>
-                  </li>
-                ))}
-                {!posts.length && !gaps.length && !stories.length && <li className={css.nothing}>Nada previsto</li>}
+                {!posts.length && !gaps.length && <li className={css.nothing}>Nada previsto</li>}
               </ul>
             </li>
           )

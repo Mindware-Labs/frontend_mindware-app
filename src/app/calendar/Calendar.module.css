@@ -63,8 +63,8 @@
   gap: var(--space-5);
 }
 
-/* Un reel es muy alto: más estrecho, cabe sin alargar la ventana. */
-.glance[data-reel] {
+/* Un reel o una historia es muy alto: más estrecho, cabe sin alargar la ventana. */
+.glance[data-tall] {
   grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
 }
 
@@ -119,7 +119,7 @@
 
 @media (max-width: 48rem) {
   .glance,
-  .glance[data-reel] {
+  .glance[data-tall] {
     grid-template-columns: minmax(0, 1fr);
   }
 

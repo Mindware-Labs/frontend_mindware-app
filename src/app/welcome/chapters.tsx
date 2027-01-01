@@ -56,7 +56,7 @@ export const What = () => (
   <Page
     title="Todo lo que sale en Instagram, en un solo lugar"
     lead="Aquí el equipo prepara, revisa y programa las publicaciones de @labsmindware. La app las publica sola, a su hora."
-    tip="Las historias también se ven en el calendario, pero se publican a mano desde Instagram."
+    tip="Una historia con encuesta, pregunta o enlace la publica una persona desde Instagram: la app avisa a su hora."
   >
     <ul className={css.rows}>
       <Row icon={CalendarDays} title="Se planea">

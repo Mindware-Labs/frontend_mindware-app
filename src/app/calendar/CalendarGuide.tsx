@@ -43,7 +43,7 @@ const extra: Field[] = [
   { name: 'Llamada a la acción', need: 'no', what: 'Qué se pide al final.', example: 'Guárdalo para tu próxima reunión.' },
   { name: 'Red', need: 'no', what: 'Dónde se publica.', example: 'Instagram y LinkedIn' },
   { name: 'Duración o láminas', need: 'no', what: 'Segundos del reel o cantidad de láminas.', example: '7 láminas' },
-  { name: 'Interacción', need: 'no', what: 'Encuesta, pregunta o enlace de una historia.', example: 'Encuesta: Una sola / Perdí la cuenta' },
+  { name: 'Interacción', need: 'no', what: 'Encuesta, pregunta o enlace de una historia. Si la lleva, la publica una persona; si no, sale sola.', example: 'Encuesta: Una sola / Perdí la cuenta' },
   { name: 'Acompaña a', need: 'no', what: 'Código de la publicación a la que apoya.', example: 'P1' },
   { name: 'Texto en pantalla', need: 'no', what: 'Lo que va escrito en la imagen. Separa las líneas con una barra.', example: 'Título / Remate' },
   { name: 'Composición', need: 'no', what: 'Cómo se ordena la pieza.', example: 'Título arriba, dibujo al centro.' },

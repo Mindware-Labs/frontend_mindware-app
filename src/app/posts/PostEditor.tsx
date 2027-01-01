@@ -8,7 +8,7 @@ import { useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
 import { usePulse } from '../pulse'
 import { useAction } from '../useAction'
-import { forPreview, pieceThumb, type Format, type Outcome, type Post } from './post'
+import { formats, forPreview, pieceThumb, type Outcome, type Post } from './post'
 import { CheckList, PostForm, postSteps, stepOf } from './PostForm'
 import css from './Posts.module.css'
 import { draftOf, useDraft, type Draft, type Saving } from './useDraft'
@@ -74,8 +74,9 @@ function newDraft(query: URLSearchParams, planned?: Planned) {
   const format = query.get('formato')
   const draft: Draft = {
     title: planned?.title ?? '',
-    format: (['imagen', 'carrusel', 'reel'].includes(format ?? '') ? format : 'imagen') as Format,
+    format: formats.find(({ value }) => value === format)?.value ?? 'imagen',
     caption: '',
+    interaction: planned?.details.find(({ label }) => label === 'Interacción')?.value ?? '',
     note: planned?.concept ?? '',
     media: [],
     cover: null,
@@ -104,7 +105,7 @@ function Editor({
 
   const [{ step, turn }, setView] = useState({ step: start ? 1 : 0, turn: 0 })
   // Un paso sin visitar no se marca con error: en una nueva, todavía no ha tocado llenarlo.
-  const [visited, setVisited] = useState(() => new Set(start ? postSteps.keys() : [0]))
+  const [visited, setVisited] = useState(() => new Set(start ? [0, 1, 2, 3] : [0]))
   const [preview, setPreview] = useState(false)
   const arrived = useRef(0)
   const go = (to: number) => {
@@ -129,10 +130,18 @@ function Editor({
     if (next || when) setDate(next)
   }
 
-  const last = step === postSteps.length - 1
+  const story = draft.format === 'historia'
+  const titles = postSteps(draft.format)
+  const last = step === titles.length - 1
   const blocking = (post?.checks ?? []).filter(({ blocks }) => blocks)
-  const filled = [true, draft.media.length > 0, draft.caption.trim() !== '', !!(draft.title.trim() || when || draft.campaignId || draft.note.trim())]
-  const steps = postSteps.map((title, index): FormStep => ({
+  const filled = [
+    true,
+    draft.media.length > 0,
+    // En una historia es opcional: basta con haberlo visto.
+    story ? visited.has(2) : draft.caption.trim() !== '',
+    !!(draft.title.trim() || when || draft.campaignId || draft.note.trim()),
+  ]
+  const steps = titles.map((title, index): FormStep => ({
     title,
     state:
       visited.has(index) && blocking.some((check) => stepOf(check) === index) ? 'problem' : filled[index] ? 'done' : undefined,
@@ -246,7 +255,7 @@ function Editor({
         )}
         {(post?.status === 'aprobada' || post?.status === 'programada') && (
           <Notice tone="warn" title="Ya está aprobada">
-            Si cambias el texto o las piezas, vuelve a borrador y habrá que aprobarla otra vez.
+            Si cambias {story ? 'la pieza o la interacción' : 'el texto o las piezas'}, vuelve a borrador y habrá que aprobarla otra vez.
           </Notice>
         )}
         <div className={css.guided} data-open={preview || undefined}>
@@ -276,6 +285,7 @@ function Editor({
                 <PostPreview
                   username={pulse.username}
                   caption={draft.caption}
+                  interaction={draft.interaction}
                   format={draft.format}
                   pieces={forPreview(draft.media)}
                   cover={(draft.cover && pieceThumb(draft.cover)) ?? undefined}

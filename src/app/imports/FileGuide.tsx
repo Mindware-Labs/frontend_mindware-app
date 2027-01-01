@@ -50,8 +50,8 @@ export const NamesGuide = ({ onHelp }: { onHelp: (part: Part) => void }) => (
     <Example badge={<Kind value="reel" />} files="P3.mp4, P3-portada.png">
       El video y, si quieres, su portada.
     </Example>
-    <Example badge={<Badge icon={Folder}>Carpeta</Badge>} files="P2-preguntas/1.png">
-      También vale una carpeta con ese código.
+    <Example badge={<Kind value="historia" />} files="H1.png">
+      Una imagen o un video, en vertical.
     </Example>
   </Guide>
 )
@@ -70,6 +70,9 @@ export const FolderGuide = ({ onHelp }: { onHelp: (part: Part) => void }) => (
     </Example>
     <Example badge={<Kind value="reel" />} files="03-cerebro/1.mp4, portada.png">
       El video y, si quieres, su portada.
+    </Example>
+    <Example badge={<Kind value="historia" />} files="04-encuesta/1.png">
+      Una imagen o un video, en vertical.
     </Example>
   </Guide>
 )

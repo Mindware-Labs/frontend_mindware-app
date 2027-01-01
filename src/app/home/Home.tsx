@@ -2,7 +2,7 @@ import { Camera, ChartNoAxesColumn, FilePenLine, FolderUp, History, Plus, Send, 
 import { Link } from 'react-router'
 import { ButtonLink, Panel, Progress, Skeleton, Stats, Thumb, today } from '../../ui'
 import { api, ApiError } from '../api'
-import type { Holiday, Planned } from '../calendar/planned'
+import type { Holiday } from '../calendar/planned'
 import { progressOf } from '../campaigns/campaign'
 import { addDays, showAgo, showLongDay, showMonth, showSlot } from '../dates'
 import { Diary } from '../Diary'
@@ -27,13 +27,12 @@ const extra = <T,>(path: string) =>
 async function loadHome(): Promise<HomeData> {
   const from = today()
   const [home, agenda, calendars] = await Promise.all([
-    api<Omit<HomeData, 'stories' | 'holidays' | 'calendars'>>('GET', '/home'),
-    extra<{ planned: Planned[]; holidays: Holiday[] }>(`/calendar?from=${from}&to=${addDays(from, 6)}`),
+    api<Omit<HomeData, 'holidays' | 'calendars'>>('GET', '/home'),
+    extra<{ holidays: Holiday[] }>(`/calendar?from=${from}&to=${addDays(from, 6)}`),
     extra<CalendarChoice[]>('/imports/calendars'),
   ])
   return {
     ...home,
-    stories: agenda?.planned.filter(({ format }) => format === 'historia') ?? [],
     holidays: agenda?.holidays ?? [],
     calendars,
   }

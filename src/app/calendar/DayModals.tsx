@@ -7,7 +7,7 @@ import { showMoment, showSlot } from '../dates'
 import { Diary, type Entry } from '../Diary'
 import { useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
-import { forPreview, formatName, pieceThumb, postUrl, type Post, type PostSummary } from '../posts/post'
+import { forPreview, formatName, isByHand, isTall, liveLink, pieceThumb, postUrl, type Post, type PostSummary } from '../posts/post'
 import { usePulse } from '../pulse'
 import { useAction } from '../useAction'
 import css from './Calendar.module.css'
@@ -49,6 +49,7 @@ export function PostModal({
       onClose()
     })
   const full = data?.full
+  const live = full && liveLink(full)
   const free = full && full.status !== 'publicada' && !full.leaving
   return (
     <Modal
@@ -96,8 +97,8 @@ export function PostModal({
                 {full.status === 'fallida' ? 'Reintentar' : 'Publicarla ya'}
               </Button>
             )}
-            {full?.permalink && (
-              <ButtonLink to={full.permalink} external icon={ExternalLink}>
+            {live && (
+              <ButtonLink to={live} external icon={ExternalLink}>
                 Ver en Instagram
               </ButtonLink>
             )}
@@ -115,7 +116,7 @@ export function PostModal({
           {reading && planned ? (
             <BriefView item={planned} />
           ) : (
-            <div className={css.glance} data-reel={full.format === 'reel' || undefined}>
+            <div className={css.glance} data-tall={isTall(full.format) || undefined}>
               <div className={css.facts}>
                 {full.failure && <Notice tone="danger" title="No se pudo publicar">{full.failure}</Notice>}
                 <Panel icon={NotebookText} title="Detalles">
@@ -128,6 +129,7 @@ export function PostModal({
                         value: full.publishedAt ? showMoment(full.publishedAt) : full.scheduledAt ? showSlot(full.scheduledAt) : 'Sin fecha',
                       },
                       { label: 'Formato', value: formatName(full.format) },
+                      ...(isByHand(full) ? [{ label: 'Interacción', value: `${full.interaction}. La publica una persona.` }] : []),
                       {
                         label: 'Campaña',
                         value: full.campaignId ? <Link to={`/campanas/${full.campaignId}`}>{full.campaign}</Link> : 'Ninguna',
@@ -157,6 +159,7 @@ export function PostModal({
               <PostPreview
                 username={username}
                 caption={full.caption}
+                interaction={full.interaction}
                 format={full.format}
                 pieces={forPreview(full.media)}
                 cover={(full.cover && pieceThumb(full.cover)) ?? undefined}

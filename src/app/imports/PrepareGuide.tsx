@@ -54,9 +54,10 @@ const Media = () => (
     <Details
       strong
       items={[
-        { label: 'Imágenes', value: 'JPG, PNG o WebP, de hasta 30 MB. Entre 4:5 y 1.91:1; por ejemplo, 1080 × 1350.' },
+        { label: 'Imágenes', value: 'JPG, PNG o WebP, de hasta 30 MB. Entre 4:5 y 1.91:1; por ejemplo, 1080 × 1350. Para una historia, 1080 × 1920.' },
         { label: 'Videos', value: 'MP4 o MOV con H.264 o HEVC, de hasta 300 MB, de 3 segundos a 15 minutos y de hasta 1920 px de ancho.' },
         { label: 'Reels', value: 'En vertical, 9:16. Con otra medida, Instagram puede recortarlos.' },
+        { label: 'Historias', value: 'En vertical, 9:16. Su video dura de 3 a 60 segundos y pesa hasta 100 MB.' },
         { label: 'No valen', value: 'HEIC, AVIF, GIF, PDF ni un .zip sin descomprimir.' },
         { label: 'Cantidad', value: 'Hasta 1,000 archivos cada vez. Si son más, súbelos en partes.' },
       ]}
@@ -65,7 +66,7 @@ const Media = () => (
 )
 
 const nameFor = ({ code, format }: Planned) =>
-  format === 'carrusel' ? `${code}-1.png, ${code}-2.png…` : format === 'reel' ? `${code}.mp4` : `${code}.png`
+  format === 'carrusel' ? `${code}-1.png, ${code}-2.png…` : format === 'reel' ? `${code}.mp4` : format === 'historia' ? `${code}.png o ${code}.mp4` : `${code}.png`
 
 /** El código de cada publicación del calendario elegido y cómo queda su archivo. */
 const Codes = ({ calendar, rows }: { calendar: string; rows?: Planned[] }) => (
@@ -83,7 +84,7 @@ const Codes = ({ calendar, rows }: { calendar: string; rows?: Planned[] }) => (
         { id: 'code', header: 'Código', cell: ({ code }) => <strong>{code}</strong> },
         { id: 'title', header: 'Publicación', cell: ({ title }) => <span className={css.wrap}>{title}</span> },
         { id: 'day', header: 'Fecha', cell: ({ day }) => showDay(day) },
-        { id: 'format', header: 'Formato', cell: ({ format }) => <Kind value={format as Format} /> },
+        { id: 'format', header: 'Formato', cell: ({ format }) => <Kind value={format} /> },
         { id: 'file', header: 'Nombra el archivo', cell: (row) => <code className={css.wrap}>{nameFor(row)}</code> },
       ]}
       empty={null}
@@ -105,11 +106,12 @@ export const NamesHelp = ({ calendar, rows }: { calendar?: string; rows?: Planne
     {calendar && <Codes calendar={calendar} rows={rows} />}
     <Names
       title="Un nombre para cada formato"
-      note="P1, P2 y P3 son ejemplos: usa los códigos de tu calendario."
+      note="P1, P2, P3 y H1 son ejemplos: usa los códigos de tu calendario."
       rows={[
         { format: 'imagen', files: 'P1.png', what: 'Una sola imagen.' },
         { format: 'carrusel', files: 'P2-1.png, P2-2.png, P2-3.png', what: 'De 2 a 20 imágenes o videos. El número marca el orden.' },
         { format: 'reel', files: 'P3.mp4, P3-portada.png', what: 'Un solo video. La portada es opcional.' },
+        { format: 'historia', files: 'H1.png', what: 'Una sola imagen o un solo video, en vertical.' },
       ]}
     />
     <Panel icon={Type} title="Cómo se lee el nombre">
@@ -140,7 +142,6 @@ export const NamesHelp = ({ calendar, rows }: { calendar?: string; rows?: Planne
         strong
         items={[
           { label: 'Sin código', value: 'El archivo queda aparte y puedes elegir a mano de qué publicación es.' },
-          { label: 'Historias', value: 'No se cargan aquí: se publican a mano.' },
           { label: 'Un archivo falla', value: 'Los demás se cargan. Su publicación dice qué pasó.' },
         ]}
       />
@@ -150,13 +151,14 @@ export const NamesHelp = ({ calendar, rows }: { calendar?: string; rows?: Planne
 
 const columns: Field[] = [
   { name: 'Código', need: 'si', what: 'El mismo con el que empieza su carpeta.', example: '01' },
-  { name: 'Caption', need: 'si', what: 'El texto que se publica, con sus hashtags. Hasta 2,200 caracteres. La celda puede ir vacía, pero la columna tiene que estar.', example: '5 preguntas antes de cotizar tu app. #software' },
+  { name: 'Caption', need: 'si', what: 'El texto que se publica, con sus hashtags. Hasta 2,200 caracteres. Una historia no lleva. La celda puede ir vacía, pero la columna tiene que estar.', example: '5 preguntas antes de cotizar tu app. #software' },
   { name: 'Fecha', need: 'recomendada', what: 'El día en que sale. Sin ella, la pones después.', example: '06/01/2027' },
   { name: 'Hora', need: 'no', what: 'Hora de República Dominicana. Sin ella, te proponemos una.', example: '12:30 PM' },
-  { name: 'Formato', need: 'no', what: 'Imagen, Carrusel o Reel. Sin él, se deduce de los archivos.', example: 'Carrusel' },
+  { name: 'Formato', need: 'no', what: 'Imagen, Carrusel, Reel o Historia. Sin él, se deduce de los archivos; una historia hay que indicarla.', example: 'Carrusel' },
   { name: 'Campaña', need: 'no', what: 'El nombre de una campaña que ya exista.', example: 'Presentación de enero' },
   { name: 'Texto alternativo', need: 'no', what: 'Describe la primera imagen para quien no puede verla.', example: 'Dos pantallas con una tabla' },
   { name: 'Notas', need: 'no', what: 'Solo las ve el equipo.', example: 'Revisar la última lámina' },
+  { name: 'Interacción', need: 'no', what: 'Encuesta, pregunta o enlace de una historia. Si la lleva, la publica una persona; si no, sale sola.', example: 'Encuesta: Sí / No' },
 ]
 
 /** Cómo se arma la carpeta de un mes, de principio a fin. */
@@ -177,6 +179,7 @@ export const FolderHelp = () => (
         { format: 'imagen', files: '01-ideas/1.png', what: 'Una sola imagen.' },
         { format: 'carrusel', files: '02-excel/1.png, 2.png, 3.png', what: 'De 2 a 20 imágenes o videos. El número marca el orden.' },
         { format: 'reel', files: '03-cerebro/1.mp4, portada.png', what: 'Un solo video. La portada es opcional.' },
+        { format: 'historia', files: '04-encuesta/1.png', what: 'Una sola imagen o un solo video, en vertical.' },
       ]}
     />
     <Fields

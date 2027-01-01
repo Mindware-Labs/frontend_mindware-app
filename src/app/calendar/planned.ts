@@ -1,9 +1,6 @@
-import { CircleDashed } from 'lucide-react'
 import { showClock, showLongDay } from '../dates'
-import { formats, type Format } from '../posts/post'
+import type { Format } from '../posts/post'
 
-/** Una historia se planea aquí, pero la app todavía no las publica. */
-export type PlannedFormat = Format | 'historia'
 export type Scene = { moment: string; text: string; visual: string }
 
 /** Lo que dice el Excel de un calendario sobre una publicación. */
@@ -11,7 +8,7 @@ export type Brief = {
   code: string
   day: string
   at: string | null
-  format: PlannedFormat
+  format: Format
   title: string
   concept: string
   details: { label: string; value: string }[]
@@ -43,7 +40,7 @@ export type Loaded = {
 /** Una fila del Excel comparada con lo ya cargado. */
 export type Compared = Omit<Brief, 'day' | 'format'> & {
   day: string | null
-  format: PlannedFormat | null
+  format: Format | null
   problems: string[]
   state: 'nueva' | 'cambia' | 'igual' | 'error'
   changes: string[]
@@ -60,9 +57,6 @@ export type Comparison = {
   holidays: Holiday[]
   warnings: string[]
 }
-
-export const plannedFormats = [...formats, { value: 'historia' as const, label: 'Historia', icon: CircleDashed }]
-export const plannedFormat = (format: PlannedFormat) => plannedFormats.find(({ value }) => value === format)!
 
 export const showWhen = ({ day, at }: { day: string | null; at: string | null }) =>
   `${day ? showLongDay(day) : 'Sin fecha'}, ${at ? showClock(at) : 'sin hora'}`

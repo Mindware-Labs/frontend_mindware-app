@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, Film, Image, Images, KeyRound, List, Send } from 'lucide-react'
+import { CalendarDays, Clock, CircleDashed, Film, Image, Images, KeyRound, List, Send } from 'lucide-react'
 import { useState } from 'react'
 import {
   Checkbox,
@@ -20,12 +20,13 @@ import {
 import type { LabPage } from '../page'
 import { Row, Specimen, Stack } from '../Specimen'
 
-type Format = 'imagen' | 'carrusel' | 'reel'
+type Format = 'imagen' | 'carrusel' | 'reel' | 'historia'
 
 const formats: SelectOption<Format>[] = [
   { value: 'imagen', label: 'Imagen', icon: Image },
   { value: 'carrusel', label: 'Carrusel', icon: Images },
   { value: 'reel', label: 'Reel', icon: Film },
+  { value: 'historia', label: 'Historia', icon: CircleDashed },
 ]
 
 const months = [
@@ -164,7 +165,7 @@ function Fields() {
 function Choices() {
   const [view, setView] = useState<'mes' | 'lista'>('mes')
   const [when, setWhen] = useState<'programar' | 'ahora'>('programar')
-  const [kind, setKind] = useState<'imagen' | 'reel'>('imagen')
+  const [kind, setKind] = useState<Format>('imagen')
   const [notify, setNotify] = useState(true)
   const [checks, setChecks] = useState([true, false, false])
   const count = checks.filter(Boolean).length
@@ -189,7 +190,9 @@ function Choices() {
           onChange={setKind}
           options={[
             { value: 'imagen', label: 'Imagen', detail: 'Una sola imagen.', icon: Image, kind: 'imagen' },
+            { value: 'carrusel', label: 'Carrusel', detail: 'De 2 a 20 piezas.', icon: Images, kind: 'carrusel' },
             { value: 'reel', label: 'Reel', detail: 'Un video vertical.', icon: Film, kind: 'reel' },
+            { value: 'historia', label: 'Historia', detail: 'Se ve 24 horas.', icon: CircleDashed, kind: 'historia' },
           ]}
         />
       </Specimen>

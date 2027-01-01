@@ -105,7 +105,7 @@ export function FromCalendar({
             ]}
           />
         ) : (
-          <p className={css.muted}>Solo tiene historias, que se publican a mano.</p>
+          <p className={css.muted}>No tiene publicaciones planeadas.</p>
         )}
         <div className={css.end}>
           <span>

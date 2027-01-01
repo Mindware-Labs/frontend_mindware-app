@@ -25,14 +25,14 @@ import { addDays, dayOf, momentAt, showDay, showMonth, showSlot, showTime, timeO
 import { useDialog, useLoadBy } from '../hooks'
 import { LoadError } from '../LoadError'
 import { PageHeader } from '../PageHeader'
-import { newPostUrl, thumbUrl, type Post, type PostSummary } from '../posts/post'
+import { formatOf, formats, newPostUrl, thumbUrl, type Post, type PostSummary } from '../posts/post'
 import { CampaignFilter, FilterSelect } from '../posts/PostFilters'
 import { ScheduleModal } from '../posts/ScheduleModal'
 import { useAction } from '../useAction'
 import { useFilters } from '../useFilters'
 import css from './Calendar.module.css'
 import { PostModal } from './DayModals'
-import { plannedFormat, plannedFormats, type Holiday, type Planned } from './planned'
+import type { Holiday, Planned } from './planned'
 import { FormatBadge, PlannedModal } from './PlannedModal'
 
 type Span = { id: string; name: string; startsOn: string; endsOn: string; paused: boolean; closed: boolean }
@@ -158,8 +158,8 @@ export function Calendar() {
   const inMonth = (iso: string) => dayOf(iso).startsWith(day.slice(0, 7))
   const counted = view === 'semana' ? posts : posts.filter((post) => inMonth(when(post)))
   const amount = (...status: string[]) => counted.filter((post) => status.includes(post.status)).length
-  /** Lo que falta por preparar. Las historias se publican a mano. */
-  const pending = planned.filter((item) => item.format !== 'historia' && (view === 'semana' || item.day.startsWith(day.slice(0, 7)))).length
+  /** Lo que falta por preparar. */
+  const pending = planned.filter((item) => view === 'semana' || item.day.startsWith(day.slice(0, 7))).length
   const title = view === 'semana' ? `Del ${showDay(from)} al ${showDay(to)}` : showMonth(day)
 
   return (
@@ -169,7 +169,7 @@ export function Calendar() {
         badge={
           view !== 'lista' && (
             <ul className={css.legend} aria-label="Color de cada formato">
-              {plannedFormats.map(({ value }) => (
+              {formats.map(({ value }) => (
                 <li key={value}>
                   <FormatBadge format={value} />
                 </li>
@@ -224,7 +224,7 @@ export function Calendar() {
         )}
         <Filters count={count} onClear={clear}>
           <FilterSelect label="Estado" all="Todos" icon={CircleDot} options={statuses} value={values.estado} onChange={(estado) => update({ estado })} />
-          <FilterSelect label="Formato" all="Todos" icon={Image} options={plannedFormats} value={values.formato} onChange={(formato) => update({ formato })} />
+          <FilterSelect label="Formato" all="Todos" icon={Image} options={formats} value={values.formato} onChange={(formato) => update({ formato })} />
           <CampaignFilter value={values.campana} onChange={(campana) => update({ campana })} />
         </Filters>
       </div>
@@ -285,9 +285,9 @@ export function Calendar() {
                 <CalendarItem
                   key={item.id}
                   title={item.title}
-                  time={`${item.code} ${item.at ? showTime(at) : plannedFormat(item.format).label}`}
+                  time={`${item.code} ${item.at ? showTime(at) : formatOf(item.format).label}`}
                   kind={item.format}
-                  icon={plannedFormat(item.format).icon}
+                  icon={formatOf(item.format).icon}
                   status={plannedState(item)}
                   onOpen={() => reading.show(item)}
                 />
@@ -299,7 +299,7 @@ export function Calendar() {
                   tone={postStatus[post.status].tone}
                   kind={post.format}
                   icon={postStatus[post.status].icon}
-                  status={`${plannedFormat(post.format).label}, ${post.needsDecision ? 'atrasada, espera una decisión' : postStatus[post.status].label.toLowerCase()}`}
+                  status={`${formatOf(post.format).label}, ${post.needsDecision ? 'atrasada, espera una decisión' : postStatus[post.status].label.toLowerCase()}`}
                   thumb={thumbUrl(post.thumb)}
                   dragId={post.status === 'publicada' ? undefined : post.id}
                   onOpen={() => opened.show(post)}

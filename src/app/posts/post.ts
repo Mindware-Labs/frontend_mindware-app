@@ -1,10 +1,10 @@
-import { GalleryHorizontal, Image, Play } from 'lucide-react'
+import { CircleDashed, GalleryHorizontal, Image, Play } from 'lucide-react'
 import type { PostStatus, PreviewPiece, SelectOption } from '../../ui'
 import { useLoad } from '../hooks'
 import { api } from '../api'
 import { serverUrl } from '../server'
 
-export type Format = 'imagen' | 'carrusel' | 'reel'
+export type Format = 'imagen' | 'carrusel' | 'reel' | 'historia'
 
 export type Piece = {
   id: string
@@ -30,6 +30,8 @@ export type Post = {
   title: string
   format: Format
   caption: string
+  /** Encuesta, pregunta o enlace de una historia. Si la lleva, la publica una persona. */
+  interaction: string
   note: string
   campaignId: string | null
   campaign: string | null
@@ -44,7 +46,7 @@ export type Post = {
   media: Piece[]
   cover: Piece | null
   checks: Check[]
-  twins: { id: string; name: string; status: PostStatus; at: string | null; same: boolean }[]
+  twins: { id: string; name: string; format: Format; status: PostStatus; at: string | null; same: boolean }[]
   comments: Comment[]
   /** Desde la última revisión. */
   changes: Change | null
@@ -78,6 +80,7 @@ export type PostSummary = {
   author: string
   thumb: string | null
   pieces: number
+  interaction: string
   failure: string | null
   needsDecision: boolean
   permalink: string | null
@@ -89,10 +92,30 @@ export const formats: (SelectOption<Format> & { icon: typeof Image })[] = [
   { value: 'imagen', label: 'Imagen', icon: Image },
   { value: 'carrusel', label: 'Carrusel', icon: GalleryHorizontal },
   { value: 'reel', label: 'Reel', icon: Play },
+  { value: 'historia', label: 'Historia', icon: CircleDashed },
 ]
-export const formatName = (format: Format) => formats.find(({ value }) => value === format)!.label
+export const formatOf = (format: Format) => formats.find(({ value }) => value === format)!
+export const formatName = (format: Format) => formatOf(format).label
+
+/** En vertical, 9:16. */
+export const isTall = (format: Format) => format === 'reel' || format === 'historia'
+
+type Story = Pick<Post, 'format' | 'interaction'>
+/** Instagram no deja poner encuestas, preguntas ni enlaces desde una app: esa historia la publica una persona. */
+export const isByHand = ({ format, interaction }: Story) => format === 'historia' && interaction.trim() !== ''
+/** Ya llegó la hora de publicarla a mano. */
+export const isHandDue = (post: Story & Pick<Post, 'status' | 'scheduledAt'>) =>
+  isByHand(post) && post.status === 'programada' && !!post.scheduledAt && new Date(post.scheduledAt) <= new Date()
+
+/** Una historia se ve 24 horas en Instagram. */
+export const isGone = ({ format, publishedAt }: Pick<Post, 'format' | 'publishedAt'>) =>
+  format === 'historia' && !!publishedAt && Date.now() - Date.parse(publishedAt) > 86_400_000
+/** Dónde verla, si todavía se puede. */
+export const liveLink = (post: Pick<Post, 'format' | 'publishedAt' | 'permalink'>) => (isGone(post) ? null : post.permalink)
 
 export const mediaUrl = (id: string) => serverUrl(`/media/${id}`)
+/** La misma pieza, para guardarla en el teléfono o la computadora. */
+export const downloadUrl = (id: string) => `${mediaUrl(id)}?descargar`
 export const thumbUrl = (id?: string | null) => (id ? serverUrl(`/media/${id}/thumb`) : null)
 export const pieceThumb = (piece: Piece) => (piece.hasThumb ? thumbUrl(piece.id) : null)
 

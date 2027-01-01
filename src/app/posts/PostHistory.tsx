@@ -59,6 +59,7 @@ const looks: Record<string, Look> = {
   'post.publish_now': leaving,
   'post.retried': leaving,
   'post.published': { icon: CircleCheck, label: 'Publicada', tone: 'ok' },
+  'post.published_by_hand': { icon: CircleCheck, label: 'Publicada', tone: 'ok' },
   'post.failed': trouble,
   'post.retry_planned': waiting,
   'post.missed': waiting,

@@ -18,18 +18,21 @@ export function PostPreview({
   cover,
   at: chosen,
   onAt,
+  interaction = '',
   only = false,
   busy,
 }: {
   username: string
   caption: string
-  format: 'imagen' | 'carrusel' | 'reel'
+  format: 'imagen' | 'carrusel' | 'reel' | 'historia'
   pieces: PreviewPiece[]
   /** Portada de un reel. */
   cover?: string
   /** Pieza que se ve, si la lleva la pantalla. */
   at?: number
   onAt?: (index: number) => void
+  /** Encuesta, pregunta o enlace de una historia: «Encuesta: Sí / No». */
+  interaction?: string
   /** Solo la cuenta y las piezas, para editarlas: sin iconos ni texto. */
   only?: boolean
   /** Lo que está pasando con la pieza, como «Subiendo 40 %». Se ve encima. */
@@ -43,14 +46,15 @@ export function PostPreview({
   const piece = pieces[index]
   // Un carrusel usa la proporción de la primera pieza y recorta las demás.
   const first = pieces[0]?.ratio ?? 4 / 5
-  const ratio = format === 'reel' ? 9 / 16 : Math.min(Math.max(first, 4 / 5), 1.91)
+  const story = format === 'historia'
+  const ratio = story || format === 'reel' ? 9 / 16 : Math.min(Math.max(first, 4 / 5), 1.91)
   const text = caption.trim()
   const firstLine = text.split('\n')[0]!
   const short = firstLine.length > FOLD ? firstLine.slice(0, FOLD).trimEnd() : firstLine
   const folded = !open && short.length < text.length
 
   return (
-    <article className={cx(css.preview, format === 'reel' && css.reel)} aria-label={only ? 'Piezas, como se verán en Instagram' : 'Vista previa en Instagram'}>
+    <article className={cx(css.preview, format === 'reel' && css.reel, story && css.story)} aria-label={only ? 'Piezas, como se verán en Instagram' : 'Vista previa en Instagram'}>
       <header>
         <img src="/mindware.png" alt="" width={28} height={28} />
         <strong>{username}</strong>
@@ -59,7 +63,7 @@ export function PostPreview({
         {!piece ? (
           <div className={css.missing}>
             <Image size={28} strokeWidth={1.5} aria-hidden />
-            {format === 'reel' ? 'Aquí irá el video' : 'Aquí irá la imagen'}
+            {story ? 'Aquí irá la imagen o el video' : format === 'reel' ? 'Aquí irá el video' : 'Aquí irá la imagen'}
           </div>
         ) : piece.video ? (
           <video key={piece.id} src={piece.src} poster={cover ?? piece.poster} controls playsInline preload="metadata" aria-label={piece.alt || 'Video'} />
@@ -83,13 +87,14 @@ export function PostPreview({
             )}
           </>
         )}
+        {story && !only && interaction.trim() && <Sticker text={interaction.trim()} />}
         {busy && (
           <span className={css.busy} role="status">
             <Spinner /> {busy}
           </span>
         )}
       </div>
-      {!only && (
+      {!only && !story && (
         <>
           <div className={css.icons} aria-hidden>
             <Heart size={21} />
@@ -114,5 +119,25 @@ export function PostPreview({
         </>
       )}
     </article>
+  )
+}
+
+/** Lo que se toca en una historia. «Encuesta: Sí / No» se ve con sus dos respuestas. */
+function Sticker({ text }: { text: string }) {
+  const [, kind, rest] = /^([^:]{3,24}):\s+(.+)$/s.exec(text) ?? [undefined, undefined, text]
+  const answers = rest!.split(/\s+\/\s+/)
+  return (
+    <div className={css.sticker}>
+      {kind && <small>{kind}</small>}
+      {answers.length > 1 ? (
+        <ul>
+          {answers.map((answer) => (
+            <li key={answer}>{answer}</li>
+          ))}
+        </ul>
+      ) : (
+        <strong>{rest}</strong>
+      )}
+    </div>
   )
 }

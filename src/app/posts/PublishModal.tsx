@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button, Modal, Notice, PostPreview } from '../../ui'
 import { api, ApiError } from '../api'
 import { usePulse } from '../pulse'
-import { forPreview, pieceThumb, type Post } from './post'
+import { forPreview, isByHand, pieceThumb, type Post } from './post'
 import css from './Posts.module.css'
 
 /** Publicar ya mismo, viendo antes cómo queda. */
@@ -21,6 +21,7 @@ export function PublishModal({
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<ApiError>()
   const repeated = problem?.field === 'repeat'
+  const byHand = isByHand(post)
 
   const publish = async () => {
     setBusy(true)
@@ -40,15 +41,19 @@ export function PublishModal({
       open={open}
       onClose={onClose}
       busy={busy}
-      title={`¿Publicar ahora en @${username}?`}
-      description="Sale en unos segundos y desde aquí no se puede borrar de Instagram. Quedarás como quien la aprobó."
+      title={byHand ? '¿Publicarla ahora a mano?' : `¿Publicar ahora en @${username}?`}
+      description={
+        byHand
+          ? 'Lleva algo que Instagram no deja poner desde una app, así que la publicas tú. Quedarás como quien la aprobó.'
+          : 'Sale en unos segundos y desde aquí no se puede borrar de Instagram. Quedarás como quien la aprobó.'
+      }
       footer={
         <>
           <Button data-first-focus onClick={onClose} disabled={busy}>
             Cancelar
           </Button>
           <Button variant="primary" loading={busy} onClick={() => void publish()}>
-            {repeated ? 'Publicar otra vez' : 'Publicar ahora'}
+            {byHand ? (repeated ? 'Aprobar de todos modos' : 'Aprobar') : repeated ? 'Publicar otra vez' : 'Publicar ahora'}
           </Button>
         </>
       }
@@ -59,6 +64,7 @@ export function PublishModal({
           <PostPreview
             username={username}
             caption={post.caption}
+            interaction={post.interaction}
             format={post.format}
             pieces={forPreview(post.media)}
             cover={(post.cover && pieceThumb(post.cover)) ?? undefined}

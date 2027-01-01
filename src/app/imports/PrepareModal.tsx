@@ -21,7 +21,7 @@ export const FOLDER_TEMPLATE = '/plantilla-calendario.xlsx'
 async function plannedIn(calendar: CalendarChoice) {
   const { name, startsOn, endsOn } = calendar
   const { planned } = await api<{ planned: Planned[] }>('GET', `/calendar?from=${startsOn}&to=${endsOn}`)
-  return planned.filter((item) => item.calendar === name && item.format !== 'historia' && item.day >= startsOn && item.day <= endsOn)
+  return planned.filter((item) => item.calendar === name && item.day >= startsOn && item.day <= endsOn)
 }
 
 const last: ConvertStep = {

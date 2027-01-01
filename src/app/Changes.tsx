@@ -7,6 +7,7 @@ import { formats, type Change } from './posts/post'
 const names: Record<string, string> = {
   title: 'Título interno',
   caption: 'Texto',
+  interaction: 'Interacción',
   format: 'Formato',
   media: 'Piezas',
   cover: 'Portada',
@@ -62,7 +63,7 @@ const names: Record<string, string> = {
   invitedBy: 'Invitó',
 }
 
-const texts = new Set(['caption', 'note', 'notes', 'message', 'goal', 'comment', 'body', 'title'])
+const texts = new Set(['caption', 'interaction', 'note', 'notes', 'message', 'goal', 'comment', 'body', 'title'])
 function show(key: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return 'Nada'
   if (key === 'status') return postStatus[value as PostStatus]?.label ?? String(value)
