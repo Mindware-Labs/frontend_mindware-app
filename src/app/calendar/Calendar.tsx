@@ -272,6 +272,7 @@ export function Calendar() {
           today={now}
           month={view === 'mes' ? day.slice(0, 7) : undefined}
           tall={view === 'semana'}
+          loading={!data && !error}
           labels={Object.fromEntries((data?.holidays ?? []).map(({ day: which, label }) => [which, label]))}
           onAdd={(which) => void navigate(newPostUrl({ dia: which, campana: values.campana }))}
           onMove={(id, target) => {

@@ -83,7 +83,7 @@ export function Home() {
             ]}
           />
           <Attention data={data} reload={reload} />
-          <div className={css.columns}>
+          <div className={css.columns} data-cascade>
             <div className={css.column}>
               <Week data={data} />
               <Mine items={data.mine} />

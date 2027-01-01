@@ -131,7 +131,7 @@ function Reviewing({ id }: { id: string }) {
       )}
       <PostNotices post={post} />
 
-      <div className={css.review}>
+      <div className={css.review} data-cascade>
         <div className={css.preview}>
           <PostPreview
             username={pulse.username}

@@ -1,6 +1,6 @@
 import { CircleAlert, CircleHelp, Clock, Ellipsis, FileX, FileX2, ImageUp, Megaphone, RotateCcw, Save, Send, Shapes, Trash2, Undo2, X } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
-import { useNavigate, useNavigationType, useParams } from 'react-router'
+import { useId, useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
 import {
   Badge,
   Button,
@@ -80,16 +80,8 @@ function Showing({ id }: { id: string }) {
   const { sending, problem, send, cancel } = useSending()
   const [group, setGroup] = useState<Row['state'] | 'todas'>('todas')
   const data = changed ?? loaded
-  // El calendario se despliega una vez, al llegar. Al recargar o con «atrás» del navegador, no.
-  const [arriving, setArriving] = useState(useNavigationType() !== 'POP')
-  const ready = !!data
-  useEffect(() => {
-    if (!arriving || !ready) return
-    const timer = setTimeout(() => setArriving(false), 1600)
-    return () => clearTimeout(timer)
-  }, [arriving, ready])
   const { leaving, leave } = useLeaving()
-  const goBack = (replace = false) => leave(() => void navigate('/carga', { replace, state: { returned: true } }))
+  const goBack = (replace = false) => leave(() => void navigate('/carga', { replace }))
 
   if (error?.status === 404) {
     return (
@@ -220,7 +212,7 @@ function Showing({ id }: { id: string }) {
           )
         }
       />
-      <div className={css.fill} data-arrive={arriving || undefined} data-leave={leaving || undefined}>
+      <div className={css.fill} data-cascade data-leave={leaving || undefined}>
         {!open && <Notice title="Esta carga se deshizo">Se eliminó lo que creó y lo que cambió volvió a como estaba, salvo lo que ya se había publicado. Para volver a cargarla, empieza una nueva.</Notice>}
         {open && ids.length > 0 && (
           <Notice

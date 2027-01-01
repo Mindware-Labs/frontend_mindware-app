@@ -150,8 +150,7 @@
 
 /*
  * Al entrar: las tarjetas y los paneles se posan uno tras otro, el recorrido se dibuja paso a paso y la publicación
- * llega desde la derecha mientras su imagen se asienta. Al volver, la ficha se va por donde vino y el listado entra
- * desde la izquierda, fila a fila.
+ * llega desde la derecha mientras su imagen se asienta. Al volver, la ficha se va por donde vino.
  */
 @media (prefers-reduced-motion: no-preference) {
   .sheet[data-arrive] .keys li,
@@ -231,65 +230,9 @@
     animation: away 260ms var(--ease-out) both;
   }
 
-  .list[data-returning] {
-    animation: back 560ms var(--ease-out) backwards;
-  }
-
   .list[data-leave] {
     pointer-events: none;
     animation: off 240ms var(--ease-out) both;
-  }
-
-  .list[data-returning] tbody tr {
-    animation: show 420ms var(--ease-out) calc(80ms + var(--nth, 12) * 30ms) backwards;
-  }
-
-  .list tbody tr:nth-child(1) {
-    --nth: 0;
-  }
-
-  .list tbody tr:nth-child(2) {
-    --nth: 1;
-  }
-
-  .list tbody tr:nth-child(3) {
-    --nth: 2;
-  }
-
-  .list tbody tr:nth-child(4) {
-    --nth: 3;
-  }
-
-  .list tbody tr:nth-child(5) {
-    --nth: 4;
-  }
-
-  .list tbody tr:nth-child(6) {
-    --nth: 5;
-  }
-
-  .list tbody tr:nth-child(7) {
-    --nth: 6;
-  }
-
-  .list tbody tr:nth-child(8) {
-    --nth: 7;
-  }
-
-  .list tbody tr:nth-child(9) {
-    --nth: 8;
-  }
-
-  .list tbody tr:nth-child(10) {
-    --nth: 9;
-  }
-
-  .list tbody tr:nth-child(11) {
-    --nth: 10;
-  }
-
-  .list tbody tr:nth-child(12) {
-    --nth: 11;
   }
 }
 
@@ -335,13 +278,6 @@
 
 @keyframes off {
   to {
-    opacity: 0;
-    transform: translateX(-1rem);
-  }
-}
-
-@keyframes back {
-  from {
     opacity: 0;
     transform: translateX(-1rem);
   }

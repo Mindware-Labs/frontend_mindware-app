@@ -21,6 +21,7 @@ export function CalendarGrid({
   renderDay,
   onAdd,
   onMove,
+  loading,
 }: {
   caption: string
   days: string[]
@@ -35,6 +36,8 @@ export function CalendarGrid({
   onAdd?: (day: string) => void
   /** Al soltar un elemento sobre otro día. */
   onMove?: (id: string, day: string) => void
+  /** Todavía se está pidiendo lo agendado. */
+  loading?: boolean
 }) {
   const [over, setOver] = useState<string>()
   const scroll = useRef<HTMLDivElement>(null)
@@ -55,7 +58,7 @@ export function CalendarGrid({
     if (cell) scroll.current!.scrollLeft = cell.offsetLeft
   }, [first])
   return (
-    <div ref={scroll} className={css.scroll} role="region" aria-label={caption} tabIndex={0}>
+    <div ref={scroll} className={css.scroll} role="region" aria-label={caption} aria-busy={loading || undefined} tabIndex={0}>
       <div className={css.grid} data-tall={tall || undefined}>
         {names.map((name) => (
           <div key={name} className={css.name} aria-hidden>

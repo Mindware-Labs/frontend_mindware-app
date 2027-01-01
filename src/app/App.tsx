@@ -13,7 +13,7 @@ import {
   UserRound,
   Users,
 } from 'lucide-react'
-import { BrowserRouter, type Location, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router'
+import { BrowserRouter, type Location, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { ButtonLink, EmptyState, SideNav } from '../ui'
 import { ConfirmEmail } from './access/ConfirmEmail'
 import { Enter } from './access/Enter'
@@ -25,6 +25,7 @@ import { Audit } from './audit/Audit'
 import { Calendar } from './calendar/Calendar'
 import { CampaignPage } from './campaigns/CampaignPage'
 import { Campaigns } from './campaigns/Campaigns'
+import { useEntrance } from './entrance'
 import { FormWindow, useScreen } from './FormWindow'
 import { Home } from './home/Home'
 import { ImportPage } from './imports/ImportPage'
@@ -53,6 +54,8 @@ export const App = () => (
 function Screens() {
   const { status, refresh } = useSession()
   const { at, screen } = useScreen()
+  // Dentro de `Routes` con `location`, el enrutador responde siempre POP: se pregunta aquí.
+  const type = useNavigationType()
   if (status === undefined) return null
   if (status === null) return <SystemStatus onRecover={refresh} />
   return (
@@ -63,7 +66,7 @@ function Screens() {
       <Route path="/invitacion" element={<Invitation />} />
       <Route path="/confirmar-correo" element={<ConfirmEmail />} />
       <Route path="/estado" element={<SystemStatus />} />
-      <Route element={<Private at={at} />}>
+      <Route element={<Private at={at} type={type} />}>
         <Route index element={<Home />} />
         <Route path="/calendario" element={<Calendar />} />
         <Route path="/publicaciones" element={<Posts />} />
@@ -86,19 +89,26 @@ function Screens() {
 }
 
 /** Sin sesión completa lleva a la entrada, que después devuelve a esta página. */
-function Private({ at }: { at: Location }) {
+function Private({ at, type }: { at: Location; type: ReturnType<typeof useNavigationType> }) {
   const { status } = useSession()
   if (status?.step !== 'ready') return <Navigate to="/entrar" replace state={{ from: at.pathname + at.search }} />
   return (
     <PulseProvider>
       <div className={css.shell}>
         <Navigation />
-        <main className={css.main}>
-          <Outlet />
-        </main>
+        <Main type={type} />
       </div>
       <FormWindow at={at} />
     </PulseProvider>
+  )
+}
+
+function Main({ type }: { type: ReturnType<typeof useNavigationType> }) {
+  const main = useEntrance(useLocation().pathname, type)
+  return (
+    <main ref={main} className={css.main}>
+      <Outlet />
+    </main>
   )
 }
 

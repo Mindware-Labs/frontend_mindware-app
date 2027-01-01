@@ -1,6 +1,6 @@
 import { CalendarDays, CircleCheck, FileSpreadsheet, FolderUp, RotateCcw, TriangleAlert } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { useLocation, useNavigate, useNavigationType } from 'react-router'
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { Badge, DropZone, EmptyState, Notice, Segmented, Slide, Table, useToast, type PickedFile } from '../../ui'
 import { api } from '../api'
 import { showMoment } from '../dates'
@@ -24,22 +24,11 @@ export function Imports() {
   const [way, setWay] = useState<'calendario' | 'carpeta'>('calendario')
   // Hacia dónde se cambió, para que lo nuevo entre por ese lado.
   const [turn, setTurn] = useState(0)
-  // La entrada se ve una vez, cuando ya hay algo que enseñar.
-  const [arriving, setArriving] = useState(true)
-  // Al volver de una carga entra por la izquierda; si no, por la derecha.
-  const returned = (useLocation() as { state: { returned?: boolean } | null }).state?.returned
-  const arrive = useNavigationType() !== 'POP' && returned ? 'back' : true
   const { leaving, leave } = useLeaving()
   const openImport = (id: string) => {
     askAhead(id)
     leave(() => void navigate(`/carga/${id}`))
   }
-  const ready = (!!data || !!error) && (!!calendars.data || !!calendars.error)
-  useEffect(() => {
-    if (!ready) return
-    const timer = setTimeout(() => setArriving(false), 1600)
-    return () => clearTimeout(timer)
-  }, [ready])
   const { sending, problem, send, cancel } = useSending()
 
   const sendAll = (files: PickedFile[]) =>
@@ -88,7 +77,7 @@ export function Imports() {
           No cierres esta pestaña. Al terminar podrás revisar todo antes de guardar.
         </SendingPanel>
       ) : (
-        <div className={css.start} data-arrive={arriving ? arrive : undefined} data-leave={leaving || undefined}>
+        <div className={css.start} data-own data-leave={leaving || undefined}>
           <Slide view={way} turn={turn}>
             <div className={css.halves}>
               {way === 'calendario' ? (
@@ -114,7 +103,7 @@ export function Imports() {
       )}
       <LoadError error={error} retry={reload} />
       {(data || !error) && (
-        <div className={css.past} data-arrive={arriving ? arrive : undefined} data-leave={leaving || undefined}>
+        <div className={css.past} data-leave={leaving || undefined}>
           <Table
             caption="Cargas anteriores"
             noun={['carga', 'cargas']}

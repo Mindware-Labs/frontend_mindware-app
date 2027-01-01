@@ -87,7 +87,7 @@ function PostScreen({ id }: { id: string }) {
     return (
       <>
         <PageHeader back={back} title={state?.name ?? 'Publicación'} />
-        <div className={css.sheet}>
+        <div className={css.sheet} data-own>
           <div className={css.lane}>
             <Skeleton height="5.5rem" />
             <Skeleton height="28rem" />
@@ -125,7 +125,7 @@ function Detail({ loaded }: { loaded: Post }) {
   const [leaving, setLeaving] = useState(false)
   useEffect(() => {
     if (!leaving) return
-    const timer = setTimeout(() => void navigate(back.to, { state: { returned: true } }), LEAVE)
+    const timer = setTimeout(() => void navigate(back.to), LEAVE)
     return () => clearTimeout(timer)
   }, [leaving, navigate])
   const leave = () => {
@@ -292,7 +292,7 @@ function Detail({ loaded }: { loaded: Post }) {
         }
       />
 
-      <div className={css.sheet} data-arrive={arriving || undefined} data-leave={leaving || undefined} data-reel={post.format === 'reel' || undefined}>
+      <div className={css.sheet} data-own data-arrive={arriving || undefined} data-leave={leaving || undefined} data-reel={post.format === 'reel' || undefined}>
         <div className={css.lane}>
           <div className={css.keys}>
             <Stats

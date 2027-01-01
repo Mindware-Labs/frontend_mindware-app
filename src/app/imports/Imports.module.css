@@ -93,19 +93,11 @@
 
 .start,
 .past {
-  --from: 1rem;
-
   min-width: 0;
-}
-
-:is(.start, .past)[data-arrive='back'] {
-  --from: -1rem;
 }
 
 /* Lo de una carga, para que llegue y se vaya junto. */
 .fill {
-  --from: 1rem;
-
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: max-content;
@@ -183,35 +175,36 @@
   font-size: var(--text-sm);
 }
 
-/* Al entrar: los dos bloques llegan desde la derecha, o desde la izquierda al volver; lo de dentro se posa en orden y después las cargas anteriores. */
+/* Al entrar: los dos bloques llegan uno tras otro y lo de dentro se posa en orden. Lo demás entra como en toda la app. */
 @media (prefers-reduced-motion: no-preference) {
-  .start[data-arrive] .halves > * {
-    animation: pass 720ms var(--ease-out) backwards;
-  }
-
-  .start[data-arrive] .halves > * + * {
-    animation-delay: 90ms;
-  }
-
-  .start[data-arrive] :is(.pick, .guide) > * {
-    animation: rise 560ms var(--ease-out) calc(160ms + var(--nth, 0) * 70ms) backwards;
-  }
-
-  .start[data-arrive] .guide > * {
-    animation-delay: calc(260ms + var(--nth, 0) * 70ms);
-  }
-
   /* Al cambiar entre calendario y carpeta: un bloque tras otro, por el lado de la opción elegida. */
-  .start:not([data-arrive]) [data-turn] .halves > * {
+  .start [data-turn] .halves > * {
     animation: pass 560ms var(--ease-out) backwards;
   }
 
-  .start:not([data-arrive]) [data-turn] .halves > * + * {
+  .start [data-turn] .halves > * + * {
     animation-delay: 80ms;
   }
 
-  .start:not([data-arrive]) [data-turn] :is(.pick, .guide) > * {
+  .start [data-turn] :is(.pick, .guide) > * {
     animation: rise 480ms var(--ease-out) calc(100ms + var(--nth, 0) * 50ms) backwards;
+  }
+
+  /* Al llegar a la pantalla. */
+  [data-enter][data-enter] .start .halves > * {
+    animation: pass 720ms var(--ease-out) backwards;
+  }
+
+  [data-enter][data-enter] .start .halves > * + * {
+    animation-delay: 90ms;
+  }
+
+  [data-enter][data-enter] .start :is(.pick, .guide) > * {
+    animation: rise 560ms var(--ease-out) calc(160ms + var(--nth, 0) * 70ms) backwards;
+  }
+
+  [data-enter][data-enter] .start .guide > * {
+    animation-delay: calc(260ms + var(--nth, 0) * 70ms);
   }
 
   :is(.pick, .guide) > :nth-child(2) {
@@ -226,10 +219,6 @@
     --nth: 3;
   }
 
-  .past[data-arrive] {
-    animation: rise 640ms var(--ease-out) 300ms backwards;
-  }
-
   :is(.start, .past, .fill)[data-leave] {
     pointer-events: none;
   }
@@ -240,67 +229,6 @@
 
   .fill[data-leave] {
     animation: away 240ms var(--ease-out) both;
-  }
-
-  /* Al abrir una carga: llega cada bloque y después el calendario se despliega, fila a fila. */
-  .fill[data-arrive] > * {
-    animation: pass 640ms var(--ease-out) calc(var(--step, 0) * 90ms) backwards;
-  }
-
-  .fill[data-arrive] tbody tr {
-    animation: unfold 480ms var(--ease-out) calc(260ms + var(--nth, 10) * 45ms) backwards;
-  }
-
-  .fill > :nth-child(2) {
-    --step: 1;
-  }
-
-  .fill > :nth-child(3) {
-    --step: 2;
-  }
-
-  .fill > :nth-child(4) {
-    --step: 3;
-  }
-
-  .fill tbody tr:nth-child(1) {
-    --nth: 0;
-  }
-
-  .fill tbody tr:nth-child(2) {
-    --nth: 1;
-  }
-
-  .fill tbody tr:nth-child(3) {
-    --nth: 2;
-  }
-
-  .fill tbody tr:nth-child(4) {
-    --nth: 3;
-  }
-
-  .fill tbody tr:nth-child(5) {
-    --nth: 4;
-  }
-
-  .fill tbody tr:nth-child(6) {
-    --nth: 5;
-  }
-
-  .fill tbody tr:nth-child(7) {
-    --nth: 6;
-  }
-
-  .fill tbody tr:nth-child(8) {
-    --nth: 7;
-  }
-
-  .fill tbody tr:nth-child(9) {
-    --nth: 8;
-  }
-
-  .fill tbody tr:nth-child(10) {
-    --nth: 9;
   }
 }
 
@@ -319,15 +247,7 @@
   }
 }
 
-/* Baja desde la fila de arriba: hacia abajo sacaría una barra de desplazamiento en la tabla. */
-@keyframes unfold {
-  from {
-    opacity: 0;
-    transform: translateY(-0.5rem);
-  }
-}
-
-/* `--from` lo pone la pantalla al llegar y `Slide` al cambiar de opción. */
+/* `--from` lo pone `main` al llegar y `Slide` al cambiar de opción. */
 @keyframes pass {
   from {
     opacity: 0;

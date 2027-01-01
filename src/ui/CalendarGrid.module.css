@@ -38,6 +38,18 @@
   animation: land var(--slow) var(--ease) calc(60ms + var(--wave) * 22ms) backwards;
 }
 
+/* Al entrar en la pantalla, el mes se despliega día a día y enseguida se posa lo agendado. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-enter] .day {
+    animation: unfold 520ms var(--ease-out) calc(160ms + var(--wave) * 40ms) backwards;
+  }
+
+  [data-enter] .days .item,
+  [data-enter] .days .day > header > small {
+    animation: land 520ms var(--ease-out) calc(260ms + var(--wave) * 40ms) backwards;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .days[data-turn] .item,
   .days[data-turn] .day > header > small {
@@ -49,6 +61,13 @@
   from {
     opacity: 0;
     transform: translateX(var(--from));
+  }
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
   }
 }
 

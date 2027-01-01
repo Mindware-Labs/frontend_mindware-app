@@ -1,6 +1,6 @@
 import { CircleDot, Copy, FileText, Pencil, Plus, SearchX, Send, Trash2, Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate, useNavigationType } from 'react-router'
+import { useNavigate } from 'react-router'
 import {
   Button,
   ButtonLink,
@@ -55,16 +55,6 @@ export function Posts() {
   })
   const { data, error, reload } = useLoadBy(path, () => api<PostSummary[]>('GET', path))
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
-  // Al volver de una publicación, el listado entra una vez. Al recargar, buscar u ordenar no se repite.
-  const pushed = useNavigationType() === 'PUSH'
-  const { state } = useLocation() as { state: { returned?: boolean } | null }
-  const [returning, setReturning] = useState(pushed && !!state?.returned)
-  const ready = !!data
-  useEffect(() => {
-    if (!returning || !ready) return
-    const timer = setTimeout(() => setReturning(false), 1200)
-    return () => clearTimeout(timer)
-  }, [returning, ready])
   // Al ir a la carga masiva, el listado se va hacia la izquierda y la pantalla nueva entra por la derecha.
   const [leaving, setLeaving] = useState(false)
   useEffect(() => {
@@ -124,7 +114,7 @@ export function Posts() {
       />
       <LoadError error={error} retry={reload} />
       {(data || !error) && (
-        <div className={css.list} data-returning={returning || undefined} data-leave={leaving || undefined}>
+        <div className={css.list} data-leave={leaving || undefined}>
           <Table
             caption="Publicaciones"
             noun={['publicación', 'publicaciones']}
