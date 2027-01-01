@@ -11,25 +11,34 @@
   color: var(--ink);
   box-shadow: var(--shadow-modal);
   opacity: 0;
+  /* Al irse baja apenas; al llegar sube desde un poco más lejos. */
   transform: translateY(8px) scale(0.985);
   transition:
-    opacity var(--fast),
-    transform var(--fast),
-    overlay var(--fast) allow-discrete,
-    display var(--fast) allow-discrete;
+    opacity var(--window-out) var(--ease-leave),
+    transform var(--window-out) var(--ease-leave),
+    overlay var(--window-out) allow-discrete,
+    display var(--window-out) allow-discrete;
 }
 
 .modal[open] {
   opacity: 1;
   transform: none;
-  transition-duration: var(--base);
-  transition-timing-function: var(--ease);
+  transition:
+    opacity var(--base) var(--ease-out),
+    transform var(--window-in) var(--ease-settle),
+    overlay var(--window-in) allow-discrete,
+    display var(--window-in) allow-discrete;
+}
+
+/* Mientras se va ya no recibe clics. */
+.modal:not([open]) {
+  pointer-events: none;
 }
 
 @starting-style {
   .modal[open] {
     opacity: 0;
-    transform: translateY(8px) scale(0.985);
+    transform: translateY(18px) scale(0.97);
   }
 }
 
@@ -38,13 +47,15 @@
   backdrop-filter: blur(2px);
   opacity: 0;
   transition:
-    opacity var(--base),
-    overlay var(--base) allow-discrete,
-    display var(--base) allow-discrete;
+    opacity var(--window-out) var(--ease-leave),
+    overlay var(--window-out) allow-discrete,
+    display var(--window-out) allow-discrete;
 }
 
 .modal[open]::backdrop {
   opacity: 1;
+  transition-duration: var(--window-in);
+  transition-timing-function: var(--ease-settle);
 }
 
 @starting-style {
@@ -85,17 +96,18 @@
   margin: 0 0 0 auto;
   border-width: 0 0 0 1px;
   border-radius: 0;
+  /* No se desvanece: entra y sale entero por su lado. */
+  opacity: 1;
   transform: translateX(100%);
-  transition-duration: var(--base);
 }
 
 .modal.side[open] {
   transform: none;
-  transition-duration: var(--slow);
 }
 
 @starting-style {
   .modal.side[open] {
+    opacity: 1;
     transform: translateX(100%);
   }
 }

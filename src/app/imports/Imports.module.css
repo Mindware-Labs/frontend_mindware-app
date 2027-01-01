@@ -88,6 +88,7 @@
 }
 
 .end > span {
+  flex: 1 1 12rem;
   color: var(--ink-muted);
 }
 
@@ -104,11 +105,17 @@
   gap: var(--space-4);
 }
 
-/* Qué se carga y cómo se prepara, a partes iguales y con la misma altura. */
+/* Qué se carga y cómo se prepara, con la misma altura. Lo primero pide menos ancho: lo demás es para los ejemplos. */
 .halves {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr));
   gap: var(--space-4);
+}
+
+@media (min-width: 80rem) {
+  .halves {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
 }
 
 .halves > section {
@@ -152,17 +159,23 @@
 
 .guide {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--space-4);
-  align-content: space-between;
+  /* De dos en dos, para que los cuatro ejemplos llenen el bloque sin dejar huecos. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 40%)), 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--space-3);
 }
 
 .guide > li {
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
   min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
 }
 
 .guide code {
@@ -171,6 +184,7 @@
 }
 
 .guide > li > span:last-child {
+  flex: 1 0 100%;
   color: var(--ink-muted);
   font-size: var(--text-sm);
 }
@@ -320,4 +334,143 @@
   justify-items: start;
   gap: var(--space-2);
   min-width: 0;
+}
+
+/* Una fila: los datos, de lo que se publica a lo que solo ve el equipo, y a la derecha cómo se verá. */
+.rowSheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+/* Un reel es muy alto: más estrecho, cabe sin alargar la ventana. */
+.rowSheet[data-reel] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+}
+
+/* Fin de guardar: el sello y qué sigue. */
+.saved {
+  display: grid;
+  gap: var(--space-4);
+  color: var(--ink-soft);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* La hora que propone la app: se distingue de los campos, que solo llevan lo ya decidido. */
+.proposal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+  transition:
+    background-color var(--base),
+    border-color var(--base);
+}
+
+.proposal > span {
+  display: grid;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.proposal > div:nth-child(2) {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.proposal > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.proposal p {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.proposal strong {
+  display: block;
+  font-weight: 600;
+}
+
+.proposal strong::first-letter {
+  text-transform: uppercase;
+}
+
+.proposal[data-done] {
+  border-color: var(--ok-line);
+  background: var(--ok-soft);
+}
+
+.proposal[data-done] > span {
+  color: var(--ok);
+}
+
+/* Se queda a la vista si los datos son largos. */
+.look {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Dos por fila y del mismo ancho, alineadas con los bordes de la publicación. */
+.tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(max-content, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 23rem;
+}
+
+/* Las dos flechas, en una sola pieza con el aspecto de un botón. */
+.shift {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.shift:last-child {
+  grid-column: 1 / -1;
+}
+
+.shift > span {
+  font-weight: 500;
+}
+
+.shift button {
+  height: calc(var(--control-md) - 2px);
+  border: 0;
+  border-radius: calc(var(--radius-lg) - 1px);
+}
+
+@media (max-width: 56rem) {
+  .rowSheet,
+  .rowSheet[data-reel] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Primero la publicación, después sus datos. */
+  .look {
+    position: static;
+    order: -1;
+    justify-items: center;
+  }
 }

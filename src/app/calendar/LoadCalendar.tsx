@@ -28,7 +28,8 @@ import { LoadError } from '../LoadError'
 import { useAction } from '../useAction'
 import css from './Calendar.module.css'
 import { CalendarGuide, TEMPLATE } from './CalendarGuide'
-import { ConvertView, useConvert } from './Convert'
+import { calendarPrompt } from './calendarPrompt'
+import { calendarSteps, ConvertView, useConvert } from './Convert'
 import { type Compared, type Comparison, type Loaded } from './planned'
 import { BriefModal, FormatBadge } from './PlannedModal'
 
@@ -54,7 +55,7 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
   const [part, setPart] = useState<Part>('cargar')
   const loaded = useLoad(() => api<Loaded[]>('GET', '/calendars'))
   const [converting, setConverting] = useState(false)
-  const convert = useConvert()
+  const convert = useConvert(calendarPrompt)
   // Hacia dónde se fue la última vez, para que lo nuevo entre por ese lado.
   const [turn, setTurn] = useState(0)
   const [ready, setReady] = useState<Ready>()
@@ -170,7 +171,7 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
         {ready ? (
           <Review found={ready.found} remove={remove} onRemove={setRemove} />
         ) : converting ? (
-          <ConvertView {...convert} />
+          <ConvertView {...convert} steps={calendarSteps} />
         ) : (
           <Tabs<Part>
             full

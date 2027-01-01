@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import css from './SuccessSeal.module.css'
 
-/** Sello animado de una tarea terminada. Solo cuando la pantalla entera es la confirmación. */
+/** Sello animado de una tarea terminada. Solo cuando la pantalla o la ventana entera es la confirmación. */
 export function SuccessSeal({ icon: Icon }: { icon: LucideIcon }) {
   return (
     <div className={css.seal} aria-hidden>

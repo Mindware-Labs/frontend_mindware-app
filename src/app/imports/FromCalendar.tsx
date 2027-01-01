@@ -1,5 +1,4 @@
 import { CalendarDays, FileUp, Images } from 'lucide-react'
-import { useState } from 'react'
 import { Button, ButtonLink, EmptyState, Modal, Panel, Progress, SelectField, Skeleton, today } from '../../ui'
 import { api, type ApiError } from '../api'
 import { showDay, showMoment } from '../dates'
@@ -9,21 +8,28 @@ import { useAction } from '../useAction'
 import css from './Imports.module.css'
 import type { CalendarChoice } from './types'
 
+/** Vienen del más nuevo al más antiguo: se propone el que está en curso o, si no, el próximo. */
+export const chosenIn = (data: CalendarChoice[], picked?: string) =>
+  data.find(({ id }) => id === picked) ?? data.findLast(({ endsOn }) => endsOn >= today()) ?? data[0]
+
 /** Elegir el calendario que se va a completar con sus fotos y videos. */
 export function FromCalendar({
   data,
   error,
   reload,
+  picked,
+  onPick,
   onOpen,
 }: {
   data?: CalendarChoice[]
   error: ApiError | null
   reload: () => Promise<void>
+  picked?: string
+  onPick: (id: string) => void
   /** Ir a la carga. */
   onOpen: (id: string) => void
 }) {
   const { running, run } = useAction()
-  const [picked, setPicked] = useState<string>()
   const waiting = useDialog<CalendarChoice>()
 
   if (error) return <LoadError error={error} retry={reload} />
@@ -45,9 +51,8 @@ export function FromCalendar({
     )
   }
 
-  // Vienen del más nuevo al más antiguo: se propone el que está en curso o, si no, el próximo.
-  const next = data.findLast(({ endsOn }) => endsOn >= today()) ?? data[0]!
-  const calendar = data.find(({ id }) => id === picked) ?? next
+  const calendar = chosenIn(data, picked)!
+  const left = calendar.total - calendar.filled
 
   const start = (fresh: boolean) =>
     run('start', async () => {
@@ -66,7 +71,7 @@ export function FromCalendar({
           <SelectField
             label="Calendario"
             value={calendar.id}
-            onChange={setPicked}
+            onChange={onPick}
             options={data.map(({ id, name }) => ({ value: id, label: name }))}
           />
         )}
@@ -81,14 +86,18 @@ export function FromCalendar({
             label={`Avance de ${calendar.name}`}
             parts={[
               { label: 'Con foto o video', value: calendar.filled, tone: 'accent' },
-              { label: 'Por subir', value: calendar.total - calendar.filled, tone: 'neutral' },
+              { label: 'Por subir', value: left, tone: 'neutral' },
             ]}
           />
         ) : (
           <p className={css.muted}>Solo tiene historias, que se publican a mano.</p>
         )}
         <div className={css.end}>
-          <span>{calendar.open && `Hay una carga de ${calendar.open.author} sin guardar.`}</span>
+          <span>
+            {calendar.open
+              ? `Hay una carga de ${calendar.open.author} sin guardar.`
+              : calendar.total > 0 && (left ? `${left === 1 ? 'Falta 1' : `Faltan ${left}`} por subir.` : 'Todas tienen su foto o video. Si subes otra, te preguntamos antes de cambiarla.')}
+          </span>
           <Button
             variant="primary"
             icon={Images}

@@ -1,11 +1,16 @@
 .shell {
   display: grid;
+  /* Solo se desplaza `main`: nada puede alargar la ventana y sacar otra barra. */
+  position: relative;
   grid-template-columns: auto minmax(0, 1fr);
   height: 100dvh;
+  overflow: clip;
 }
 
 .main {
   display: grid;
+  /* Lo colocado en absoluto, como el texto para lectores de pantalla, se queda dentro y se desplaza con ella. */
+  position: relative;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   /* Sin esto, lo que se desplaza por dentro se encoge en vez de alargar la página. */

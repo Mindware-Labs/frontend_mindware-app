@@ -34,7 +34,8 @@ export function useScreen() {
   return { at, screen: form ? last.current! : at }
 }
 
-const LEAVE = 300
+/** Algo más que `--window-out`, para que la salida termine. */
+const LEAVE = 320
 
 /** El formulario que pide la dirección. */
 export function FormWindow({ at }: { at: Location }) {

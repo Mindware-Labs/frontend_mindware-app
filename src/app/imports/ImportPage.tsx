@@ -1,5 +1,5 @@
 import { CircleAlert, CircleHelp, Clock, Ellipsis, FileX, FileX2, ImageUp, Megaphone, RotateCcw, Save, Send, Shapes, Trash2, Undo2, X } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import {
   Badge,
@@ -17,6 +17,7 @@ import {
   RowActions,
   SelectField,
   Skeleton,
+  SuccessSeal,
   Table,
   Tags,
   Thumb,
@@ -63,6 +64,10 @@ const groups = [
 
 const amount = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
+/** Lo guardado que sigue en borrador. En un calendario lo dice su estado; en una carpeta, lo que ya se envió desde aquí. */
+const draftsIn = (rows: Row[], sent: ReadonlySet<string>) =>
+  rows.flatMap(({ postId, plannedId, targetStatus }) => (postId && (plannedId ? targetStatus === 'borrador' : !sent.has(postId)) ? postId : []))
+
 function Showing({ id }: { id: string }) {
   const navigate = useNavigate()
   const toast = useToast()
@@ -77,6 +82,10 @@ function Showing({ id }: { id: string }) {
   const undoing = useDialog<true>()
   const discarding = useDialog<true>()
   const deciding = useDialog<Row[]>()
+  // Segunda parte de la ventana de guardar: lo que queda en borrador, recién guardado o de antes.
+  const [drafts, setDrafts] = useState<{ count: number; fresh: boolean }>()
+  const savedAt = useRef(0)
+  const [sent, setSent] = useState<ReadonlySet<string>>(new Set())
   const { sending, problem, send, cancel } = useSending()
   const [group, setGroup] = useState<Row['state'] | 'todas'>('todas')
   const data = changed ?? loaded
@@ -103,14 +112,38 @@ function Showing({ id }: { id: string }) {
   const chosen = marked.map((row) => row.id)
   // La fecha de una publicación que ya existe se cambia en ella.
   const undated = marked.filter((row) => !row.targetId).map((row) => row.id)
-  // En un calendario, algunas pueden estar ya en revisión o aprobadas.
-  const ids = rows.flatMap(({ postId, plannedId, targetStatus }) => (postId && (!plannedId || targetStatus === 'borrador') ? postId : []))
+  const ids = draftsIn(rows, sent)
   // Si el grupo que se veía se queda vacío, se vuelve a ver todo.
   const count = (state: Row['state']) => rows.filter((row) => row.state === state).length
   const shownGroup = group !== 'todas' && count(group) ? group : 'todas'
 
   const patch = (which: string[], changes: Record<string, unknown>) =>
     api<ImportDetail>('PATCH', `/imports/${id}/rows`, { ids: which, changes }).then(setChanged)
+
+  const save = () =>
+    run('save', async () => {
+      const next = await api<ImportDetail>('POST', `/imports/${id}/save`)
+      setChanged(next)
+      setSelected(new Set())
+      const count = draftsIn(next.rows, sent).length
+      savedAt.current = Date.now()
+      if (count) setDrafts({ count, fresh: true })
+      else saving.close()
+    })
+
+  const submit = () =>
+    run('submit', async () => {
+      const outcomes = await api<Outcome[]>('POST', '/posts/submit', { ids })
+      const done = outcomes.filter(({ ok }) => ok)
+      setSent(new Set([...sent, ...done.map((outcome) => outcome.id)]))
+      saving.close()
+      setChanged(await api<ImportDetail>('GET', `/imports/${id}`))
+      if (done.length) {
+        toast({ title: done.length === 1 ? '1 enviada a revisión' : `${done.length} enviadas a revisión`, detail: 'Avisamos al resto del equipo.' })
+      }
+      if (done.length < outcomes.length) toast({ tone: 'warn', title: 'Algunas no se enviaron', detail: explainFailures(outcomes) })
+      await pulse.refresh()
+    })
 
   const receive = (files: PickedFile[]) =>
     send(files.length, async (onProgress, signal) => {
@@ -174,7 +207,8 @@ function Showing({ id }: { id: string }) {
             {rowStates[state].label}
           </Badge>
           {issues.slice(0, 3).map(({ message }) => (
-            <span key={message}>{message}</span>
+            // La hora propuesta ya se lee en su columna.
+            <span key={message}>{message.startsWith('Sin hora:') ? 'Falta confirmar la hora.' : message}</span>
           ))}
           {issues.length > 3 && <span>Y {issues.length - 3} más.</span>}
           {targetId && (state === 'lista' || state === 'aviso') && <span>Cambia la publicación que ya existe.</span>}
@@ -203,8 +237,27 @@ function Showing({ id }: { id: string }) {
                   Descartar
                 </Button>
               )}
+              {ids.length > 0 && (
+                <Button
+                  variant={toSave > 0 ? 'secondary' : 'primary'}
+                  icon={Send}
+                  onClick={() => {
+                    setDrafts({ count: ids.length, fresh: false })
+                    saving.show(true)
+                  }}
+                >
+                  {`Enviar ${ids.length} a revisión`}
+                </Button>
+              )}
               {toSave > 0 && (
-                <Button variant="primary" icon={Save} onClick={() => saving.show(true)}>
+                <Button
+                  variant="primary"
+                  icon={Save}
+                  onClick={() => {
+                    setDrafts(undefined)
+                    saving.show(true)
+                  }}
+                >
                   Guardar {calendar ? amount(toSave, 'publicación', 'publicaciones') : amount(toSave, 'borrador', 'borradores')}
                 </Button>
               )}
@@ -214,32 +267,6 @@ function Showing({ id }: { id: string }) {
       />
       <div className={css.fill} data-cascade data-leave={leaving || undefined}>
         {!open && <Notice title="Esta carga se deshizo">Se eliminó lo que creó y lo que cambió volvió a como estaba, salvo lo que ya se había publicado. Para volver a cargarla, empieza una nueva.</Notice>}
-        {open && ids.length > 0 && (
-          <Notice
-            tone="ok"
-            title={ids.length === 1 ? '1 publicación guardada como borrador' : `${ids.length} publicaciones guardadas como borrador`}
-            action={
-              <Button
-                size="sm"
-                icon={Send}
-                loading={running === 'submit'}
-                onClick={() =>
-                  void run('submit', async () => {
-                    const outcomes = await api<Outcome[]>('POST', '/posts/submit', { ids })
-                    const sent = outcomes.filter(({ ok }) => ok).length
-                    if (sent) toast({ title: sent === 1 ? '1 enviada a revisión' : `${sent} enviadas a revisión` })
-                    if (sent < outcomes.length) toast({ tone: 'warn', title: 'Algunas no se enviaron', detail: explainFailures(outcomes) })
-                    await pulse.refresh()
-                  })
-                }
-              >
-                Enviarlas a revisión
-              </Button>
-            }
-          >
-            No saldrán hasta que alguien las apruebe.
-          </Notice>
-        )}
         {open && calendar && !data.import.calendarId && (
           <Notice tone="warn" title="Este calendario se eliminó">
             Lo que no se guardó ya no se puede completar. Las publicaciones creadas se conservan.
@@ -259,7 +286,7 @@ function Showing({ id }: { id: string }) {
             <DropZone
               folder
               title={`Suelta aquí las fotos y videos de ${data.import.name.toLowerCase()}`}
-              hint={`Cada archivo va a su publicación por el código: ${rows[0]?.code ?? 'P1'}.png. En un carrusel, ${rows[0]?.code ?? 'P1'}-1.png, ${rows[0]?.code ?? 'P1'}-2.png, o una carpeta con el código.`}
+              hint={`Cada archivo lleva el código que su publicación tiene en el calendario: ${rows[0]?.code ?? 'P1'}.png. En un carrusel, ${rows[0]?.code ?? 'P1'}-1.png, ${rows[0]?.code ?? 'P1'}-2.png, o una carpeta con ese código.`}
               accept={MEDIA_TYPES}
               onFiles={(files) => void receive(files)}
             />
@@ -453,13 +480,19 @@ function Showing({ id }: { id: string }) {
         onSave={(changes) => void run('bulk', () => patch(bulk.value === 'time' ? undated : chosen, changes), 'Filas cambiadas').then((ok) => ok && bulk.close())}
       />
       <Modal
+        key={`s${saving.key}`}
         eyebrow="Carga masiva"
         open={saving.open}
         onClose={saving.close}
-        busy={running === 'save'}
+        busy={running === 'save' || running === 'submit'}
         size="sm"
-        title={`¿Guardar ${calendar ? amount(toSave, 'publicación', 'publicaciones') : amount(toSave, 'borrador', 'borradores')}?`}
-        description={[
+        stage={drafts ? 'enviar' : 'guardar'}
+        title={
+          drafts
+            ? `${amount(drafts.count, 'publicación', 'publicaciones')} ${drafts.fresh ? (drafts.count === 1 ? 'guardada' : 'guardadas') : 'en borrador'}`
+            : `¿Guardar ${calendar ? amount(toSave, 'publicación', 'publicaciones') : amount(toSave, 'borrador', 'borradores')}?`
+        }
+        description={drafts ? undefined : [
           `${summary.ready} ${summary.ready === 1 ? 'lista' : 'listas'} y ${summary.warned} con aviso.`,
           summary.updates
             ? `${amount(summary.updates, 'cambia una publicación que ya existe', 'cambian publicaciones que ya existen')}; si estaba aprobada, vuelve a borrador.`
@@ -469,28 +502,46 @@ function Showing({ id }: { id: string }) {
           'Nada se publica: después hay que aprobarlas.',
         ].join(' ')}
         footer={
-          <>
-            <Button disabled={running === 'save'} onClick={saving.close}>
-              Cancelar
-            </Button>
-            <Button
-              variant="primary"
-              loading={running === 'save'}
-              onClick={() =>
-                void run('save', () => api<ImportDetail>('POST', `/imports/${id}/save`).then(setChanged), calendar ? 'Publicaciones guardadas' : 'Borradores guardados').then(
-                  (ok) => {
-                    if (!ok) return
-                    setSelected(new Set())
-                    saving.close()
-                  },
-                )
-              }
-            >
-              Guardar
-            </Button>
-          </>
+          drafts ? (
+            <>
+              <Button key="later" autoFocus disabled={running === 'submit'} onClick={saving.close}>
+                Ahora no
+              </Button>
+              <Button
+                key="send"
+                variant="primary"
+                icon={Send}
+                loading={running === 'submit'}
+                // Un doble clic en «Guardar» no debe enviarlas.
+                onClick={() => Date.now() - savedAt.current > 500 && void submit()}
+              >
+                Enviar a revisión
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button key="cancel" disabled={running === 'save'} onClick={saving.close}>
+                Cancelar
+              </Button>
+              <Button key="save" variant="primary" loading={running === 'save'} onClick={() => void save()}>
+                Guardar
+              </Button>
+            </>
+          )
         }
-      />
+      >
+        {drafts && (
+          <div className={css.saved}>
+            {drafts.fresh && <SuccessSeal icon={Save} />}
+            <p>
+              {drafts.count === 1
+                ? 'Está en borrador. Envíala a revisión para que el equipo la apruebe.'
+                : 'Están en borrador. Envíalas a revisión para que el equipo las apruebe.'}{' '}
+              Hasta entonces no se publica nada.
+            </p>
+          </div>
+        )}
+      </Modal>
       <ConfirmModal
         eyebrow="Carga masiva"
         open={undoing.open}

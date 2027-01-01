@@ -7,7 +7,7 @@ import css from './Calendar.module.css'
 export const TEMPLATE = '/plantilla-cargar-calendario.xlsx'
 
 type Need = 'si' | 'recomendada' | 'no'
-type Field = { name: string; need: Need; what: string; example: string }
+export type Field = { name: string; need: Need; what: string; example: string }
 
 const needs = {
   si: { label: 'Obligatoria', tone: 'accent' },
@@ -64,7 +64,7 @@ const holidays: Field[] = [
   { name: 'Nombre', need: 'si', what: 'Lo que se verá junto al número del día. Hasta 80 caracteres.', example: 'Feriado, Reyes' },
 ]
 
-function Fields({ title, note, caption, rows }: { title: string; note: string; caption: string; rows: Field[] }) {
+export function Fields({ title, note, caption, rows }: { title: string; note: string; caption: string; rows: Field[] }) {
   return (
     <section className={css.fields}>
       <h3>{title}</h3>

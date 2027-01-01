@@ -33,7 +33,7 @@ const MAX_CAPTION = 2200
 const NONE = 'ninguna'
 
 /** Qué es cada tipo y qué piezas lleva. */
-const types: Record<Format, { detail: string; accept: string; empty: string; hint: string }> = {
+export const types: Record<Format, { detail: string; accept: string; empty: string; hint: string }> = {
   imagen: {
     detail: 'Una sola imagen.',
     accept: 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp',
@@ -53,7 +53,7 @@ const types: Record<Format, { detail: string; accept: string; empty: string; hin
     hint: 'MP4 o MOV.',
   },
 }
-const isVideo = ({ type, name }: File) => type.startsWith('video/') || /\.(mp4|mov|m4v)$/i.test(name)
+export const isVideo = ({ type, name }: File) => type.startsWith('video/') || /\.(mp4|mov|m4v)$/i.test(name)
 
 type Upload = { id: string; name: string; progress: number; error?: string }
 

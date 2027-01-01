@@ -4,14 +4,15 @@ import { useNavigate } from 'react-router'
 import { Badge, DropZone, EmptyState, Notice, Segmented, Slide, Table, useToast, type PickedFile } from '../../ui'
 import { api } from '../api'
 import { showMoment } from '../dates'
-import { useLoad } from '../hooks'
+import { useDialog, useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
 import { PageHeader } from '../PageHeader'
 import { MEDIA_TYPES } from '../posts/upload'
 import { FolderGuide, NamesGuide } from './FileGuide'
-import { FromCalendar } from './FromCalendar'
+import { chosenIn, FromCalendar } from './FromCalendar'
 import css from './Imports.module.css'
 import { askAhead, useLeaving } from './open'
+import { PrepareModal, wayTitle, type Part, type Way } from './PrepareModal'
 import { sendFolder } from './send'
 import type { CalendarChoice, Import } from './types'
 import { SendingPanel, useSending } from './useSending'
@@ -21,7 +22,9 @@ export function Imports() {
   const toast = useToast()
   const { data, error, reload } = useLoad(() => api<Import[]>('GET', '/imports'))
   const calendars = useLoad(() => api<CalendarChoice[]>('GET', '/imports/calendars'))
-  const [way, setWay] = useState<'calendario' | 'carpeta'>('calendario')
+  const [way, setWay] = useState<Way>('calendario')
+  const [picked, setPicked] = useState<string>()
+  const help = useDialog<Part>()
   // Hacia dónde se cambió, para que lo nuevo entre por ese lado.
   const [turn, setTurn] = useState(0)
   const { leaving, leave } = useLeaving()
@@ -49,7 +52,7 @@ export function Imports() {
   return (
     <>
       <PageHeader
-        title="Carga masiva"
+        title={wayTitle(way)}
         tabs={
           !sending && (
             <Segmented
@@ -82,8 +85,8 @@ export function Imports() {
             <div className={css.halves}>
               {way === 'calendario' ? (
                 <>
-                  <FromCalendar {...calendars} onOpen={openImport} />
-                  <NamesGuide />
+                  <FromCalendar {...calendars} picked={picked} onPick={setPicked} onOpen={openImport} />
+                  <NamesGuide onHelp={help.show} />
                 </>
               ) : (
                 <>
@@ -94,12 +97,22 @@ export function Imports() {
                     accept={`${MEDIA_TYPES},.xlsx`}
                     onFiles={(files) => void sendAll(files)}
                   />
-                  <FolderGuide />
+                  <FolderGuide onHelp={help.show} />
                 </>
               )}
             </div>
           </Slide>
         </div>
+      )}
+      {help.value && (
+        <PrepareModal
+          key={help.key}
+          way={way}
+          start={help.value}
+          calendar={chosenIn(calendars.data ?? [], picked)}
+          open={help.open}
+          onClose={help.close}
+        />
       )}
       <LoadError error={error} retry={reload} />
       {(data || !error) && (
