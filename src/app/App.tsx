@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   CalendarDays,
   Camera,
   FileText,
@@ -12,6 +13,7 @@ import {
   UserRound,
   Users,
 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { BrowserRouter, type Location, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { ButtonLink, EmptyState, SideNav } from '../ui'
 import { ConfirmEmail } from './access/ConfirmEmail'
@@ -24,7 +26,7 @@ import { Calendar } from './calendar/Calendar'
 import { CampaignPage } from './campaigns/CampaignPage'
 import { Campaigns } from './campaigns/Campaigns'
 import { useEntrance } from './entrance'
-import { FormWindow, useScreen } from './FormWindow'
+import { FormWindow, isForm, useScreen } from './FormWindow'
 import { Home } from './home/Home'
 import { ImportPage } from './imports/ImportPage'
 import { Imports } from './imports/Imports'
@@ -41,6 +43,7 @@ import { Review } from './review/Review'
 import { SessionProvider, usePerson, useSession } from './session'
 import { SystemStatus } from './SystemStatus'
 import { Team } from './team/Team'
+import { Welcome } from './welcome/Welcome'
 
 export const App = () => (
   <BrowserRouter>
@@ -92,7 +95,7 @@ function Private({ at, type }: { at: Location; type: ReturnType<typeof useNaviga
   return (
     <PulseProvider>
       <div className={css.shell}>
-        <Navigation />
+        <Navigation covered={isForm(at)} />
         <Main type={type} />
       </div>
       <FormWindow at={at} />
@@ -109,11 +112,31 @@ function Main({ type }: { type: ReturnType<typeof useNavigationType> }) {
   )
 }
 
-function Navigation() {
+/** Lo que espera la bienvenida para salir. */
+const WELCOME = 1400
+
+/** `covered`: hay un formulario abierto encima; la bienvenida espera a que se cierre. */
+function Navigation({ covered }: { covered: boolean }) {
   const { setStatus, refresh } = useSession()
   const person = usePerson()
   const navigate = useNavigate()
   const { known, unread, review, stopped, connected } = usePulse()
+  const [guide, setGuide] = useState(false)
+  const first = person.welcomed === false
+  // La bienvenida no llega con la pantalla, sino cuando ya se vio.
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    if (!first || covered) return setSettled(false)
+    const timer = setTimeout(() => setSettled(true), WELCOME)
+    return () => clearTimeout(timer)
+  }, [first, covered])
+  const closeGuide = () => {
+    setGuide(false)
+    if (!first) return
+    setStatus({ step: 'ready', person: { ...person, welcomed: true } })
+    // Si no se pudo anotar, saldrá otra vez en la próxima visita.
+    void api('POST', '/profile/welcome').catch(() => {})
+  }
   const leave = async () => {
     try {
       await api('DELETE', '/session')
@@ -124,45 +147,49 @@ function Navigation() {
     }
   }
   return (
-    <SideNav
-      sections={[
-        {
-          title: 'General',
-          items: [
-            { to: '/', label: 'Inicio', icon: House },
-            { to: '/calendario', label: 'Calendario', icon: CalendarDays },
-            { to: '/aprobaciones', label: 'Aprobaciones', icon: ShieldCheck, count: review },
-          ],
-        },
-        {
-          title: 'Contenido',
-          items: [
-            { to: '/publicaciones', label: 'Publicaciones', icon: FileText },
-            { to: '/campanas', label: 'Campañas', icon: Megaphone },
-            { to: '/carga', label: 'Carga masiva', icon: FolderUp },
-          ],
-        },
-        {
-          title: 'Administración',
-          items: [
-            {
-              to: '/instagram',
-              label: 'Instagram',
-              icon: Camera,
-              alert: stopped ? 'Publicaciones detenidas' : connected ? undefined : 'Sin conectar',
-            },
-            { to: '/equipo', label: 'Equipo', icon: Users },
-            { to: '/auditoria', label: 'Auditoría', icon: ScrollText },
-          ],
-        },
-      ]}
-      bell={{ count: known ? unread : undefined, children: (panel) => <NoticesPanel {...panel} /> }}
-      person={{ ...person, photo: photoUrl(person.photo) }}
-      personMenu={[
-        { label: 'Mi perfil', icon: UserRound, onSelect: () => void navigate('/perfil') },
-        { label: 'Cerrar sesión', icon: LogOut, onSelect: () => void leave(), danger: true },
-      ]}
-    />
+    <>
+      <SideNav
+        sections={[
+          {
+            title: 'General',
+            items: [
+              { to: '/', label: 'Inicio', icon: House },
+              { to: '/calendario', label: 'Calendario', icon: CalendarDays },
+              { to: '/aprobaciones', label: 'Aprobaciones', icon: ShieldCheck, count: review },
+            ],
+          },
+          {
+            title: 'Contenido',
+            items: [
+              { to: '/publicaciones', label: 'Publicaciones', icon: FileText },
+              { to: '/campanas', label: 'Campañas', icon: Megaphone },
+              { to: '/carga', label: 'Carga masiva', icon: FolderUp },
+            ],
+          },
+          {
+            title: 'Administración',
+            items: [
+              {
+                to: '/instagram',
+                label: 'Instagram',
+                icon: Camera,
+                alert: stopped ? 'Publicaciones detenidas' : connected ? undefined : 'Sin conectar',
+              },
+              { to: '/equipo', label: 'Equipo', icon: Users },
+              { to: '/auditoria', label: 'Auditoría', icon: ScrollText },
+            ],
+          },
+        ]}
+        bell={{ count: known ? unread : undefined, children: (panel) => <NoticesPanel {...panel} /> }}
+        person={{ ...person, photo: photoUrl(person.photo) }}
+        personMenu={[
+          { label: 'Mi perfil', icon: UserRound, onSelect: () => void navigate('/perfil') },
+          { label: 'Guía de la app', icon: BookOpen, onSelect: () => setGuide(true) },
+          { label: 'Cerrar sesión', icon: LogOut, onSelect: () => void leave(), danger: true },
+        ]}
+      />
+      <Welcome open={guide || (first && !covered && settled)} name={person.name} first={first} onClose={closeGuide} />
+    </>
   )
 }
 

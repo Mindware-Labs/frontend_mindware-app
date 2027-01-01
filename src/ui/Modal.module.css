@@ -224,6 +224,69 @@
   line-height: 1.6;
 }
 
+/* Un anuncio: la ventana sube despacio y lo de dentro llega después, por partes. */
+.modal.announce {
+  transform: translate(var(--to-x, 0), var(--to-y, 24px)) scale(var(--to-scale, 0.96));
+  transition:
+    opacity var(--announce-out) cubic-bezier(0.6, 0, 0.9, 0.5),
+    transform var(--announce-out) cubic-bezier(0.5, 0, 0.3, 1),
+    overlay var(--announce-out) allow-discrete,
+    display var(--announce-out) allow-discrete;
+}
+
+.modal.announce[open] {
+  transform: none;
+  transition:
+    opacity var(--slow) var(--ease-out),
+    transform var(--announce-in) var(--ease),
+    overlay var(--announce-in) allow-discrete,
+    display var(--announce-in) allow-discrete;
+}
+
+@starting-style {
+  .modal.announce[open] {
+    opacity: 0;
+    transform: translateY(48px) scale(0.92);
+  }
+}
+
+.modal.announce::backdrop {
+  transition-duration: var(--announce-out);
+}
+
+.modal.announce[open]::backdrop {
+  transition-duration: var(--announce-in);
+}
+
+.announce[open] .header > div,
+.announce[open] .body,
+.announce[open] .footer > * {
+  animation: arrive var(--announce-in) var(--ease) 140ms backwards;
+}
+
+.announce[open] .body {
+  animation-delay: 240ms;
+}
+
+.announce[open] .footer > * {
+  animation-delay: 340ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announce[open] .header > div,
+  .announce[open] .body,
+  .announce[open] .footer > * {
+    animation: none;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
 @media (max-width: 40rem) {
   .header,
   .body,

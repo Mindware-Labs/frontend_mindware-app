@@ -100,6 +100,7 @@ Plastifar usa Tailwind y esta app usa CSS Modules: se traducen los valores, no s
 | Confirmación breve | `useToast` |
 | Proceso con pasos reales | `Steps` |
 | Formulario largo dividido en pasos | `Stepper`, con `Slide` para el contenido |
+| Algo para leer, dividido en temas | `Chapters`, dentro de un `Modal` `lg` |
 | Foto o iniciales de una persona | `Avatar` |
 | Menú de la app | `SideNav` |
 | Ir a otra pantalla con aspecto de botón | `ButtonLink` |
@@ -127,7 +128,7 @@ La etiqueta va encima, pequeña y gris. El error sale debajo con icono y una sac
 
 ### Menú
 
-`SideNav` agrupa las pantallas en General, Contenido y Administración. La opción actual lleva un fondo gris y una barra amatista que viajan hasta la siguiente. Al pie van la persona, que abre «Mi perfil» y «Cerrar sesión», y la campana de notificaciones.
+`SideNav` agrupa las pantallas en General, Contenido y Administración. La opción actual lleva un fondo gris y una barra amatista que viajan hasta la siguiente. Al pie van la persona, que abre «Mi perfil», «Guía de la app» y «Cerrar sesión», y la campana de notificaciones.
 
 La campana (`Bell`) sigue la de Plastifar: cuenta lo que falta por leer, se mece cuando llega algo y abre un panel junto al menú, sin cambiar de pantalla. Dentro (`notices/NoticesPanel.tsx`) van agrupadas por día, con «Todas» y «Sin leer»; al señalar una salen sus acciones. No hay una pantalla de avisos.
 
@@ -207,6 +208,10 @@ Publicación, campaña y carga de calendario conservan su dirección, pero se ab
 - **Campaña** se guarda con el botón. Con cambios sin guardar, cerrar pregunta antes (`useDiscard`).
 - **Publicación** se guarda sola mientras se escribe, y el pie dice cómo va. Su página es solo de lectura, con «Editar».
 
+### Bienvenida
+
+`welcome/Welcome.tsx` explica qué es la app en cinco temas. Sale sola la primera vez que alguien entra, encima de la pantalla; si hay un formulario abierto, espera a que se cierre. No llega con la pantalla, sino un momento después (`announce` en `Modal`): la ventana sube despacio y su contenido entra por partes. Al cerrarla se recoge hacia la persona, al pie del menú, que es donde se vuelve a abrir. Al cerrarla, el servidor lo recuerda y no vuelve a salir sola. Se abre otra vez en el menú de la persona, con «Guía de la app». Si cambia una pantalla, un estado o una regla, se actualiza también `welcome/chapters.tsx`.
+
 ### Desplegables
 
 `SelectField` sustituye al desplegable del navegador en toda la app. La lista sale del campo, gira la flecha y se recoge al elegir; si no cabe debajo, se abre hacia arriba. Admite iconos, error, ayuda y campo desactivado.
@@ -247,6 +252,7 @@ Onest en títulos, etiquetas de campo y etiquetas de estado; Geist en todo lo de
 |---|---|---|
 | `--fast` | 160 ms | Señalar, pulsar y cerrar |
 | `--window-in` / `--window-out` | 460 / 260 ms | Abrir y cerrar una modal: sube y se posa con `--ease-settle`, y el fondo se oscurece a la vez; al cerrar baja apenas y se desvanece. El cajón lateral entra y sale por su lado |
+| `--announce-in` / `--announce-out` | 760 / 520 ms | Un anuncio que sale solo, como la bienvenida |
 | `--base` | 280 ms | Abrir menús, desplegables, calendario, reloj y pestañas |
 | `--slow` | 400 ms | Cambiar el tamaño de una modal y el contenido de unas pestañas. Completar un paso, mostrar un aviso o pasar de mes o semana en el calendario |
 

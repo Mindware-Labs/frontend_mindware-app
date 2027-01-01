@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { api, whenSessionEnds } from './api'
 
-export type Person = { id: string; name: string; email: string; photo: string | null }
+export type Person = { id: string; name: string; email: string; photo: string | null; welcomed: boolean }
 
 /** Qué falta para entrar: contraseña, configurar los dos pasos, código o nada. */
 export type SessionStatus =

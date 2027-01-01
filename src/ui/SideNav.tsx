@@ -103,8 +103,8 @@ function Drawer(props: SideNavProps) {
         aria-label="Menú"
         onClose={(event) => event.target === event.currentTarget && setOpen(false)}
         onPointerDown={(event) => event.target === event.currentTarget && setOpen(false)}
-        // También al pulsar la pantalla en la que ya se está.
-        onClick={(event) => (event.target as Element).closest('a') && setOpen(false)}
+        // También al pulsar la pantalla en la que ya se está, o una opción de la persona.
+        onClick={(event) => (event.target as Element).closest('a, [role=menuitem]') && setOpen(false)}
       >
         <Side {...props} toggle={<Round icon={X} label="Cerrar el menú" onClick={() => setOpen(false)} />} />
       </dialog>
@@ -131,7 +131,7 @@ function Side({
       <nav className={css.nav} aria-label="Principal">
         <Sections sections={sections} folded={folded} />
       </nav>
-      <div className={css.foot}>
+      <div className={css.foot} data-person>
         <Menu
           label={`Tu cuenta: ${person.name}`}
           items={personMenu}

@@ -20,6 +20,8 @@ type ModalProps = {
   footer?: ReactNode
   /** Nota breve a la izquierda del pie. */
   footnote?: ReactNode
+  /** Anuncio que sale solo: llega con más calma. Al cerrarse se recoge hacia el elemento que da, donde se vuelve a abrir. */
+  announce?: () => Element | null
   /** Impide cerrar mientras hay algo en marcha. */
   busy?: boolean
 }
@@ -65,6 +67,17 @@ function useResize(dialog: RefObject<HTMLDialogElement | null>, body: RefObject<
   }, [])
 }
 
+/** Deja dicho cuánto hay del centro de la ventana al de `target`. Si no está a la vista, la ventana solo baja un poco. */
+function aim(node: HTMLElement, target: Element | null) {
+  const to = target?.getBoundingClientRect()
+  const from = node.getBoundingClientRect()
+  const set = (name: string, value?: string) => (value ? node.style.setProperty(name, value) : node.style.removeProperty(name))
+  const seen = to && to.width > 0 && to.right > 0
+  set('--to-x', seen ? `${to.left + to.width / 2 - from.left - from.width / 2}px` : undefined)
+  set('--to-y', seen ? `${to.top + to.height / 2 - from.top - from.height / 2}px` : undefined)
+  set('--to-scale', seen ? '0.12' : undefined)
+}
+
 export function Modal({
   open,
   onClose,
@@ -76,6 +89,7 @@ export function Modal({
   children,
   footer,
   footnote,
+  announce,
   busy = false,
   describedBy,
 }: ModalProps & { describedBy?: string }) {
@@ -96,7 +110,11 @@ export function Modal({
         node.querySelector<HTMLElement>('footer button')
       target?.focus()
     }
-    if (!open && node.open) node.close()
+    if (!open && node.open) {
+      if (announce) aim(node, announce())
+      node.close()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   const dismiss = () => !busy && onClose()
@@ -104,7 +122,7 @@ export function Modal({
   return (
     <dialog
       ref={dialog}
-      className={cx(css.modal, css[size])}
+      className={cx(css.modal, css[size], announce && css.announce)}
       aria-labelledby={`${id}-title`}
       aria-describedby={description ? `${id}-text` : describedBy}
       onCancel={(event) => {

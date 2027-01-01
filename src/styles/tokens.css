@@ -95,6 +95,9 @@
   /* Ventanas: se posan despacio y se van sin prisa, pero antes. */
   --window-in: 460ms;
   --window-out: 260ms;
+  /* Un anuncio llega con más calma y se va hacia donde se guarda. */
+  --announce-in: 760ms;
+  --announce-out: 520ms;
   --ease-settle: cubic-bezier(0.22, 0.8, 0.24, 1);
   --ease-leave: cubic-bezier(0.4, 0, 0.7, 0.6);
 }

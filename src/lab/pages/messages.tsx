@@ -1,8 +1,9 @@
-import { CalendarClock, CalendarPlus, Images, RotateCcw } from 'lucide-react'
+import { BookOpen, CalendarClock, CalendarPlus, Images, Route, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   Badge,
   Button,
+  Chapters,
   ConfirmModal,
   DateField,
   EmptyState,
@@ -23,6 +24,23 @@ import type { LabPage } from '../page'
 import { Row, Specimen, Stack } from '../Specimen'
 
 const parts = ['Piezas', 'Texto', 'Organización']
+
+function Reading() {
+  const [current, setCurrent] = useState(0)
+  return (
+    <Specimen title="Algo para leer, por temas" note="Todos miden lo mismo que el más alto. El contenido es de ejemplo." plain>
+      <Chapters
+        label="Temas de ejemplo"
+        current={current}
+        onChange={setCurrent}
+        chapters={[
+          { title: 'Qué es', icon: BookOpen, content: <Panel icon={BookOpen} title="Qué es">Una explicación corta.</Panel> },
+          { title: 'Cómo se publica', icon: Route, content: <Panel icon={Route} title="Cómo se publica">Otra explicación corta.</Panel> },
+        ]}
+      />
+    </Specimen>
+  )
+}
 
 function Guided() {
   const [{ step, turn }, setView] = useState({ step: 0, turn: 0 })
@@ -316,6 +334,19 @@ export const messages: LabPage[] = [
     ],
     avoid: ['Pasos inventados para entretener.', 'Porcentajes que no se pueden medir.'],
     code: `<Steps\n  label="Progreso"\n  steps={[\n    { title: 'Revisar la pieza',\n      state: 'done',\n      meta: '0.2 s' },\n    { title: 'Publicar',\n      state: 'active' },\n  ]}\n/>`,
+  },
+  {
+    id: 'temas',
+    name: 'Temas',
+    intro: 'Para explicar algo largo por partes, con el índice siempre a la vista.',
+    Demo: Reading,
+    rules: [
+      'Cada tema se entiende solo y cabe sin desplazarse en escritorio.',
+      'Va en un modal lg, con «Atrás» y «Siguiente» en el pie.',
+      'Se puede ir a cualquiera desde el índice.',
+    ],
+    avoid: ['Usarlo para un formulario: eso es Stepper.', 'Más de seis temas.'],
+    code: `<Chapters\n  label="Temas"\n  chapters={temas}\n  current={tema}\n  onChange={setTema}\n/>`,
   },
   {
     id: 'pasos',

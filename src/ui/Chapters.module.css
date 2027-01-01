@@ -1,0 +1,119 @@
+.chapters {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.index {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.index button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-md);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-muted);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--base),
+    color var(--base);
+}
+
+.index button > svg {
+  flex: none;
+}
+
+.index button:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+
+.index [aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+/* Un tema encima de otro: el sitio lo da el más alto. */
+.pages {
+  display: grid;
+  min-width: 0;
+}
+
+.page {
+  grid-area: 1 / 1;
+  display: grid;
+  min-width: 0;
+  visibility: hidden;
+}
+
+.page[data-on] {
+  visibility: visible;
+}
+
+/* No pasa de 1rem: cabe en el margen de una modal. */
+.page[data-turn] {
+  --from: 1rem;
+
+  animation: turn var(--slow) var(--ease);
+}
+
+.page[data-turn='-1'] {
+  --from: -1rem;
+}
+
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+/* En el teléfono el índice es una fila de iconos y solo se nombra el tema en el que se está. */
+@media (max-width: 40rem) {
+  .chapters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .index {
+    display: flex;
+  }
+
+  .index li {
+    flex: none;
+  }
+
+  .index li:has([aria-current]) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .index button {
+    justify-content: center;
+    gap: var(--space-2);
+  }
+
+  .index button:not([aria-current]) > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .page:not([data-on]) {
+    display: none;
+  }
+}
