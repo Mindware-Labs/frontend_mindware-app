@@ -1,13 +1,15 @@
-import { AtSign, CircleAlert, CircleCheck, KeyRound, OctagonX, Play, RefreshCw } from 'lucide-react'
-import { useState } from 'react'
+import { AtSign, CalendarClock, Gauge, Hourglass, KeyRound, ListTodo, OctagonX, Play, RefreshCw, Send, Unplug, type LucideIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Badge, Button, Columns, ConfirmModal, Details, Notice, Panel, PasswordField, Progress, Skeleton, useToast } from '../../ui'
+import { Button, ButtonLink, ConfirmModal, Details, EmptyState, Panel, PasswordField, Skeleton, Stats, Thumb, useToast } from '../../ui'
 import { api } from '../api'
-import { showAgo, showMoment } from '../dates'
+import { showAgo, showMoment, showSlot } from '../dates'
+import home from '../home/Home.module.css'
 import { useDialog, useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
 import { PageHeader } from '../PageHeader'
 import { PasswordModal } from '../PasswordModal'
+import { formatName, postUrl, thumbUrl, type PostSummary } from '../posts/post'
 import { usePulse } from '../pulse'
 import { useAction } from '../useAction'
 import css from './Instagram.module.css'
@@ -32,11 +34,15 @@ type Connection = {
   stoppedBy: string | null
 }
 
+/** Cuántas de las próximas se ven: las que caben al lado de la cuenta. */
+const SHOWN = 5
+
 export function Instagram() {
   const toast = useToast()
   const pulse = usePulse()
   const { running, run } = useAction()
   const { data: loaded, error, reload } = useLoad(() => api<Connection>('GET', '/instagram'))
+  const posts = useLoad(() => api<PostSummary[]>('GET', '/posts?status=programada'))
   const [changed, setChanged] = useState<Connection>()
   const [token, setToken] = useState('')
   const connecting = useDialog<true>()
@@ -47,9 +53,63 @@ export function Instagram() {
     setChanged(await api<Connection>('GET', '/instagram'))
     await pulse.refresh()
   }
+  const check = () => run('check', async () => setChanged(await api<Connection>('POST', '/instagram/check')), 'Conexión comprobada')
   const connect = () => {
     setToken('')
     connecting.show(true)
+  }
+
+  const scheduled = (posts.data ?? [])
+    .filter(({ scheduledAt }) => scheduledAt)
+    .toSorted((a, b) => Date.parse(a.scheduledAt!) - Date.parse(b.scheduledAt!))
+
+  const problems: { id: string; tone: 'danger' | 'warn'; icon: LucideIcon; title: string; detail: ReactNode; action: ReactNode }[] = []
+  if (data?.stoppedAt) {
+    problems.push({
+      id: 'detenidas',
+      tone: 'danger',
+      icon: OctagonX,
+      title: 'Todas las publicaciones están detenidas',
+      detail: `Las detuvo ${data.stoppedBy}, ${showMoment(data.stoppedAt)} Al reanudar, lo atrasado más de 2 horas espera una decisión.`,
+      action: (
+        <Button
+          size="sm"
+          icon={Play}
+          loading={running === 'resume'}
+          onClick={() => void run('resume', () => api('POST', '/instagram/resume').then(refresh), 'Publicaciones reanudadas')}
+        >
+          Reanudar
+        </Button>
+      ),
+    })
+  }
+  if (data?.connected && data.problem) {
+    problems.push({
+      id: 'conexion',
+      tone: data.accessLost ? 'danger' : 'warn',
+      icon: Unplug,
+      title: data.problem,
+      detail: data.problemAction,
+      action: data.accessLost && (
+        <Button size="sm" icon={KeyRound} onClick={connect}>
+          Reemplazar clave
+        </Button>
+      ),
+    })
+  }
+  if (data && data.waiting > 0) {
+    problems.push({
+      id: 'atrasadas',
+      tone: 'warn',
+      icon: Hourglass,
+      title: data.waiting === 1 ? '1 publicación atrasada espera una decisión' : `${data.waiting} publicaciones atrasadas esperan una decisión`,
+      detail: 'Elige si salen ya o en otra fecha.',
+      action: (
+        <ButtonLink size="sm" to="/">
+          Verlas en Inicio
+        </ButtonLink>
+      ),
+    })
   }
 
   return (
@@ -61,7 +121,7 @@ export function Instagram() {
             <Button
               icon={RefreshCw}
               loading={running === 'check'}
-              onClick={() => void run('check', async () => setChanged(await api<Connection>('POST', '/instagram/check')), 'Conexión comprobada')}
+              onClick={() => void check()}
             >
               Comprobar ahora
             </Button>
@@ -72,56 +132,70 @@ export function Instagram() {
       {!data && !error && <Skeleton height="16rem" />}
       {data && (
         <>
-          {data.stoppedAt && (
-            <Notice
-              tone="danger"
-              title="Todas las publicaciones están detenidas"
+          <Status data={data} next={scheduled[0]} />
+          {problems.length > 0 && (
+            <Panel icon={ListTodo} title="Por resolver">
+              <ul className={home.items}>
+                {problems.map(({ id, tone, icon: Icon, title, detail, action }) => (
+                  <li key={id}>
+                    <span className={home.mark} data-tone={tone} aria-hidden>
+                      <Icon size={16} />
+                    </span>
+                    <div>
+                      <p className={home.title}>{title}</p>
+                      <p>{detail}</p>
+                    </div>
+                    <div className={home.actions}>{action}</div>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+          <div className={home.columns} data-cascade>
+            <Panel
+              icon={Send}
+              title="Próximas en salir"
               action={
-                <Button
-                  size="sm"
-                  icon={Play}
-                  loading={running === 'resume'}
-                  onClick={() => void run('resume', () => api('POST', '/instagram/resume').then(refresh), 'Publicaciones reanudadas')}
-                >
-                  Reanudar
-                </Button>
+                scheduled.length > SHOWN && <Link to="/publicaciones?estado=programada">Ver las {scheduled.length}</Link>
               }
             >
-              {data.stoppedBy} las detuvo, {showMoment(data.stoppedAt)} Al reanudar, lo atrasado más de 2 horas espera una
-              decisión.
-            </Notice>
-          )}
-          {data.connected && data.problem && (
-            <Notice tone={data.accessLost ? 'danger' : 'warn'} title={data.problem}>
-              {data.problemAction}
-            </Notice>
-          )}
-          {data.waiting > 0 && (
-            <Notice tone="warn" title={data.waiting === 1 ? '1 publicación atrasada espera una decisión' : `${data.waiting} publicaciones atrasadas esperan una decisión`}>
-              <Link to="/">Verlas en Inicio</Link>
-            </Notice>
-          )}
-          <Columns>
-            {data.connected ? (
-              <Panel
-                icon={AtSign}
-                title={`@${data.username}`}
-                action={
-                  data.canPublish ? (
-                    <Badge tone="ok" icon={CircleCheck}>Puede publicar</Badge>
-                  ) : (
-                    <Badge tone="danger" icon={CircleAlert}>No puede publicar</Badge>
-                  )
-                }
-              >
-                <div className={css.stack}>
+              {posts.error ? (
+                <LoadError error={posts.error} retry={posts.reload} />
+              ) : !posts.data ? (
+                <Skeleton height="12rem" />
+              ) : scheduled.length ? (
+                <ul className={home.items}>
+                  {scheduled.slice(0, SHOWN).map((post) => (
+                    <li key={post.id}>
+                      <Thumb src={thumbUrl(post.thumb)} video={post.format === 'reel'} pieces={post.pieces} />
+                      <div>
+                        <p className={home.title}>
+                          <Link to={postUrl(post.id)}>{post.name}</Link>
+                        </p>
+                        <p>{formatName(post.format)}</p>
+                      </div>
+                      <time dateTime={post.scheduledAt!} className={css.when}>
+                        {showSlot(post.scheduledAt!)}
+                      </time>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState icon={CalendarClock} title="Nada programado">
+                  Al aprobar una publicación con fecha, aparece aquí.
+                </EmptyState>
+              )}
+            </Panel>
+            <Panel icon={AtSign} title="Cuenta y clave">
+              {data.connected ? (
+                <div className={css.account}>
                   <Details
                     items={[
-                      { label: 'Última comprobación', value: data.checkedAt ? showAgo(data.checkedAt) : 'Todavía ninguna' },
-                      { label: 'Conectada', value: data.connectedAt ? `${showMoment(data.connectedAt)}, por ${data.connectedBy}` : 'Sin datos' },
-                      { label: 'Próximas 24 horas', value: data.upcoming === 1 ? '1 programada' : `${data.upcoming} programadas` },
+                      { label: 'Cuenta', value: `@${data.username}` },
+                      { label: 'Conectada', value: data.connectedAt ? showMoment(data.connectedAt) : 'Sin datos' },
+                      { label: 'Por', value: data.connectedBy ?? 'Sin datos' },
                       {
-                        label: 'Clave de acceso',
+                        label: 'Clave',
                         value: (
                           <span className={css.key}>
                             Guardada y cifrada
@@ -133,43 +207,34 @@ export function Instagram() {
                       },
                     ]}
                   />
-                  {data.quotaUsed !== null && (
-                    <Progress
-                      label="Publicaciones usadas en 24 horas"
-                      total={data.quotaTotal}
-                      parts={[
-                        { label: 'Usadas en 24 horas', value: data.quotaUsed, tone: 'accent' },
-                        { label: 'Disponibles', value: Math.max(0, data.quotaTotal - data.quotaUsed), tone: 'neutral' },
-                      ]}
-                    />
+                  {!data.stoppedAt && (
+                    <div className={css.stop}>
+                      <div>
+                        <h4>Parada de emergencia</h4>
+                        <p>Nada sale hasta que alguien lo reanude. No borra nada y avisa al equipo.</p>
+                      </div>
+                      <Button variant="danger" icon={OctagonX} onClick={() => stopping.show(true)}>
+                        Detener todo
+                      </Button>
+                    </div>
                   )}
                 </div>
-              </Panel>
-            ) : (
-              <Notice
-                tone="warn"
-                title={`Falta conectar @${data.username}`}
-                action={
-                  <Button variant="primary" icon={KeyRound} onClick={connect}>
-                    Conectar
-                  </Button>
-                }
-              >
-                Necesitas la clave de acceso que creaste en Meta. Mientras tanto puedes crear, aprobar y programar, pero nada se
-                publicará.
-              </Notice>
-            )}
-            {!data.stoppedAt && (
-              <Panel icon={OctagonX} title="Botón de emergencia">
-                <div className={css.stop}>
-                  <p>Detiene todo lo programado hasta que alguien lo reanude. No borra nada y avisa al equipo.</p>
-                  <Button variant="danger" icon={OctagonX} onClick={() => stopping.show(true)}>
-                    Detener todo
-                  </Button>
-                </div>
-              </Panel>
-            )}
-          </Columns>
+              ) : (
+                <EmptyState
+                  icon={KeyRound}
+                  title={`Falta conectar @${data.username}`}
+                  action={
+                    <Button variant="primary" icon={KeyRound} onClick={connect}>
+                      Conectar
+                    </Button>
+                  }
+                >
+                  Necesitas la clave de acceso que creaste en Meta. Mientras tanto puedes crear, aprobar y programar, pero nada se
+                  publicará.
+                </EmptyState>
+              )}
+            </Panel>
+          </div>
         </>
       )}
       <PasswordModal
@@ -211,5 +276,53 @@ export function Instagram() {
         }
       />
     </>
+  )
+}
+
+/** Lo que se quiere saber al entrar: ¿puede publicar?, ¿qué sale ahora?, ¿cuánto sale hoy?, ¿cabe? */
+function Status({ data, next }: { data: Connection; next?: PostSummary }) {
+  const [state, tone] = data.stoppedAt
+    ? (['Detenido', 'danger'] as const)
+    : !data.connected
+      ? (['Sin conectar', 'danger'] as const)
+      : !data.canPublish
+        ? (['No puede publicar', 'danger'] as const)
+        : data.problem
+          ? (['Con problemas', 'warn'] as const)
+          : (['Puede publicar', 'ok'] as const)
+  return (
+    <Stats
+      compact
+      items={[
+        {
+          label: 'Estado',
+          value: state,
+          icon: tone === 'ok' ? Play : Unplug,
+          tone,
+          detail: data.checkedAt ? `Comprobado: ${showAgo(data.checkedAt).toLowerCase()}` : 'Sin comprobar todavía',
+        },
+        {
+          label: 'Próxima en salir',
+          value: next ? showSlot(next.scheduledAt!) : 'Ninguna programada',
+          icon: Send,
+          tone: next ? 'accent' : 'neutral',
+          detail: next?.name ?? 'Aprueba una para programarla',
+          to: next && postUrl(next.id),
+        },
+        {
+          label: 'Próximas 24 horas',
+          value: data.upcoming ? `${data.upcoming} ${data.upcoming === 1 ? 'programada' : 'programadas'}` : 'Ninguna',
+          icon: CalendarClock,
+          tone: data.upcoming ? 'accent' : 'neutral',
+          detail: 'Salen solas a su hora',
+        },
+        {
+          label: 'Límite de Instagram',
+          value: data.quotaUsed === null ? 'Sin datos' : `${data.quotaUsed} de ${data.quotaTotal}`,
+          icon: Gauge,
+          detail: 'Publicadas en 24 horas',
+        },
+      ]}
+    />
   )
 }
