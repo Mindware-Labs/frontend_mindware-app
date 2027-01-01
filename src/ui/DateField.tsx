@@ -86,6 +86,7 @@ export function DateField({
   disabled?: boolean
   name?: string
 }) {
+  'use no memo' // Lee el reloj: tiene que calcularse otra vez en cada pintada.
   const now = today()
   const clamp = (day: string) => (min && day < min ? min : max && day > max ? max : day)
   const start = clamp(value || now)

@@ -18,6 +18,7 @@ function groupOf({ createdAt }: Item) {
 
 /** Lo que abre la campana: como en Plastifar, agrupado por día y con sus acciones al señalar cada fila. */
 export function NoticesPanel({ open, close }: { open: boolean; close: () => void }) {
+  'use no memo' // Lee el reloj: tiene que calcularse otra vez en cada pintada.
   const navigate = useNavigate()
   const notices = useNotices(open)
   const clearing = useDialog<true>()

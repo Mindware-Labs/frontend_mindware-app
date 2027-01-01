@@ -10,7 +10,8 @@ export default defineConfig(({ mode }) => {
   return {
     // Nombres que no dependen del contenido: al cambiar un estilo, la página abierta no lo pierde.
     css: { modules: { generateScopedName: '[name]_[local]_[hash:base64:5]' } },
-    plugins: [react()],
+    // El compilador de React, en Rust: evita pintar otra vez lo que no cambió, sin escribir useMemo ni useCallback.
+    plugins: [react({ compiler: true })],
     server: {
       port: 3000,
       strictPort: true,

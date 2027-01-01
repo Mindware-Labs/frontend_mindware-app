@@ -41,6 +41,7 @@ export const urgency = (at: string | null) => {
 }
 
 export function Queue() {
+  'use no memo' // Lee el reloj: tiene que calcularse otra vez en cada pintada.
   const navigate = useNavigate()
   const { data, error, reload } = useLoad(loadQueue)
   const { values, update, active, count, clear } = useFilters(['formato', 'campana', 'persona', 'dia'] as const)

@@ -281,6 +281,7 @@ export function Instagram() {
 
 /** Lo que se quiere saber al entrar: ¿puede publicar?, ¿qué sale ahora?, ¿cuánto sale hoy?, ¿cabe? */
 function Status({ data, next }: { data: Connection; next?: PostSummary }) {
+  'use no memo' // Lee el reloj: tiene que calcularse otra vez en cada pintada.
   const [state, tone] = data.stoppedAt
     ? (['Detenido', 'danger'] as const)
     : !data.connected

@@ -29,6 +29,7 @@ function timeLeft({ state, startsOn, endsOn }: Campaign) {
 
 /** La campaña de un vistazo, de lo más urgente a lo que se consulta de vez en cuando. */
 export function CampaignSummary({ campaign, posts }: { campaign: Campaign; posts: PostSummary[] }) {
+  'use no memo' // Lee el reloj: tiene que calcularse otra vez en cada pintada.
   const { target, total, published, failed, inReview, message, link, notes } = campaign
   const state = states[campaign.state]
   const open = campaign.state !== 'cerrada'

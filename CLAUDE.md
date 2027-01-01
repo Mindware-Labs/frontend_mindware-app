@@ -12,5 +12,6 @@ Al tocar el frontend:
 1. Armar las pantallas con `src/ui`. Si falta una pieza, crearla ahí y añadirla al laboratorio (`src/lab`) antes de usarla.
 2. Escribir colores solo en `src/styles/tokens.css`.
 3. Ejecutar `npm run check` y `npm run build`, y revisar el resultado en el navegador.
+4. No escribir `useMemo`, `useCallback` ni `memo` para ahorrar trabajo: lo hace el compilador de React al construir. Un componente que lea el reloj al pintarse (`today()`, `showAgo()`, `Date.now()`) a partir de un dato que no cambia lleva `'use no memo'` en su primera línea; sin él, la hora se quedaría fija.
 
 No guardar claves en esta carpeta: OneDrive la sincroniza.
