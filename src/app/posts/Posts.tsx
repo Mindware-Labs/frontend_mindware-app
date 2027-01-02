@@ -215,7 +215,7 @@ export function DeletePost({
       onClose={onClose}
       busy={running !== undefined}
       title="¿Eliminar la publicación?"
-      description={`«${post?.name}» ${post?.status === 'programada' ? 'no saldrá y ' : ''}desaparecerá para todo el equipo. No se puede deshacer; sus últimos datos quedan en la auditoría.`}
+      description={`«${post?.name}» ${post?.status === 'programada' ? 'no saldrá y ' : ''}desaparecerá para todo el equipo, con sus fotos y videos. No se puede deshacer; sus últimos datos quedan en la auditoría.`}
       confirmLabel="Eliminar"
       onConfirm={() =>
         void run('delete', () => api('DELETE', `/posts/${post!.id}`), 'Publicación eliminada').then((ok) => ok && onDone())

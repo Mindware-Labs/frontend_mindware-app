@@ -1,6 +1,7 @@
 import { FolderOpen, Upload } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
 import { Button } from './Button'
+import { ConfirmModal } from './Modal'
 import css from './DropZone.module.css'
 
 /** `path` incluye las carpetas: «2027-01/01-ideas/1.png». */
@@ -24,7 +25,29 @@ async function walk(entry: FileSystemEntry, folder = ''): Promise<PickedFile[]> 
   }
 }
 
-/** Zona para soltar archivos. Con `folder` acepta también carpetas completas. */
+const amount = (count: number, one: string, many: string) => `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`
+
+/** Nombre de la carpeta y lo que lleva: «40 imágenes, 2 videos y 1 Excel». */
+function describe(files: PickedFile[]) {
+  const names = [...new Set(files.filter(({ path }) => path.includes('/')).map(({ path }) => path.split('/')[0]!))]
+  const count = (pattern: RegExp) => files.filter(({ file }) => pattern.test(file.name)).length
+  const images = count(/\.(jpe?g|png|webp|heic|heif|avif|gif|bmp|tiff?)$/i)
+  const videos = count(/\.(mp4|mov|m4v)$/i)
+  const sheets = count(/\.xlsx$/i)
+  const others = files.length - images - videos - sheets
+  const parts = [
+    images && amount(images, 'imagen', 'imágenes'),
+    videos && amount(videos, 'video', 'videos'),
+    sheets && `${sheets} Excel`,
+    others && amount(others, 'archivo de otro tipo', 'archivos de otro tipo'),
+  ].filter(Boolean)
+  return {
+    title: names.length === 1 ? `¿Subir la carpeta «${names[0]}»?` : `¿Subir ${names.length} carpetas?`,
+    content: new Intl.ListFormat('es').format(parts as string[]),
+  }
+}
+
+/** Zona para soltar archivos. Con `folder` acepta también carpetas completas, y pregunta antes de subirlas. */
 export function DropZone({
   title,
   hint,
@@ -47,10 +70,17 @@ export function DropZone({
   const files = useRef<HTMLInputElement>(null)
   const folders = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
+  // Se conserva al cerrar, para que la ventana no se vacíe mientras se va.
+  const [waiting, setWaiting] = useState<PickedFile[]>([])
+  const [asking, setAsking] = useState(false)
 
   const give = (found: PickedFile[]) => {
     const clean = found.filter(({ file }) => !isJunk(file.name))
-    if (clean.length) onFiles(multiple ? clean : clean.slice(0, 1))
+    if (!clean.length) return
+    if (folder && clean.some(({ path }) => path.includes('/'))) {
+      setWaiting(clean)
+      setAsking(true)
+    } else onFiles(multiple ? clean : clean.slice(0, 1))
   }
 
   const drop = async (event: DragEvent) => {
@@ -67,6 +97,8 @@ export function DropZone({
     give([...(input.files ?? [])].map((file) => ({ file, path: file.webkitRelativePath || file.name })))
     input.value = ''
   }
+
+  const about = describe(waiting)
 
   return (
     <div
@@ -107,6 +139,22 @@ export function DropZone({
           hidden
           multiple
           onChange={(event) => pick(event.target)}
+        />
+      )}
+      {folder && (
+        <ConfirmModal
+          eyebrow="Subir carpeta"
+          tone="primary"
+          icon={FolderOpen}
+          open={asking}
+          onClose={() => setAsking(false)}
+          title={about.title}
+          description={`Lleva ${about.content}. Hazlo solo si confías en esta carpeta: sus archivos se suben a la app y los verá todo el equipo.`}
+          confirmLabel="Subir carpeta"
+          onConfirm={() => {
+            setAsking(false)
+            onFiles(waiting)
+          }}
         />
       )}
     </div>

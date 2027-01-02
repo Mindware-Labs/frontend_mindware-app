@@ -81,6 +81,7 @@ function Showing({ id }: { id: string }) {
   const saving = useDialog<true>()
   const undoing = useDialog<true>()
   const discarding = useDialog<true>()
+  const removing = useDialog<Row>()
   const deciding = useDialog<Row[]>()
   // Segunda parte de la ventana de guardar: lo que queda en borrador, recién guardado o de antes.
   const [drafts, setDrafts] = useState<{ count: number; fresh: boolean }>()
@@ -113,6 +114,8 @@ function Showing({ id }: { id: string }) {
   // La fecha de una publicación que ya existe se cambia en ella.
   const undated = marked.filter((row) => !row.targetId).map((row) => row.id)
   const ids = draftsIn(rows, sent)
+  // Guardada, pero sus publicaciones ya se eliminaron: no queda nada que deshacer.
+  const emptied = Boolean(data.import.savedAt) && data.import.saved === 0
   // Si el grupo que se veía se queda vacío, se vuelve a ver todo.
   const count = (state: Row['state']) => rows.filter((row) => row.state === state).length
   const shownGroup = group !== 'todas' && count(group) ? group : 'todas'
@@ -226,7 +229,7 @@ function Showing({ id }: { id: string }) {
         action={
           open && (
             <div className={css.row}>
-              {data.import.savedAt ? (
+              {data.import.savedAt && !emptied ? (
                 <Menu
                   icon={Ellipsis}
                   label="Más acciones"
@@ -325,7 +328,8 @@ function Showing({ id }: { id: string }) {
         <Table
           caption="Filas de la carga"
           noun={['fila', 'filas']}
-          columns={columns}
+          // Deshecha ya no tiene archivos ni nada que corregir.
+          columns={open ? columns : columns.filter((column) => column.id !== 'state')}
           rows={shownGroup === 'todas' ? rows : rows.filter(({ state }) => state === shownGroup)}
           pageKey={shownGroup}
           toolbar={
@@ -377,8 +381,7 @@ function Showing({ id }: { id: string }) {
                         {
                           label: row.targetId ? 'Dejar como está en su publicación' : 'Quitar lo que se cargó',
                           icon: Undo2,
-                          onSelect: () =>
-                            void run(row.id, () => api<ImportDetail>('DELETE', `/imports/${id}/rows/${row.id}`).then(setChanged), 'Cambios quitados'),
+                          onSelect: () => removing.show(row),
                         },
                       ]
                     : []),
@@ -392,8 +395,7 @@ function Showing({ id }: { id: string }) {
                     label: 'Quitar de la carga',
                     icon: X,
                     danger: true,
-                    onSelect: () =>
-                      void run(row.id, () => api<ImportDetail>('DELETE', `/imports/${id}/rows/${row.id}`).then(setChanged), 'Fila quitada'),
+                    onSelect: () => removing.show(row),
                   },
                 ]}
               />
@@ -548,7 +550,7 @@ function Showing({ id }: { id: string }) {
         onClose={undoing.close}
         busy={running === 'undo'}
         title="¿Deshacer la carga?"
-        description={`Se eliminan todas las publicaciones que creó, aunque estén programadas. ${calendar ? 'Las que cambió vuelven a como estaban, salvo que alguien las editara después. ' : ''}Las que ya se publicaron se conservan. No se puede recuperar.`}
+        description={`Se eliminan todas las publicaciones que creó, aunque estén programadas, con sus fotos y videos. ${calendar ? 'Las que cambió vuelven a como estaban, salvo que alguien las editara después. ' : ''}Las que ya se publicaron se conservan. No se puede recuperar.`}
         confirmLabel="Deshacer carga"
         onConfirm={() =>
           void run('undo', async () => {
@@ -565,7 +567,7 @@ function Showing({ id }: { id: string }) {
         onClose={discarding.close}
         busy={running === 'discard'}
         title="¿Descartar la carga?"
-        description={`Todavía no se guardó ninguna publicación. Para retomarla tendrás que subir ${calendar ? 'las fotos y videos' : 'la carpeta'} otra vez.`}
+        description={`${emptied ? 'Sus publicaciones ya se eliminaron.' : 'Todavía no se guardó ninguna publicación.'} Se borran también sus archivos. Para retomarla tendrás que subir ${calendar ? 'las fotos y videos' : 'la carpeta'} otra vez.`}
         confirmLabel="Descartar"
         onConfirm={() =>
           void run('discard', () => api('DELETE', `/imports/${id}`), 'Carga descartada').then(
@@ -576,6 +578,33 @@ function Showing({ id }: { id: string }) {
             },
           )
         }
+      />
+      <ConfirmModal
+        eyebrow="Carga masiva"
+        open={removing.open}
+        onClose={removing.close}
+        busy={running === 'remove'}
+        title={
+          !removing.value?.plannedId
+            ? `¿Quitar la fila ${removing.value?.code ?? ''}?`
+            : removing.value.targetId
+              ? `¿Dejar ${removing.value.code} como está?`
+              : `¿Quitar lo que se cargó en ${removing.value.code}?`
+        }
+        description={
+          removing.value?.targetId
+            ? 'Su publicación no cambia. Lo que llegó en esta carga se borra, con sus archivos.'
+            : 'Sus fotos y videos también se borran. Para recuperarlos tendrás que subirlos otra vez.'
+        }
+        confirmLabel="Quitar"
+        onConfirm={() => {
+          const row = removing.value!
+          void run(
+            'remove',
+            () => api<ImportDetail>('DELETE', `/imports/${id}/rows/${row.id}`).then(setChanged),
+            row.plannedId ? 'Cambios quitados' : 'Fila quitada',
+          ).then((ok) => ok && removing.close())
+        }}
       />
     </>
   )

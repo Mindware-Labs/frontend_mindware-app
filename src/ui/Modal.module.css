@@ -215,6 +215,11 @@
   color: var(--danger);
 }
 
+.confirm[data-tone='primary'] > span {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+}
+
 .confirm > div {
   display: grid;
   gap: var(--space-3);

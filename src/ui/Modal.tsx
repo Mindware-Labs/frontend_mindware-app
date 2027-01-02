@@ -1,4 +1,4 @@
-import { TriangleAlert, X } from 'lucide-react'
+import { TriangleAlert, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Button, IconButton } from './Button'
 import { cx } from './cx'
@@ -156,7 +156,7 @@ export function Modal({
   )
 }
 
-/** Confirmación de algo que no se puede deshacer. El foco empieza en Cancelar. */
+/** Confirmación de algo que no se puede deshacer. El foco empieza en Cancelar. Con `tone="primary"`, de algo que no borra nada. */
 export function ConfirmModal({
   confirmLabel,
   onConfirm,
@@ -164,8 +164,15 @@ export function ConfirmModal({
   onClose,
   description,
   children,
+  tone = 'danger',
+  icon: Icon = TriangleAlert,
   ...rest
-}: Omit<ModalProps, 'footer' | 'footnote' | 'size'> & { confirmLabel: string; onConfirm: () => void }) {
+}: Omit<ModalProps, 'footer' | 'footnote' | 'size'> & {
+  confirmLabel: string
+  onConfirm: () => void
+  tone?: 'danger' | 'primary'
+  icon?: LucideIcon
+}) {
   const id = useId()
   return (
     <Modal
@@ -179,15 +186,15 @@ export function ConfirmModal({
           <Button data-first-focus disabled={busy} onClick={onClose}>
             Cancelar
           </Button>
-          <Button variant="danger" loading={busy} onClick={onConfirm}>
+          <Button variant={tone} loading={busy} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </>
       }
     >
-      <div className={css.confirm}>
+      <div className={css.confirm} data-tone={tone}>
         <span aria-hidden>
-          <TriangleAlert size={20} />
+          <Icon size={20} />
         </span>
         <div>
           {description && <p id={id}>{description}</p>}
