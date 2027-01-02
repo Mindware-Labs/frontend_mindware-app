@@ -359,6 +359,38 @@
   font-size: var(--text-sm);
 }
 
+/* Publicaciones que dicen otra cosa que el Excel. */
+.clashes {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clashes > li {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+
+.clashes > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.clashes > li:last-child {
+  padding-bottom: 0;
+}
+
+/* Lo que cambia va antes de lo planeado, con el mismo aire. */
+.changes {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.changes:not(:empty) {
+  margin-bottom: var(--space-4);
+}
+
 /* Qué formato es cada color. Va junto al título, sin ocupar otra línea. */
 .legend {
   display: flex;

@@ -23,6 +23,16 @@ export type Planned = Brief & {
   postDated: boolean
 }
 
+/** El texto que se publicará. Vale con los mismos títulos que en `calendar_sheet.rs`. */
+export const captionOf = ({ format, details }: Brief) =>
+  format === 'historia'
+    ? ''
+    : (details.find(({ label }) =>
+        ['caption', 'texto', 'texto de la publicacion'].includes(
+          label.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase(),
+        ),
+      )?.value ?? '')
+
 export type Holiday = { day: string; label: string }
 
 /** Calendario ya cargado. */
@@ -43,9 +53,23 @@ export type Compared = Omit<Brief, 'day' | 'format'> & {
   format: Format | null
   problems: string[]
   state: 'nueva' | 'cambia' | 'igual' | 'error'
-  changes: string[]
+  changes: Change[]
   hasPost: boolean
+  /** Lo que pasa con su publicación, si ya existe. Solo al editar. */
+  steps: Step[]
+  /** Lo que no llega a su publicación, y por qué. */
+  note: string | null
+  /** Otras a la misma hora. */
+  meets: string[]
+  revision: number | null
 }
+
+export type Change = { label: string; before: string; after: string }
+
+/** Un cambio en una publicación que ya existe. Con `clash`, choca y decide una persona. */
+export type Step = Change & { clash: string | null }
+
+export const clashes = ({ steps }: Compared) => steps.filter(({ clash }) => clash)
 
 export type Comparison = {
   name: string

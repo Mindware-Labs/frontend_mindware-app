@@ -22,10 +22,11 @@ REGLAS GENERALES
 HOJA «Calendario»: una fila por publicación o historia, 300 como máximo
 - Código (obligatorio): único en cada fila, hasta 40 caracteres. Si mi calendario ya trae códigos, úsalos sin cambiarlos. Si no, crea P1, P2, P3… para publicaciones y H1, H2, H3… para historias, por orden de fecha.
 - Fecha (obligatoria): día/mes/año con cuatro cifras en el año, como 06/01/2027. Si no se sabe el año o el mes, pregúntame antes de seguir. Entre la primera y la última fecha no puede haber más de un año.
-- Hora (opcional): como 12:30 PM, en hora de República Dominicana. Si no hay hora, déjala vacía.
+- Hora (opcional): como 12:30 PM, en hora de República Dominicana. Si mi calendario trae día y hora juntos, sepáralos: el día en «Fecha» y la hora aquí. Si no hay hora, déjala vacía.
 - Formato (obligatorio): solo Imagen, Carrusel, Reel o Historia. Un post o una foto es Imagen; varias láminas, Carrusel; un video corto, Reel; una story, Historia. Si no está claro, pregúntame.
 - Título (obligatorio): nombre corto para reconocerla, hasta 120 caracteres. Si no hay uno, sácalo del tema o de la primera frase, y dime cuáles hiciste así.
 - Concepto (recomendado): la idea, qué se cuenta y qué se ve. Hasta 2,000 caracteres.
+- Caption (recomendado): el texto que se publica, con sus hashtags. Hasta 2,200 caracteres, 30 hashtags y 20 menciones. Cópialo tal cual, con sus saltos de línea. Si mi calendario no lo trae, déjalo vacío: no lo escribas tú ni lo saques del concepto. En una historia, vacío.
 - Pilar, Situación de compra, Llamada a la acción, Red, Duración o láminas, Interacción, Acompaña a, Texto en pantalla, Composición, Colores y Notas (opcionales): llénalas solo si mi calendario trae ese dato. Hasta 2,000 caracteres por celda.
 - «Interacción» es solo para historias: la encuesta con sus respuestas, la pregunta o el enlace, como «Encuesta: Sí / No». Si no lleva nada que se toque, déjala vacía.
 - «Acompaña a» lleva el código de otra fila. En «Texto en pantalla», separa las líneas con « / ».

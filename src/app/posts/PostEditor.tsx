@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Check, CircleAlert, LoaderCircle, PanelRightClos
 import { useRef, useState } from 'react'
 import { Button, ConfirmModal, Modal, Notice, PostPreview, Slide, Stepper, useToast, type FormStep } from '../../ui'
 import { api, ApiError } from '../api'
-import type { Planned } from '../calendar/planned'
+import { captionOf, type Planned } from '../calendar/planned'
 import { dayOf, momentAt, showSlot, timeOf } from '../dates'
 import { useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
@@ -75,7 +75,7 @@ function newDraft(query: URLSearchParams, planned?: Planned) {
   const draft: Draft = {
     title: planned?.title ?? '',
     format: formats.find(({ value }) => value === format)?.value ?? 'imagen',
-    caption: '',
+    caption: planned ? captionOf(planned) : '',
     interaction: planned?.details.find(({ label }) => label === 'Interacción')?.value ?? '',
     note: planned?.concept ?? '',
     media: [],

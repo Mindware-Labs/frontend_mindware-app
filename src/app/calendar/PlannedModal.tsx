@@ -1,12 +1,26 @@
-import { ListOrdered, Lightbulb, NotebookText, Plus } from 'lucide-react'
-import { Button, ButtonLink, Details, KindBadge, Modal, Notice, Panel } from '../../ui'
+import { ListOrdered, Lightbulb, NotebookText, PencilLine, Plus, Send } from 'lucide-react'
+import { Button, ButtonLink, Details, KindBadge, Modal, Notice, Panel, TextDiff } from '../../ui'
 import { formatOf, newPostUrl, postUrl, type Format } from '../posts/post'
 import css from './Calendar.module.css'
-import { showWhen, type Compared, type Planned } from './planned'
+import { showWhen, type Change, type Compared, type Planned } from './planned'
 
 export function FormatBadge({ format }: { format: Format }) {
   const { label, icon } = formatOf(format)
   return <KindBadge kind={format} icon={icon} label={label} />
+}
+
+/** Cada dato que cambia, con lo que se quita y lo que se pone. */
+export function ChangeList({ changes }: { changes: Change[] }) {
+  const show = (label: string, value: string) => (label === 'Formato' && value ? formatOf(value as Format).label : value)
+  return (
+    <Details
+      strong
+      items={changes.map(({ label, before, after }) => ({
+        label,
+        value: <TextDiff before={show(label, before)} after={show(label, after)} />,
+      }))}
+    />
+  )
 }
 
 /** Lo que se estipuló para una publicación: el concepto, sus datos y sus láminas. */
@@ -107,6 +121,26 @@ export function BriefModal({ item, open, onClose }: { item: Planned | Compared; 
         <Notice tone="danger" title="Esta fila no se puede cargar">
           {problems.join(' ')}
         </Notice>
+      )}
+      {'changes' in item && (
+        <div className={css.changes}>
+          {item.meets.length > 0 && (
+            <Notice tone="warn" title="Sale a la misma hora que otra">
+              {item.meets.join(', ')}.
+            </Notice>
+          )}
+          {item.changes.length > 0 && (
+            <Panel icon={PencilLine} title="Qué cambia en el calendario">
+              <ChangeList changes={item.changes} />
+            </Panel>
+          )}
+          {item.note && <Notice title="Sobre su publicación">{item.note}</Notice>}
+          {item.steps.length > 0 && (
+            <Panel icon={Send} title="Qué cambia en su publicación">
+              <ChangeList changes={item.steps} />
+            </Panel>
+          )}
+        </div>
       )}
       <BriefView item={item} />
     </Modal>

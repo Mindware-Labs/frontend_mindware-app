@@ -1,28 +1,24 @@
-import { ArrowLeft, CalendarDays, Check, CircleAlert, CircleCheck, Copy, Download, Equal, PencilLine, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Check, CircleCheck, Copy, Download, FilePenLine, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
-  Badge,
   Button,
   ButtonLink,
-  Checkbox,
   ConfirmModal,
+  Details,
   DropZone,
-  EmptyState,
   IconButton,
   Modal,
   Notice,
   Panel,
   Skeleton,
   Slide,
-  Table,
   Tabs,
-  Tags,
   useToast,
   type PickedFile,
 } from '../../ui'
 import { api, ApiError } from '../api'
-import { showClock, showDay, showMoment } from '../dates'
+import { showDay, showMoment } from '../dates'
 import { refreshScreens, useDialog, useLoad } from '../hooks'
 import { LoadError } from '../LoadError'
 import { useAction } from '../useAction'
@@ -30,17 +26,8 @@ import css from './Calendar.module.css'
 import { CalendarGuide, TEMPLATE } from './CalendarGuide'
 import { calendarPrompt } from './calendarPrompt'
 import { calendarSteps, ConvertView, useConvert } from './Convert'
-import { type Compared, type Comparison, type Loaded } from './planned'
-import { BriefModal, FormatBadge } from './PlannedModal'
-
-const states = {
-  nueva: { label: 'Nueva', many: 'Nuevas', tone: 'accent', icon: Plus },
-  cambia: { label: 'Cambia', many: 'Cambian', tone: 'warn', icon: PencilLine },
-  igual: { label: 'Igual', many: 'Sin cambios', tone: 'neutral', icon: Equal },
-  error: { label: 'Con error', many: 'Con error', tone: 'danger', icon: CircleAlert },
-} as const
-
-const amount = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+import type { Comparison, Loaded } from './planned'
+import { amount, Review } from './ReviewCalendar'
 
 type Part = 'cargar' | 'cargados' | 'formato'
 /** Cada parte pide su ancho. */
@@ -61,6 +48,9 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
   const [ready, setReady] = useState<Ready>()
   const [problem, setProblem] = useState<string>()
   const [remove, setRemove] = useState(false)
+  // El calendario que se edita con un Excel que trae solo cambios.
+  const [editing, setEditing] = useState<Loaded>()
+  const [replace, setReplace] = useState<ReadonlySet<number>>(new Set())
 
   const read = async ([picked]: PickedFile[]) => {
     if (!picked) return
@@ -73,7 +63,8 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
           throw new ApiError(0, 'No pudimos leer el archivo. Cierra el Excel e inténtalo otra vez.')
         })
         const file = new Blob([bytes])
-        const found = await api<Comparison>('POST', '/calendars/preview', file)
+        const found = await api<Comparison>('POST', `/calendars/preview${editing ? `?calendar=${editing.id}` : ''}`, file)
+        setReplace(new Set())
         setRemove(false)
         setTurn(1)
         setReady({ name: picked.file.name, file, found })
@@ -86,9 +77,11 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
 
   const save = ({ name, file, found }: Ready) =>
     run('save', async () => {
-      const result = await api<{ name: string; startsOn: string; added: number; updated: number; removed: number; failed: number }>(
+      const result = await api<{ name: string; startsOn: string; added: number; updated: number; removed: number; failed: number; posts: number; kept: number }>(
         'POST',
-        `/calendars?name=${encodeURIComponent(name)}&remove=${remove}`,
+        editing
+          ? `/calendars?name=${encodeURIComponent(name)}&calendar=${editing.id}&replace=${[...replace].map((index) => `${index}:${found.rows[index]!.revision}`).join(',')}`
+          : `/calendars?name=${encodeURIComponent(name)}&remove=${remove}`,
         file,
       )
       toast({
@@ -97,6 +90,8 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
           result.added && amount(result.added, 'nueva', 'nuevas'),
           result.updated && amount(result.updated, 'cambiada', 'cambiadas'),
           result.removed && amount(result.removed, 'quitada', 'quitadas'),
+          result.posts && amount(result.posts, 'publicación al día', 'publicaciones al día'),
+          result.kept && `${result.kept} con choque, sin cambiar`,
           result.failed && `${result.failed} con error, sin cargar`,
         ]
           .filter(Boolean)
@@ -106,13 +101,20 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
       await navigate(`/calendario?dia=${result.startsOn}`, { replace: true })
     })
 
+  // Al editar sin nada que cambiar, no hay nada que guardar.
+  const idle = !!editing && !ready?.found.rows.some(({ state }) => state === 'cambia' || state === 'nueva') && !ready?.found.holidays.length
   const good = ready?.found.rows.filter(({ state }) => state !== 'error').length ?? 0
   const goConvert = (go: boolean) => {
     setTurn(go ? 1 : -1)
     setConverting(go)
     convert.setShown(false)
   }
-  const step = ready ? 'revisar' : converting ? 'convertir' : 'partes'
+  const edit = (calendar?: Loaded) => {
+    setTurn(calendar ? 1 : -1)
+    setProblem(undefined)
+    setEditing(calendar)
+  }
+  const step = ready ? 'revisar' : editing ? 'editar' : converting ? 'convertir' : 'partes'
   return (
     <Modal
       eyebrow="Calendario"
@@ -122,19 +124,26 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
       onClose={onClose}
       busy={running === 'save'}
       footnote={
-        !ready && (
+        !ready &&
+        (editing ? (
+          <Button icon={ArrowLeft} disabled={running !== undefined} onClick={() => edit()}>
+            Volver
+          </Button>
+        ) : (
           <Button icon={converting ? ArrowLeft : Sparkles} onClick={() => goConvert(!converting)}>
             {converting ? 'Volver' : 'Convertir con IA'}
           </Button>
-        )
+        ))
       }
-      title={ready ? (ready.found.calendar ? `Actualizar ${ready.found.calendar.name.toLowerCase()}` : ready.found.name) : converting ? 'Convertir con IA' : 'Calendarios desde Excel'}
+      title={ready ? (ready.found.calendar ? `Actualizar ${ready.found.calendar.name.toLowerCase()}` : ready.found.name) : editing ? `Editar ${editing.name.toLowerCase()}` : converting ? 'Convertir con IA' : 'Calendarios desde Excel'}
       description={
         ready
           ? `${ready.name}. Todavía no se ha guardado nada.`
-          : converting
-            ? 'Pasa a la plantilla un calendario que ya tienes en otro formato.'
-            : 'Sube el Excel con lo que piensas publicar y su concepto. Nada de esto sale en Instagram.'
+          : editing
+            ? 'Sube un Excel solo con lo que quieres cambiar. Antes de guardar verás qué cambia y qué choca.'
+            : converting
+              ? 'Pasa a la plantilla un calendario que ya tienes en otro formato.'
+              : 'Sube el Excel con lo que piensas publicar y su concepto. Nada de esto sale en Instagram.'
       }
       footer={
         ready ? (
@@ -148,16 +157,18 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
             >
               Elegir otro archivo
             </Button>
-            <Button variant="primary" icon={CircleCheck} loading={running === 'save'} onClick={() => void save(ready)}>
+            <Button variant="primary" icon={CircleCheck} loading={running === 'save'} disabled={idle} onClick={() => void save(ready)}>
               {ready.found.calendar ? 'Actualizar calendario' : `Cargar ${amount(good, 'publicación', 'publicaciones')}`}
             </Button>
           </>
         ) : (
           <>
             <Button onClick={onClose}>Cerrar</Button>
-            <ButtonLink to={TEMPLATE} external variant={converting ? 'secondary' : 'primary'} icon={Download}>
-              Descargar plantilla
-            </ButtonLink>
+            {!editing && (
+              <ButtonLink to={TEMPLATE} external variant={converting ? 'secondary' : 'primary'} icon={Download}>
+                Descargar plantilla
+              </ButtonLink>
+            )}
             {converting && (
               <Button variant="primary" icon={convert.copied ? Check : Copy} onClick={() => void convert.copy()}>
                 {convert.copied ? 'Prompt copiado' : 'Copiar prompt'}
@@ -169,7 +180,34 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
     >
       <Slide view={step} turn={turn}>
         {ready ? (
-          <Review found={ready.found} remove={remove} onRemove={setRemove} />
+          <Review found={ready.found} editing={!!editing} remove={remove} onRemove={setRemove} replace={replace} onReplace={setReplace} />
+        ) : editing ? (
+          <div className={css.form}>
+            {problem && (
+              <Notice tone="danger" title={problem}>
+                No se cambió nada. Corrígelo y vuelve a subirlo.
+              </Notice>
+            )}
+            <DropZone
+              title={running === 'read' ? 'Leyendo el Excel' : 'Suelta aquí el Excel con los cambios'}
+              hint="Por ejemplo, solo con las columnas «Código» y «Caption»."
+              accept=".xlsx"
+              multiple={false}
+              disabled={running !== undefined}
+              onFiles={(files) => void read(files)}
+            />
+            <Panel icon={FilePenLine} title="Qué tiene que llevar">
+              <Details
+                strong
+                items={[
+                  { label: 'Código', value: 'El mismo de cada publicación en el calendario. Así se sabe cuál cambia.' },
+                  { label: 'Lo que cambia', value: 'Solo esas columnas, con el nombre de la plantilla: «Caption», «Fecha», «Hora», «Título»…' },
+                  { label: 'Celdas vacías', value: 'No borran nada. Lo que no escribas se queda como está.' },
+                  { label: 'Ya creadas', value: 'Su publicación también se pone al día. Si se cambió en la app o está aprobada, decides tú.' },
+                ]}
+              />
+            </Panel>
+          </div>
         ) : converting ? (
           <ConvertView {...convert} steps={calendarSteps} />
         ) : (
@@ -210,9 +248,21 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
                   >
                     Usa la plantilla y mira qué va en cada columna antes de subirlo.
                   </Notice>
+                  {!!loaded.data?.length && (
+                    <Notice
+                      title="¿Te faltó algo en uno ya cargado?"
+                      action={
+                        <Button size="sm" onClick={() => setPart('cargados')}>
+                          Ver los cargados
+                        </Button>
+                      }
+                    >
+                      Edítalo con un Excel que traiga solo los códigos y lo que cambia, como los captions.
+                    </Notice>
+                  )}
                 </div>
               )}
-              {part === 'cargados' && <LoadedCalendars {...loaded} />}
+              {part === 'cargados' && <LoadedCalendars {...loaded} onEdit={edit} />}
               {part === 'formato' && <CalendarGuide />}
             </>
           </Tabs>
@@ -222,86 +272,17 @@ export function LoadCalendar({ open, onClose }: { open: boolean; onClose: () => 
   )
 }
 
-function Review({ found, remove, onRemove }: { found: Comparison; remove: boolean; onRemove: (remove: boolean) => void }) {
-  const [state, setState] = useState<Compared['state'] | 'todas'>('todas')
-  const reading = useDialog<Compared>()
-  const count = (which: string) => found.rows.filter((row) => row.state === which).length
-  const failed = count('error')
-  const { missing } = found
-  return (
-    <div className={css.form}>
-      {failed > 0 && (
-        <Notice tone="warn" title={failed === 1 ? '1 fila tiene un error y no se cargará' : `${failed} filas tienen un error y no se cargarán`}>
-          Puedes cargar las demás, corregir el Excel y subirlo otra vez.
-        </Notice>
-      )}
-      {found.warnings.length > 0 && (
-        <Notice tone="warn" title="Revisa esto en el Excel">
-          {found.warnings.join(' ')}
-        </Notice>
-      )}
-      {missing.length > 0 && (
-        <Notice title={`${amount(missing.length, 'publicación planeada ya no viene', 'publicaciones planeadas ya no vienen')} en el Excel`}>
-          {missing.map(({ code }) => code).join(', ')}. Si no marcas la casilla, se quedan como están.
-        </Notice>
-      )}
-      {missing.length > 0 && <Checkbox label="Quitar también las que ya no vienen" checked={remove} onChange={onRemove} />}
-      <Table
-        caption={`Filas de ${found.name}`}
-        noun={['fila', 'filas']}
-        pageKey={state}
-        rows={state === 'todas' ? found.rows : found.rows.filter((row) => row.state === state)}
-        getId={(row) => String(found.rows.indexOf(row))}
-        rowLabel={({ code, title }) => `${code} ${title}`}
-        onOpen={reading.show}
-        toolbar={
-          <Tags
-            label="Filas"
-            value={state}
-            onChange={setState}
-            options={[
-              { value: 'todas', label: 'Todas', count: found.rows.length },
-              ...(Object.keys(states) as Compared['state'][])
-                .filter((which) => count(which) > 0)
-                .map((which) => ({ value: which, label: states[which].many, count: count(which) })),
-            ]}
-          />
-        }
-        columns={[
-          { id: 'title', header: 'Publicación', cell: ({ code, title }) => [code, title].filter(Boolean).join(' ') || 'Sin código' },
-          {
-            id: 'when',
-            header: 'Fecha',
-            sort: ({ day, at }) => `${day ?? ''}${at ?? ''}`,
-            cell: ({ day, at }) => (day ? `${showDay(day)}${at ? `, ${showClock(at)}` : ''}` : 'Sin fecha'),
-          },
-          { id: 'format', header: 'Formato', cell: ({ format }) => (format ? <FormatBadge format={format} /> : 'Sin formato') },
-          { id: 'concept', header: 'Concepto', cell: ({ concept }) => <span className={css.clip}>{concept || 'Sin concepto'}</span> },
-          {
-            id: 'state',
-            header: 'Al guardar',
-            cell: ({ state: which, problems, changes, hasPost }) => (
-              <span className={css.result}>
-                <Badge tone={states[which].tone} icon={states[which].icon}>
-                  {states[which].label}
-                </Badge>
-                {problems.map((text) => (
-                  <small key={text}>{text}</small>
-                ))}
-                {which === 'cambia' && <small>{changes.join(', ')}</small>}
-                {which === 'cambia' && hasPost && <small>Su publicación ya existe y no se toca.</small>}
-              </span>
-            ),
-          },
-        ]}
-        empty={<EmptyState icon={CalendarDays} title="No hay filas así">Elige otro grupo arriba.</EmptyState>}
-      />
-      {reading.value && <BriefModal key={reading.key} item={reading.value} open={reading.open} onClose={reading.close} />}
-    </div>
-  )
-}
-
-function LoadedCalendars({ data, error, reload }: { data?: Loaded[]; error: ApiError | null; reload: () => Promise<void> }) {
+function LoadedCalendars({
+  data,
+  error,
+  reload,
+  onEdit,
+}: {
+  data?: Loaded[]
+  error: ApiError | null
+  reload: () => Promise<void>
+  onEdit: (calendar: Loaded) => void
+}) {
   const removing = useDialog<Loaded>()
   const { running, run } = useAction()
   return (
@@ -321,6 +302,9 @@ function LoadedCalendars({ data, error, reload }: { data?: Loaded[]; error: ApiE
                   {calendar.author}, {showMoment(calendar.updatedAt)}
                 </small>
               </span>
+              <Button size="sm" icon={FilePenLine} onClick={() => onEdit(calendar)}>
+                Editar con Excel
+              </Button>
               <IconButton icon={Trash2} size="sm" label={`Eliminar ${calendar.name}`} onClick={() => removing.show(calendar)} />
             </li>
           ))}

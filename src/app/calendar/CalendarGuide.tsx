@@ -1,4 +1,4 @@
-import { CalendarClock, CircleAlert, Download, FileSpreadsheet, ListOrdered, RefreshCw } from 'lucide-react'
+import { CalendarClock, CircleAlert, Download, FilePenLine, FileSpreadsheet, ListOrdered, RefreshCw } from 'lucide-react'
 import { Badge, ButtonLink, Details, Panel, Table } from '../../ui'
 import css from './Calendar.module.css'
 
@@ -25,8 +25,8 @@ const steps = [
 
 const main: Field[] = [
   { name: 'Código', need: 'si', what: 'Uno distinto por fila, de hasta 40 caracteres. No lo cambies después: con él se reconoce la fila.', example: 'P1' },
-  { name: 'Fecha', need: 'si', what: 'El día en que sale.', example: '06/01/2027' },
-  { name: 'Hora', need: 'no', what: 'Hora de República Dominicana. Si la dejas vacía, queda sin hora.', example: '12:30 PM' },
+  { name: 'Fecha', need: 'si', what: 'El día en que sale. También puede llevar la hora: 06/01/2027 12:30 PM.', example: '06/01/2027' },
+  { name: 'Hora', need: 'no', what: 'Hora de República Dominicana. Si la dejas vacía y la fecha no la trae, queda sin hora.', example: '12:30 PM' },
   { name: 'Formato', need: 'si', what: 'Uno de estos cuatro: Imagen, Carrusel, Reel o Historia.', example: 'Carrusel' },
   { name: 'Título', need: 'si', what: 'El nombre con el que la verás en el calendario. Hasta 120 caracteres.', example: '5 preguntas antes de cotizar tu app' },
   {
@@ -34,6 +34,12 @@ const main: Field[] = [
     need: 'recomendada',
     what: 'La idea: qué se cuenta y qué se ve. Hasta 2,000 caracteres. La celda puede ir vacía, pero la columna tiene que estar.',
     example: 'Una pregunta grande por lámina y un solo dibujo.',
+  },
+  {
+    name: 'Caption',
+    need: 'recomendada',
+    what: 'El texto que se publica, con sus hashtags. Hasta 2,200 caracteres. Una historia no lleva. Si falta, lo escribes después en la publicación.',
+    example: '5 preguntas antes de cotizar tu app. #software',
   },
 ]
 
@@ -154,7 +160,8 @@ export function CalendarGuide() {
           items={[
             { label: 'Fechas que valen', value: '06/01/2027, 06-01-2027 o 2027-01-06. Primero va el día y después el mes.' },
             { label: 'Fechas que no', value: '«6 de enero», «lunes» o una fecha sin año.' },
-            { label: 'Horas que valen', value: '12:30 PM, 9 am o 14:00.' },
+            { label: 'Horas que valen', value: '12:30 PM, 9 am o 14:00. Van en la columna «Hora» o junto a la fecha, como 06/01/2027 12:30 PM.' },
+            { label: 'A la misma hora', value: 'Si dos publicaciones coinciden en día y hora, te avisamos antes de guardar. Las historias no cuentan.' },
             { label: 'Horas que no', value: 'Un «9» solo, porque no dice si es de la mañana o de la noche.' },
           ]}
         />
@@ -166,7 +173,19 @@ export function CalendarGuide() {
             { label: 'Mismas fechas', value: 'Si coinciden con las de un calendario cargado, se actualiza ese. No se crea otro.' },
             { label: 'Mismo código', value: 'La fila se actualiza. Con un código nuevo, se añade.' },
             { label: 'Filas que faltan', value: 'Se quedan como están, salvo que marques «Quitar también las que ya no vienen».' },
+            { label: 'Columnas que faltan', value: 'Se conserva lo que había en ellas. En las columnas que sí vienen, una celda vacía lo borra.' },
             { label: 'Ya creadas', value: 'Si una fila ya tiene su publicación, cambia lo planeado, pero la publicación no se toca.' },
+          ]}
+        />
+      </Panel>
+      <Panel icon={FilePenLine} title="Si solo quieres cambiar algo">
+        <Details
+          strong
+          items={[
+            { label: 'Dónde', value: 'En «Cargados», pulsa «Editar con Excel» en el calendario.' },
+            { label: 'El Excel', value: 'La columna «Código» y las que cambian. Por ejemplo, solo «Código» y «Caption». Las celdas vacías no borran nada.' },
+            { label: 'Ya creadas', value: 'Los cambios llegan también a sus publicaciones, menos a las que ya salieron.' },
+            { label: 'Si choca', value: 'Cuando una publicación se cambió en la app o está aprobada, ves las dos versiones y eliges. Si no eliges, se queda como está.' },
           ]}
         />
       </Panel>
